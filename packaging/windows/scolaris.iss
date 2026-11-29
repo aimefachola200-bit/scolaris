@@ -4,7 +4,7 @@
 ;   -> SCOLARIS-Public-Installation-x.y.z.exe (dossier, données, port 5101 et raccourcis séparés)
 
 #ifndef Version
-  #define Version "2.9.14"
+  #define Version "2.9.15"
 #endif
 #ifndef Edition
   #define Edition "privee"

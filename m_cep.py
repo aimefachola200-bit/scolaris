@@ -1025,6 +1025,11 @@ def enregistrer(app, H):
         t = re.sub(r"\s+", "-", t.strip())
         return t.upper() if majuscules else t
 
+    def _ascii(t):
+        """Sans accents ni caractères spéciaux (« Aimé » → « Aime ») : plus sûr pour les plateformes qui lisent mal les noms accentués."""
+        import unicodedata
+        return unicodedata.normalize("NFD", t or "").encode("ascii", "ignore").decode()
+
     def photos_educmaster(cid):
         """[{e, numero, nom, prenoms, fichier, photo, manque}] : un candidat par ligne (élèves inscrits de la classe)."""
         res = []
@@ -1032,7 +1037,8 @@ def enregistrer(app, H):
             num = _net_nom(e["matricule_educmaster"])
             nom, pre = _net_nom(e["nom"], True), _net_nom(e["prenoms"])
             res.append({"e": e, "numero": e["matricule_educmaster"] or "", "nom": e["nom"] or "", "prenoms": e["prenoms"] or "",
-                        "fichier": f"{num or 'SANS-NUMERO'}_{nom}_{pre}", "photo": H.chemin_photo(e), "manque": not num})
+                        "fichier": f"{num or 'SANS-NUMERO'}_{nom}_{pre}", "photo": H.chemin_photo(e), "manque": not num,
+                        "fichier_ascii": _ascii(f"{num or 'SANS-NUMERO'}_{nom}_{pre}")})
         return res
 
     def _classe_cm2_ou_404(cid):
@@ -1149,7 +1155,7 @@ def enregistrer(app, H):
         H.journal("cep_photos_pdf", f"{cl['nom']} : {len(lignes)} photo(s)")
         return H.pdf_reponse(buf.getvalue(), f"photos_educmaster_{cl['nom'].replace(' ', '_')}.pdf")
 
-    def _ecrire_photos(z, cid, dossier=""):
+    def _ecrire_photos(z, cid, dossier="", sans_accents=False):
         """Ajoute au zip les photos d'une classe nommées numéro_NOM_Prénom.jpg ; renvoie (nb, [non exportés])."""
         from PIL import Image
         n, sans = 0, []
@@ -1160,20 +1166,21 @@ def enregistrer(app, H):
             im = Image.open(l["photo"]).convert("RGB")
             b = io.BytesIO()
             im.save(b, "JPEG", quality=90)
-            z.writestr(dossier + l["fichier"] + ".jpg", b.getvalue())
+            z.writestr(dossier + (l["fichier_ascii"] if sans_accents else l["fichier"]) + ".jpg", b.getvalue())
             n += 1
         return n, sans
 
     def _zip_classe(cl):
         import zipfile
+        sa = request.args.get("sans_accents") == "1"
         out = io.BytesIO()
         with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as z:
-            n, sans = _ecrire_photos(z, cl["id"])
+            n, sans = _ecrire_photos(z, cl["id"], sans_accents=sa)
             if sans:
                 z.writestr("_non_exportes.txt", "Élèves non exportés :\r\n" + "\r\n".join(sans))
         H.journal("photos_zip", f"{cl['nom']} : {n} photo(s)")
         return Response(out.getvalue(), mimetype="application/zip",
-                        headers={"Content-Disposition": f"attachment; filename=photos_educmaster_{cl['nom'].replace(' ', '_')}.zip"})
+                        headers={"Content-Disposition": f"attachment; filename=photos_educmaster_{_ascii(cl['nom']).replace(' ', '_')}{'_sans_accents' if sa else ''}.zip"})
 
     @app.route("/cep/classe/<int:cid>/photos-educmaster.zip")
     @H.connexion_requise("cep")
@@ -1193,10 +1200,11 @@ def enregistrer(app, H):
         """Toutes les classes de l'enseignant ou de l'école : un seul ZIP, un dossier par classe."""
         import zipfile
         out, total = io.BytesIO(), 0
+        sa = request.args.get("sans_accents") == "1"
         with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as z:
             rapport = []
             for cl in H.classes_autorisees():
-                n, sans = _ecrire_photos(z, cl["id"], _net_nom(cl["nom"]) + "/")
+                n, sans = _ecrire_photos(z, cl["id"], (_ascii(_net_nom(cl["nom"])) if sa else _net_nom(cl["nom"])) + "/", sa)
                 total += n
                 rapport += [f"{cl['nom']} — {x}" for x in sans]
             if rapport:
@@ -1204,6 +1212,66 @@ def enregistrer(app, H):
         H.journal("photos_zip_toutes", f"{total} photo(s)")
         return Response(out.getvalue(), mimetype="application/zip",
                         headers={"Content-Disposition": "attachment; filename=photos_educmaster_toutes_les_classes.zip"})
+
+    # ---- Dossier de photos écrit directement sur l'ordinateur (sans ZIP) : Documents/Photos EducMaster/<école>/<classe>/ ----
+    def dossier_photos_base():
+        from pathlib import Path
+        return Path.home() / "Documents" / "Photos EducMaster" / (_ascii(_net_nom(ecole_val("nom"))) or "ecole")
+
+    def _ecrire_dossier(cl, base):
+        """Écrit les photos d'une classe (noms sans accents) dans base/<classe>/ ; renvoie (dossier, nb, [non exportés])."""
+        from PIL import Image
+        dest = base / (_ascii(_net_nom(cl["nom"])) or f"classe-{cl['id']}")
+        dest.mkdir(parents=True, exist_ok=True)
+        for ancien in dest.glob("*.jpg"):        # dossier à nous : on le renouvelle, pas de photos périmées
+            try:
+                ancien.unlink()
+            except OSError:
+                pass
+        n, sans = 0, []
+        for l in photos_educmaster(cl["id"]):
+            if l["manque"] or not l["photo"]:
+                sans.append(f"{l['nom']} {l['prenoms']} : " + ("n° EducMaster manquant" if l["manque"] else "pas de photo"))
+                continue
+            Image.open(l["photo"]).convert("RGB").save(dest / (l["fichier_ascii"] + ".jpg"), "JPEG", quality=90)
+            n += 1
+        if sans:
+            (dest / "_non_exportes.txt").write_text("Élèves non exportés :\r\n" + "\r\n".join(sans), encoding="utf-8")
+        return dest, n, sans
+
+    def _ouvrir_dossier(chemin):
+        try:
+            if os.name == "nt":
+                os.startfile(str(chemin))   # noqa: S606 - ouvre l'explorateur de fichiers
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _dossier_reponse(classes):
+        if request.remote_addr not in ("127.0.0.1", "::1", None):
+            flash("Le dossier ne peut être créé que depuis l'ordinateur où SCOLARIS est installé : utilisez le ZIP (sans accents).", "warning")
+            return redirect(request.referrer or url_for("classes"))
+        base = dossier_photos_base()
+        total, non, dest = 0, 0, base
+        for cl in classes:
+            dest, n, sans = _ecrire_dossier(cl, base)
+            total += n
+            non += len(sans)
+        H.journal("photos_dossier", f"{total} photo(s) dans {base}")
+        _ouvrir_dossier(base if len(classes) != 1 else dest)
+        flash(f"{total} photo(s) enregistrée(s) dans le dossier : {base if len(classes) != 1 else dest}"
+              + (f" ({non} élève(s) non exporté(s) : voir _non_exportes.txt)" if non else ""), "success" if total else "warning")
+        return redirect(request.referrer or url_for("classes"))
+
+    @app.route("/classes/<int:cid>/photos-dossier", methods=["POST"])
+    @H.connexion_requise("documents")
+    def classe_photos_dossier(cid):
+        H.verifier_classe(cid)
+        return _dossier_reponse([H.classe_ou_404(cid)])
+
+    @app.route("/classes/photos-dossier", methods=["POST"])
+    @H.connexion_requise("documents")
+    def classes_photos_dossier():
+        return _dossier_reponse(list(H.classes_autorisees()))
 
     # ============================================================ 2. CARTE SCOLAIRE DU CANDIDAT
     CHAMPS_ELEVE = ("numero_table", "matricule_educmaster", "nip", "nom", "prenoms", "sexe", "date_naissance",

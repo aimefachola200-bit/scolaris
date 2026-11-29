@@ -16,6 +16,8 @@
     <a class="btn sec" href="{{ url_for('cep_photos_excel', cid=cl.id) }}">{{ icone('graphique') }} Photos EducMaster (Excel)</a>
     <a class="btn sec" href="{{ url_for('cep_photos_pdf', cid=cl.id) }}" target="_blank" rel="noopener">{{ icone('document') }} Photos EducMaster (PDF)</a>
     <a class="btn sec" href="{{ url_for('cep_photos_zip', cid=cl.id) }}">{{ icone('document') }} Photos pour EducMaster (ZIP)</a>
+    <a class="btn sec" href="{{ url_for('cep_photos_zip', cid=cl.id, sans_accents=1) }}" title="Même ZIP, noms sans accents">{{ icone('document') }} ZIP sans accents</a>
+    <form method="post" action="{{ url_for('classe_photos_dossier', cid=cl.id) }}" style="display:inline"><button class="btn sec" type="submit">{{ icone('document') }} Créer le dossier de photos</button></form>
   </div>{% endif %}
 </div>
 

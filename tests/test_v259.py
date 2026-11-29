@@ -45,6 +45,16 @@ r = c.get(f"/classes/{cid}/photos-renommees.zip"); z = zipfile.ZipFile(io.BytesI
 assert any(n.startswith("1236549879_FACHOLA_Aim") for n in z.namelist()), z.namelist()      # toute classe, primaire ou secondaire
 r = c.get("/classes/photos-renommees.zip"); z = zipfile.ZipFile(io.BytesIO(r.data))
 assert any("/1236549879_FACHOLA_Aim" in n for n in z.namelist()), z.namelist()               # un dossier par classe
+r = c.get(f"/classes/{cid}/photos-renommees.zip?sans_accents=1"); z = zipfile.ZipFile(io.BytesIO(r.data))
+assert "1236549879_FACHOLA_Aime.jpg" in z.namelist(), z.namelist()                           # sans accents
+home = tempfile.mkdtemp(); os.environ["HOME"] = home; os.environ["USERPROFILE"] = home
+r = c.post(f"/classes/{cid}/photos-dossier", follow_redirects=False, environ_overrides={"REMOTE_ADDR": "127.0.0.1"}); assert r.status_code == 302, r.status_code
+fichiers = [os.path.join(d, f) for d, _s, fs in os.walk(home) for f in fs]
+assert any(f.endswith("1236549879_FACHOLA_Aime.jpg") for f in fichiers), fichiers            # dossier sur le disque
+assert any(f.endswith("_non_exportes.txt") for f in fichiers), fichiers
+r = c.post("/classes/photos-dossier", follow_redirects=False, environ_overrides={"REMOTE_ADDR": "127.0.0.1"}); assert r.status_code == 302
+r = c.post(f"/classes/{cid}/photos-dossier", follow_redirects=False, environ_overrides={"REMOTE_ADDR": "10.0.0.5"})
+n_av = len(fichiers); assert len([os.path.join(d, f) for d, _s, fs in os.walk(home) for f in fs]) == n_av   # accès distant : rien n'est écrit
 assert "Photos de la classe" in c.get(f"/classes/{cid}").get_data(as_text=True)
 assert "Photos de toutes les classes" in c.get("/classes").get_data(as_text=True)
 assert "Photos EducMaster" in c.get(f"/cep?classe={cid}").get_data(as_text=True)
