@@ -44,6 +44,10 @@ class TestAnnuairePlateau(unittest.TestCase):
         with app.app_context():
             initialiser()
             J.configurer("ddemp", "Plateau")
+            ex("CREATE TABLE IF NOT EXISTS jur_migrations (cle TEXT PRIMARY KEY, date TEXT)")
+            ex("DELETE FROM jur_migrations")
+            ex("DELETE FROM jur_ecoles")
+            AP._FAIT = True
             pobe = q("SELECT id FROM jur_cs WHERE nom='POBE'", un=True)["id"]
             sak = q("SELECT id FROM jur_cs WHERE nom='SAKETE'", un=True)["id"]
             ex("INSERT INTO jur_ecoles (code, nom, type, cs_id, directeur_nom, directeur_tel) VALUES ('T1','EPP AGBAROU','EP',?,?,?)", (pobe, "ANCIEN RETRAITE", "0100000000"))
@@ -62,6 +66,33 @@ class TestAnnuairePlateau(unittest.TestCase):
             ex("UPDATE jur_ecoles SET directeur_nom='SAISIE', directeur_tel='' WHERE code='T1'")
             AP.appliquer(force=True)   # cases vides seulement : la saisie est gardée
             self.assertEqual(q("SELECT directeur_nom FROM jur_ecoles WHERE code='T1'", un=True)["directeur_nom"], "SAISIE")
+
+    def test_agents_ccs_cp_ddemp(self):
+        import m_juridiction as J
+        from db import ex, initialiser, q
+        with app.app_context():
+            initialiser()
+            J.configurer("ddemp", "Plateau")
+            ex("CREATE TABLE IF NOT EXISTS jur_migrations (cle TEXT PRIMARY KEY, date TEXT)")
+            ex("DELETE FROM jur_migrations")
+            ex("DELETE FROM jur_agents")
+            AP._FAIT = True
+            sak = q("SELECT id FROM jur_cs WHERE nom='SAKETE'", un=True)["id"]
+            ex("INSERT INTO jur_agents (cs_id, nom, prenoms, poste, donnees, actif) VALUES (?,?,?,?,?,1)", (sak, "HOTEGNI", "LAURENT", "CCS", "{}"))
+            r = AP.appliquer_agents()
+            self.assertEqual(r["SAKETE"], 2)                      # le CCS existe déjà : seuls les 2 CP sont ajoutés
+            self.assertEqual(q("SELECT ccs_nom FROM jur_cs WHERE id=?", (sak,), un=True)["ccs_nom"], "HOTEGNI LAURENT")
+            self.assertEqual(r["DDEMP"], 15)
+            self.assertEqual(q("SELECT COUNT(*) n FROM jur_agents WHERE cs_id IS NULL", un=True)["n"] >= 15, True)
+            self.assertEqual(AP.appliquer_agents(), {})
+            ex("DELETE FROM jur_migrations WHERE cle=?", (AP.CLE_AGENTS,))
+            r = AP.appliquer_agents()                            # relance : aucun doublon
+            self.assertTrue(all(v == 0 for v in r.values()), r)
+            c = app.test_client()
+            c.post("/login", data={"identifiant": "admin", "mdp": "admin123"})
+            for url in ("/juridiction/agents", "/juridiction/agents?role=cp", "/juridiction/agents?export=xlsx"):
+                rr = c.get(url, follow_redirects=True)
+                self.assertEqual(rr.status_code, 200, url)
 
 
 if __name__ == "__main__":

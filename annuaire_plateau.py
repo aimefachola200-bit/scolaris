@@ -16,6 +16,7 @@ import unicodedata
 from db import ex, q
 
 CLE = "annuaire-plateau-v1"
+CLE_AGENTS = "annuaire-plateau-agents-v1"
 _FAIT = False
 
 
@@ -39,10 +40,14 @@ def _type(nom, type_=""):
     return "EM" if str(nom).strip().upper().startswith("EM") else "EP"
 
 
-def _donnees():
+def _donnees_brutes():
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "annuaire_plateau.json")
     with open(p, encoding="utf-8") as f:
-        return json.load(f)["cs"]
+        return json.load(f)
+
+
+def _donnees():
+    return _donnees_brutes()["cs"]
 
 
 def _apparier(entrees, ecoles):
@@ -114,6 +119,63 @@ def appliquer(force=False):
     return sortie
 
 
+def _jeu(x):
+    return set(_n(x).split()) - {"EPSE", "EPOUSE"}
+
+
+def _meme(a, b):
+    a, b = _jeu(a), _jeu(b)
+    i = len(a & b)
+    return i >= 2 and i >= 0.8 * min(len(a), len(b))
+
+
+def appliquer_agents(force=False):
+    """v2.9.14 : CCS et conseillers pédagogiques de chaque circonscription du Plateau (jur_cs.ccs_nom / téléphone et fiches agents)
+    et agents de la DDEMP (édition DDEMP). Ajoute seulement ce qui manque (même personne = mêmes noms) ; une seule fois."""
+    import config
+    ex("CREATE TABLE IF NOT EXISTS jur_migrations (cle TEXT PRIMARY KEY, date TEXT)")
+    if not force and q("SELECT 1 FROM jur_migrations WHERE cle=?", (CLE_AGENTS,), un=True):
+        return {}
+    ag = _donnees_brutes().get("agents", {})
+    sortie = {}
+    for c in [c for c in q("SELECT * FROM jur_cs") if _n(c["departement"]) == "PLATEAU"]:
+        cle_cs = next((k for k in ag if k != "DDEMP" and (_n(c["nom"]) == k or _n(c["nom"]).startswith(k + " "))), None)
+        if not cle_cs:
+            continue
+        ajout = 0
+        for a in ag[cle_cs]:
+            nom = a["n"] + " " + a["p"]
+            if a["r"] == "ccs":
+                if not (c["ccs_nom"] or "").strip():
+                    ex("UPDATE jur_cs SET ccs_nom=? WHERE id=?", (nom, c["id"]))
+                if not (c["telephone"] or "").strip() and a["t"]:
+                    ex("UPDATE jur_cs SET telephone=? WHERE id=?", (a["t"], c["id"]))
+            if any(_meme(nom, x["nom"] + " " + (x["prenoms"] or "")) for x in q("SELECT nom, prenoms FROM jur_agents WHERE cs_id=?", (c["id"],))):
+                continue
+            _ajouter_agent(a, c["id"])
+            ajout += 1
+        sortie[cle_cs] = ajout
+    if config.EDITION == "ddemp" and ag.get("DDEMP"):
+        ajout = 0
+        for a in ag["DDEMP"]:
+            nom = a["n"] + " " + a["p"]
+            if any(_meme(nom, x["nom"] + " " + (x["prenoms"] or "")) for x in q("SELECT nom, prenoms FROM jur_agents WHERE cs_id IS NULL")):
+                continue
+            _ajouter_agent(a, None)
+            ajout += 1
+        sortie["DDEMP"] = ajout
+    if not force:
+        ex("INSERT OR REPLACE INTO jur_migrations (cle, date) VALUES (?, datetime('now','localtime'))", (CLE_AGENTS,))
+    return sortie
+
+
+def _ajouter_agent(a, cs_id):
+    donnees = {"fonction": a["o"], "role": a["r"], "categorie": a["k"], "grade": a["g"], "actif": True}
+    ex("INSERT INTO jur_agents (cs_id, service_code, poste, nom, prenoms, sexe, telephone, donnees, actif, maj) "
+       "VALUES (?,?,?,?,?,?,?,?,1,datetime('now','localtime'))",
+       (cs_id, a["v"] or None, a["o"], a["n"], a["p"], a["s"], a["t"], json.dumps(donnees, ensure_ascii=False)))
+
+
 def au_demarrage():
     """Appelée à la première requête d'une juridiction configurée : applique la liste une seule fois."""
     global _FAIT
@@ -124,5 +186,6 @@ def au_demarrage():
             return
         _FAIT = True
         appliquer()
+        appliquer_agents()
     except Exception:  # noqa: BLE001 - ne jamais bloquer l'application
         _FAIT = True
