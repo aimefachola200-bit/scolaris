@@ -427,6 +427,8 @@ def enregistrer(app, H):
             return
         s = structure()
         if s:
+            import annuaire_plateau
+            annuaire_plateau.au_demarrage()   # v2.9.13 : directeurs du Plateau (une seule fois)
             config.ECOLE.update(nom=s["nom"] or "", sigle=s["sigle"] or "", departement=s["departement"] or "",
                                 cs=s["cs"] or "", adresse=s["adresse"] or "", telephone=s["telephone"] or "",
                                 email=s["email"] or "", ville=s["ville"] or "")

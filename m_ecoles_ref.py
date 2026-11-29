@@ -38,6 +38,9 @@ def enregistrer(app, H):
                         continue
                     J.enregistrer_ecole(ident, c["id"], None)
                     nb_c += 1
+            if nb_c:
+                import annuaire_plateau
+                annuaire_plateau.appliquer(force=True)   # v2.9.13 : directeurs du Plateau (cases vides)
             H.journal("jur_ecoles_liste_officielle", f"{nb_c} créées")
             flash(f"{nb_c} école(s) ajoutée(s) à leur circonscription ; {nb_m} étaient déjà présentes.", "success" if nb_c else "info")
             return redirect(url_for("jur_ecoles"))
