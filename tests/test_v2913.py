@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """v2.9.13 : directeurs du Plateau (annuaire_plateau) — remplacement à Pobè, cases vides ailleurs, rapprochement des noms."""
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -16,6 +17,27 @@ import config  # noqa: E402
 
 
 class TestAnnuairePlateau(unittest.TestCase):
+    def setUp(self):
+        # les tests de juridiction écrivent dans la base partagée : on la restaure ensuite (sinon les tests suivants passent en mode DDEMP)
+        from db import chemin_db
+        with app.app_context():
+            self._chemin = chemin_db()
+        self._copie = None
+        if os.path.exists(self._chemin):
+            self._copie = self._chemin + ".v2913.bak"
+            shutil.copyfile(self._chemin, self._copie)
+        self._fait = AP._FAIT
+        self._edition = config.EDITION
+
+    def tearDown(self):
+        AP._FAIT = self._fait
+        config.EDITION = self._edition
+        if self._copie:
+            shutil.copyfile(self._copie, self._chemin)
+            os.remove(self._copie)
+        elif os.path.exists(self._chemin):
+            os.remove(self._chemin)
+
     def test_cle_et_type(self):
         self.assertEqual(AP._cle("EPP IGBODJE(POBE)"), AP._cle("EPP IGBODJE"))
         self.assertEqual(AP._cle("EPP LE PLATEAU/B (EX-MAMAGUE/B)"), AP._cle("EPP LE PLATEAU/B"))
@@ -69,6 +91,7 @@ class TestAnnuairePlateau(unittest.TestCase):
 
     def test_agents_ccs_cp_ddemp(self):
         import m_juridiction as J
+        config.EDITION = "ddemp"   # les agents de la DDEMP ne s'ajoutent qu'en édition DDEMP
         from db import ex, initialiser, q
         with app.app_context():
             initialiser()
