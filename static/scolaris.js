@@ -649,7 +649,13 @@
       y += r.getBoundingClientRect().height;
     });
     // 1re colonne fixe quand le tableau déborde de son cadre sur les côtés
-    var deborde = cadre && cadre.scrollWidth > cadre.clientWidth + 4;
+    // v2.9.16 : mesure à l'état NEUTRE (sans 1re colonne fixe) : la décision ne dépend plus de l'état précédent, sinon un tableau à la limite
+    // du débordement bascule sans fin (colonne fixe → plus de débordement → colonne retirée → débordement…) et la fiche clignote.
+    var deborde = false;
+    if (cadre) {
+      Array.prototype.forEach.call(t.querySelectorAll('.col-fixe'), function (c) { c.classList.remove('col-fixe'); });
+      deborde = cadre.scrollWidth > cadre.clientWidth + 4;
+    }
     // le tableau a déjà sa propre colonne collée à gauche (registre, saisie des notes) : on la garde
     var corps = t.tBodies[0] && t.tBodies[0].rows[0];
     if (corps && Array.prototype.some.call(corps.cells, function (c) {
