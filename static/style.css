@@ -161,7 +161,7 @@ main.travail{max-width:none;margin:0;padding:20px 24px 60px}
   .bh-user .badge{display:none}
   main.travail{padding:14px 12px 50px}
 }
-@media(max-width:600px){.bh-user{display:none}.indicateurs{position:static}}
+@media(max-width:600px){/* v2.9.17 : sur téléphone, la barre garde les boutons Auto et Cachets (le nom et le rôle sont masqués) */.bh-user{font-size:0;display:flex;gap:4px;flex-shrink:0}.bh-user>a,.bh-user>.badge{display:none}.bh-user .btn-theme{font-size:11px;padding:3px 6px;margin-right:0;white-space:nowrap}.barre-haut{gap:8px;padding:0 8px}.indicateurs{position:static}}
 @media print{.lateral,.barre-haut,.voile,.sig-actions,.pc-actions,.barre-doc{display:none!important}.zone{margin:0}main.travail{padding:0}.indicateurs{position:static}}
 /* composants */
 .barre-doc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px;background:#fff;border:1px solid var(--bord);border-radius:10px;margin-bottom:14px;position:sticky;top:64px;z-index:15}
