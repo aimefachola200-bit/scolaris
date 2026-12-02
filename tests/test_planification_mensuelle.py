@@ -273,7 +273,7 @@ class TestPlanificationMensuelle(unittest.TestCase):
             ex("INSERT OR IGNORE INTO affectations (user_id, classe_id, matiere_id) VALUES (?,?,?)", (uid, self.cid, None))
         h = txt(c2.get(PM))
         self.assertIn("CM2 A", h)
-        self.assertIn("Modifier", h)
+        self.assertTrue("Modifier" in h or "Ajouter" in h)       # « Ajouter » tant que le mois affiché n'est pas enregistré
         r = c2.post(self.url("/modifier", self.annee[:4] + "-12"), data={"c_fr_1_0": "U3 SA1 S1 Étape 1"}, follow_redirects=True)
         self.assertEqual(r.status_code, 200)
         self.assertIn("U3 SA1 S1 Étape 1", txt(r))
@@ -306,6 +306,43 @@ class TestCamera(unittest.TestCase):
         for g_ in ("eleve_form.html", "cep_fiche.html", "carte_editeur.html"):
             with open(os.path.join(RACINE, "templates", g_), encoding="utf-8") as f:
                 self.assertIn('class="photo-capture"', f.read())
+
+
+class TestRemplissageAuto(unittest.TestCase):
+    """v2.9.19 : la planification mensuelle se remplit automatiquement depuis la planification annuelle."""
+
+    @classmethod
+    def setUpClass(cls):
+        app.config["TESTING"] = True
+        demo.charger()
+        from werkzeug.security import generate_password_hash
+        with app.app_context():
+            from app import ex
+            if not q("SELECT 1 FROM utilisateurs WHERE identifiant='directeur'", un=True):
+                ex("INSERT INTO utilisateurs (identifiant, nom, role, mdp_hash) VALUES ('directeur','Direction','directeur',?)", (generate_password_hash("demo1234"),))
+            ex("UPDATE utilisateurs SET mdp_hash=?, doit_changer_mdp=0 WHERE identifiant='directeur'", (generate_password_hash("demo1234"),))
+            if not q("SELECT 1 FROM classes WHERE nom='CM1 Auto' AND ecole_id=1", un=True):
+                ex("INSERT INTO classes (nom, niveau, frais_scolarite, ecole_id) VALUES ('CM1 Auto','CM1',0,1)")
+        cls.c = app.test_client()
+        assert cls.c.post("/login", data={"identifiant": "directeur", "mdp": "demo1234"}).status_code == 302
+        cls.cid = q("SELECT id FROM classes WHERE nom='CM1 Auto'", un=True)["id"]
+        cls.annee = config.ANNEE_ACTIVE
+
+    def test_apercu_prerempli_puis_toute_annee_sans_ecraser(self):
+        mois = self.annee[:4] + "-10"
+        ligne = MS.ligne_annuelle_du_mois(MS.planification_defaut("cm1"), mois)
+        self.assertTrue(ligne, "la planification annuelle du CM1 doit avoir une ligne pour octobre")
+        h = txt(self.c.get(f"{PM}?classe={self.cid}&mois={mois}"))
+        self.assertIn("Pas encore enregistrée", h)
+        self.assertIsNone(q("SELECT 1 FROM synoptique_planification_mensuelle WHERE classe_id=? AND mois=?", (self.cid, mois), un=True))
+        mois2 = self.annee[:4] + "-11"
+        self.c.post(f"{PM}/{self.cid}/{mois2}/modifier", data={"c_maths_0": "MA PROGRESSION"})
+        r = self.c.post(f"{PM}/{self.cid}/{mois}/toute-annee", follow_redirects=True)
+        self.assertEqual(r.status_code, 200)
+        n = q("SELECT COUNT(*) n FROM synoptique_planification_mensuelle WHERE classe_id=?", (self.cid,), un=True)["n"]
+        self.assertGreaterEqual(n, 3)
+        self.assertIsNotNone(q("SELECT 1 FROM synoptique_planification_mensuelle WHERE classe_id=? AND mois=?", (self.cid, mois), un=True))
+        self.assertIn("MA PROGRESSION", txt(self.c.get(f"{PM}?classe={self.cid}&mois={mois2}")))
 
 
 if __name__ == "__main__":

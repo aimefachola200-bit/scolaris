@@ -1070,6 +1070,34 @@ def enregistrer(app, H):
         return {"id": None, "mois": mois, "mois_lib": mois_libelle(mois), "semaines": semaines_du_mois(mois),
                 "contenu": contenu_pm_defaut(), "titulaire_visa": "", "directeur_visa": "", "maj": None}
 
+    def pm_prerempli(cl, mois):
+        """v2.9.19 : grille d'un mois non enregistré, remplie automatiquement depuis la planification annuelle du cours
+        (modèle officiel vierge si le cours ou le mois n'y figure pas)."""
+        d = pm_vierge(mois)
+        niveau = (cl.get("niveau") or "").lower()
+        ligne = ligne_annuelle_du_mois(planification(niveau)["lignes"], mois) if niveau in NIVEAUX_LIB else None
+        if ligne:
+            d["contenu"] = contenu_pm_depuis_annuelle(ligne, d["semaines"])
+        return d
+
+    def remplir_depuis_annuelle(cl, mois):
+        """v2.9.19 : enregistre le mois depuis la planification annuelle du cours, sauf s'il est déjà enregistré.
+        Renvoie True si la grille a été enregistrée."""
+        niveau = (cl.get("niveau") or "").lower()
+        if niveau not in NIVEAUX_LIB or pm_row(cl["id"], mois):
+            return False
+        ligne = ligne_annuelle_du_mois(planification(niveau)["lignes"], mois)
+        if not ligne:
+            return False
+        sem = semaines_du_mois(mois)
+        d = {"semaines": sem, "contenu": contenu_pm_depuis_annuelle(ligne, sem), "titulaire_visa": "", "directeur_visa": ""}
+        enregistrer_pm(cl, mois, d, "planification mensuelle remplie automatiquement depuis la planification annuelle")
+        return True
+
+    def remplir_annee(cl):
+        """Remplit tous les mois de l'année scolaire encore vides ; renvoie le nombre de mois remplis."""
+        return sum(1 for m, _l in mois_annee_scolaire(config.ANNEE_ACTIVE) if remplir_depuis_annuelle(cl, m))
+
     def enregistrer_pm(cl, mois, d, detail="planification mensuelle modifiée"):
         ex("INSERT INTO synoptique_planification_mensuelle (ecole_id, annee, classe_id, mois, semaines, contenu, titulaire_visa, "
            "directeur_visa, maj, maj_par) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(ecole_id, classe_id, mois) DO UPDATE SET "
@@ -1399,7 +1427,7 @@ def enregistrer(app, H):
         d = pm_row(cl["id"], mois) if cl else None
         existe = d is not None
         if cl and not d:
-            d = pm_vierge(mois)
+            d = pm_prerempli(cl, mois)   # v2.9.19 : pré-rempli depuis la planification annuelle (non enregistré tant qu'on n'enregistre pas)
         precedent = pm_row(cl["id"], mois_precedent(mois)) if cl else None
         faits = {r["mois"] for r in q("SELECT mois FROM synoptique_planification_mensuelle WHERE ecole_id=? AND classe_id=?",
                                       (H.eco(), cl["id"] if cl else 0))}
@@ -1423,7 +1451,7 @@ def enregistrer(app, H):
             enregistrer_pm(cl, mois, d, "planification mensuelle modifiée" if existant else "planification mensuelle créée")
             flash(f"Planification mensuelle {cl['nom']} — {mois_libelle(mois)} enregistrée.", "success")
             return retour_pm(cl, mois)
-        d = existant or pm_vierge(mois)
+        d = existant or pm_prerempli(cl, mois)
         return render_template("synoptique_planification_mensuelle_form.html", **ctx_pm(cl, mois, d=d, existe=existant is not None))
 
     @app.route(PM + "/<int:cid>/<mois>/supprimer", methods=["POST"])
@@ -1483,6 +1511,23 @@ def enregistrer(app, H):
         enregistrer_pm(cl, mois, d, "planification mensuelle remplie depuis la planification annuelle")
         flash(f"{mois_libelle(mois)} rempli depuis la planification annuelle du {cl['niveau']} : adaptez les cases à votre progression.", "success")
         return redirect(url_for("synoptique_planification_mensuelle_form", cid=cid, mois=mois))
+
+    @app.route(PM + "/<int:cid>/<mois>/toute-annee", methods=["POST"])
+    @H.connexion_requise()
+    def synoptique_planification_mensuelle_toute_annee(cid, mois):
+        """v2.9.19 — remplit tous les mois vides de la classe (ou, avec toutes=1, de toutes les classes que l'on peut modifier)
+        depuis la planification annuelle. Les grilles déjà enregistrées ne sont jamais touchées."""
+        cl = classe_pm_ou_404(cid)
+        mois_pm_ou_404(mois)
+        ecriture_pm(cl)
+        cibles = [c for c in classes_pm() if peut_ecrire_pm(c)] if request.form.get("toutes") else [cl]
+        n = sum(remplir_annee(c) for c in cibles)
+        if n:
+            flash(f"{n} planification(s) mensuelle(s) remplie(s) depuis la planification annuelle ({len(cibles)} classe(s)). "
+                  "Les mois déjà enregistrés n'ont pas été modifiés : adaptez les cases à votre progression.", "success")
+        else:
+            flash("Aucun mois à remplir : tous les mois sont déjà enregistrés (ou n'ont pas de ligne dans la planification annuelle).", "info")
+        return retour_pm(cl, mois)
 
     # ---- PDF (modèle officiel, 1 page paysage)
     def pdf_pm(cl, d):
@@ -1590,7 +1635,7 @@ def enregistrer(app, H):
     def synoptique_planification_mensuelle_pdf(cid, mois):
         cl = classe_pm_ou_404(cid)
         mois_pm_ou_404(mois)
-        d = pm_row(cid, mois) or pm_vierge(mois)
+        d = pm_row(cid, mois) or pm_prerempli(cl, mois)
         return H.pdf_reponse(pdf_pm(cl, d), f"planification_mensuelle_{cl['nom'].replace(' ', '_')}_{mois}.pdf")
 
     # ---- Excel : export (sert de modèle d'import), modèle vierge, import
@@ -1614,7 +1659,7 @@ def enregistrer(app, H):
     def synoptique_planification_mensuelle_xlsx(cid, mois):
         cl = classe_pm_ou_404(cid)
         mois_pm_ou_404(mois)
-        d = pm_row(cid, mois) or pm_vierge(mois)
+        d = pm_row(cid, mois) or pm_prerempli(cl, mois)
         return xlsx_pm(f"planification_mensuelle_{cl['nom'].replace(' ', '_')}_{mois}.xlsx", cl, d,
                        f"Planification mensuelle (CE-CM) — {cl['nom']} ({cl['niveau']}) — {mois_libelle(mois)}")
 

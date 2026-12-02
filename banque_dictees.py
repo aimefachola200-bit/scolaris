@@ -128,7 +128,7 @@ BAREME_CI = ["Chaque élément (lettre, syllabe, mot) bien écrit : points répa
 
 def dictee(cours, per):
     """(titre, texte, questions) de la dictée du cours pour la période (repli : période la plus proche)."""
-    if per in ("C1", "C2", "C3"):
+    if per in ("C1", "C2", "C3", "C4", "C5", "C6"):
         import banque_textes as BX
         t, x = BX.DICTEES[per]
         return t, x, QUESTIONS_CEP[per]

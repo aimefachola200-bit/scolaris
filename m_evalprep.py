@@ -148,7 +148,7 @@ def enregistrer(app, H):
     # ------------------------------------------------------------------ épreuves (générées / enregistrées)
     def cle_valide(cle):
         """« CM1-T1-comp » ou une copie locale « CM1-T1-comp~2 » (v1.30)."""
-        m = re.fullmatch(r"(CI|CP|CE1|CE2|CM1|CM2)-([A-Z]\d|FA)-(comp|expr|math|est|es|ea|eps|dictee)(?:~([2-9]|[1-9]\d))?", cle or "")
+        m = re.fullmatch(r"(CI|CP|CE1|CE2|CM1|CM2)-([A-Z]{1,2}\d|FA)-(comp|expr|math|est|es|ea|eps|dictee)(?:~([2-9]|[1-9]\d))?", cle or "")
         if not m or m.group(2) not in B.PER:
             abort(404)
         cours, per, code = m.group(1), m.group(2), m.group(3)

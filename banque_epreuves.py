@@ -31,16 +31,22 @@ PERIODES = [("M1", "Évaluation mensuelle — octobre", "mensuelle", 10), ("M2",
             ("T3", "Troisième trimestre", "trimestrielle", 6), ("FA", "Fin d'année — évaluation de passage", "passage", 6),
             ("C1", "Examen blanc du CEP n° 1", "cep_blanc", 2), ("C2", "Examen blanc du CEP n° 2", "cep_blanc", 4),
             ("C3", "Examen blanc du CEP n° 3", "cep_blanc", 5)]
-PER = {p[0]: p for p in PERIODES}
 TYPES = {"mensuelle": "Évaluation mensuelle", "trimestrielle": "Évaluation sommative trimestrielle",
          "passage": "Évaluation de fin d'année (passage)", "cep_blanc": "Examen blanc du CEP"}
 TYPE_EVAL = {"mensuelle": "formative", "trimestrielle": "sommative", "passage": "certificative", "cep_blanc": "certificative"}
+# v2.9.19 : diagnostic de rentrée, révisions générales, examens de passage blancs et examens blancs du CEP n° 4 à 6 (banque_revisions)
+import banque_revisions as BR  # noqa: E402
+BR.installer(BX, BT, BD)
+PERIODES = [BR.PERIODES_NOUVELLES[0]] + PERIODES + BR.PERIODES_NOUVELLES[1:]
+TYPES.update(BR.TYPES_NOUVEAUX)
+TYPE_EVAL.update(BR.TYPE_EVAL_NOUVEAUX)
+PER = {p[0]: p for p in PERIODES}
 MOIS_SCO = [9, 10, 11, 12, 1, 2, 3, 4, 5, 6]
 MOIS_LIB = {1: "Janvier", 2: "Février", 3: "Mars", 4: "Avril", 5: "Mai", 6: "Juin", 9: "Septembre", 10: "Octobre", 11: "Novembre", 12: "Décembre"}
 
 
 def periodes_du_cours(cours):
-    return [p for p in PERIODES if (p[2] != "cep_blanc" or cours == "CM2") and (p[2] != "passage" or cours != "CM2")]
+    return [p for p in PERIODES if (p[2] != "cep_blanc" or cours == "CM2") and (p[2] not in ("passage", "passage_blanc") or cours != "CM2")]
 
 
 # ------------------------------------------------------------------------------------------------ organigramme
@@ -249,7 +255,10 @@ def generer(cours, per, e, prog):
     """cours, période, entrée d'organigramme, progression {matiere: {"sas": [(n, titre)], "fiches": {n: [f]}, "refs": str}}.
     Renvoie le dict de l'épreuve (sujet + corrigé + grille)."""
     code, libp, typ, _m = PER[per]
-    k = [p[0] for p in PERIODES if p[2] in ("mensuelle", "trimestrielle", "passage")].index(per) if per in [p[0] for p in PERIODES if p[2] != "cep_blanc"] else {"C1": 5, "C2": 6, "C3": 7}[per]
+    if per in BR.RANG:
+        k = BR.RANG[per]
+    else:
+        k = [p[0] for p in PERIODES if p[2] in ("mensuelle", "trimestrielle", "passage")].index(per) if per in [p[0] for p in PERIODES if p[2] != "cep_blanc"] else {"C1": 5, "C2": 6, "C3": 7}[per]
     d = {"cle": f"{cours}-{per}-{e['code']}", "cours": cours, "type": typ, "type_lib": TYPES[typ], "periode": per, "periode_lib": libp,
          "code": e["code"], "discipline": e["discipline"], "matiere_code": e["matiere_code"], "matiere": e["matiere"],
          "duree": e["duree"], "bareme": 20, "ordre": e["ordre"], "support_titre": "", "support": "", "progression": [], "infre": None,

@@ -4,18 +4,43 @@
 <div class="entete"><div><h1>{{ e.matiere }} · {{ e.niveau }}{{ ' · CORRIGÉ ET BARÈME' if corrige }}</h1><p class="aide">{{ e.get('type') or 'Épreuve' }} conforme à l'approche par les compétences (APC) · durée {{ e.duree }} · notée sur 20</p></div>
  <div class="actions"><a class="btn sec" href="{{ url_for('ress_sec', vue='apc') }}">← Épreuves APC</a>
  {% if corrige %}<a class="btn sec" href="{{ url_for('ress_sec_apc', i=e.id) }}">Voir le sujet</a>{% else %}<a class="btn sec" href="{{ url_for('ress_sec_apc', i=e.id, corrige=1) }}">Voir le corrigé</a>{% endif %}</div></div>
-<div class="carte">
-<p style="text-align:center"><b>RÉPUBLIQUE DU BÉNIN</b><br>{{ ident.ecole or '………………………………' }} · Année scolaire {{ ident.annee }}<br>{{ e.get('type') or 'Épreuve' }} de <b>{{ e.matiere }}</b> · Classe de <b>{{ e.niveau }}</b> · Durée : {{ e.duree }} · Nom et prénoms : ………………………………</p>
-<h2>Compétence disciplinaire</h2><p>{{ e.competence }}</p>
-<h2>Situation d'évaluation</h2><p>{{ e.situation }}</p>
-{% if e.support %}<h2>Support</h2><blockquote style="border-left:4px solid #9bb;padding:6px 12px;margin:0">{{ e.support }}</blockquote>{% endif %}
-<h2>Tâche</h2><p>{{ e.tache }}</p>
-<h2>Consignes</h2>
-<table class="t"><tr><th>N°</th><th>Consigne</th><th>Points</th>{% if corrige %}<th>Éléments de correction</th>{% endif %}</tr>
-{% for it in e["items"] %}<tr><td>{{ loop.index }}</td><td>{{ it.consigne }}</td><td class="num">{{ it.points }}</td>{% if corrige %}<td>{{ it.correction }}</td>{% endif %}</tr>{% endfor %}
-<tr><td></td><td>Perfectionnement : maîtrise de la langue, soin et présentation</td><td class="num">{{ e.perfectionnement }}</td>{% if corrige %}<td>Copie propre, phrases correctes, écriture lisible.</td>{% endif %}</tr>
-<tr><td></td><td><b>Total</b></td><td class="num"><b>{{ e.total }}</b></td>{% if corrige %}<td></td>{% endif %}</tr></table>
-{% if corrige %}<h2>Critères d'évaluation</h2><ul>{% for c, t in grille %}<li><b>{{ c }}</b> : {{ t }}</li>{% endfor %}</ul>
-<p class="aide">Conseil de correction : pour chaque consigne, accorder les points si le raisonnement est juste même si la formulation diffère ; ne pas pénaliser deux fois la même erreur.</p>{% endif %}
+<div class="carte apc-feuille">
+{% if not corrige %}
+<div class="apc-entete">
+ <div class="apc-g">MINISTÈRE DES ENSEIGNEMENTS SECONDAIRE, TECHNIQUE ET DE LA FORMATION PROFESSIONNELLE</div>
+ <div class="apc-c"><b>RÉPUBLIQUE DU BÉNIN</b><br>-------***-------</div>
+ <div class="apc-g">DIRECTION DÉPARTEMENTALE DES ENSEIGNEMENTS SECONDAIRE, TECHNIQUE ET DE LA FORMATION PROFESSIONNELLE DU {{ (ident.departement or '………………')|upper }}</div>
+</div>
+<p class="apc-etab"><span>{{ ident.ecole or 'Établissement : ………………………………………' }}</span><span>ANNÉE SCOLAIRE : {{ ident.annee }}</span></p>
+<h2 class="apc-titre">{{ e.get('type') or 'Épreuve' }} · ………… Série de Productions Scolaires du ……… Semestre</h2>
+<table class="apc-cadre"><tr><td><b>ÉPREUVE :</b> {{ e.matiere }}</td><td><b>CLASSE :</b> {{ e.niveau }}</td><td><b>DURÉE :</b> {{ e.duree }}</td><td><b>COEF :</b> ……</td></tr>
+<tr><td colspan="4"><b>Nom et prénoms :</b> …………………………………………………………… &nbsp; <b>N° :</b> ……… &nbsp; <b>Note :</b> ……… / 20</td></tr></table>
+
+<h3 class="apc-h">Situation d'évaluation</h3>
+<p>Tu vas être évalué(e) dans la compétence suivante : <i>{{ e.competence }}</i></p>
+{% if e.support %}<p><b>Contexte.</b> {{ e.situation }}</p>{% else %}<p><b>Contexte.</b> Une situation de la vie courante au Bénin, en lien avec le programme de {{ e.matiere }} en classe de {{ e.niveau }} (voir le support ci-dessous).</p>{% endif %}
+
+<h3 class="apc-h">I- {{ e.competence.split('.')[0] }}</h3>
+<p>Montre ta compétence à travers les capacités et habiletés suivantes :</p>
+<ul class="apc-cap">{% for c, tx in grille[:3] %}<li>{{ tx }}</li>{% endfor %}</ul>
+<h4 class="apc-sous">Support</h4><blockquote class="apc-support">{{ e.support or e.situation }}</blockquote>
+<h4 class="apc-sous">A- Tâche</h4>
+<p>{{ e.tache }}</p>
+<h4 class="apc-sous">B- Consignes</h4>
+<ol class="apc-items">{% for it in e["items"] %}<li><span class="apc-q">{{ it.consigne }}</span> <span class="apc-pt">({{ it.points }} pt{{ 's' if it.points > 1 }})</span><div class="apc-lignes"></div></li>{% endfor %}</ol>
+<p class="apc-cp">Perfectionnement (maîtrise de la langue, soin et présentation) : {{ e.perfectionnement }} points</p>
+<p class="apc-fin">Bonne chance !</p>
+{% else %}
+<h2 class="apc-titre">MODÈLE DE NOTATION</h2>
+<p class="apc-etab"><span>{{ e.matiere }} · {{ e.niveau }} · {{ e.get('type') or 'Épreuve' }}</span><span>Notée sur {{ e.total }}</span></p>
+<h3 class="apc-h">I- {{ e.competence.split('.')[0] }}</h3>
+<table class="t apc-bareme"><tr><th>N°</th><th>Consigne</th><th>Éléments de correction</th><th>Points</th></tr>
+{% for it in e["items"] %}<tr><td>{{ loop.index }}</td><td>{{ it.consigne }}</td><td>{{ it.correction }}</td><td class="num">{{ it.points }}</td></tr>{% endfor %}
+<tr><td></td><td colspan="2">Perfectionnement : maîtrise de la langue, soin et présentation (CP)</td><td class="num">{{ e.perfectionnement }}</td></tr>
+<tr><td></td><td colspan="2"><b>Total</b></td><td class="num"><b>{{ e.total }}</b></td></tr></table>
+<h3 class="apc-h">Critères d'évaluation</h3>
+<ul>{% for c, tx in grille %}<li><b>{{ c }}</b> : {{ tx }}</li>{% endfor %}</ul>
+<p class="aide">Pour chaque consigne, accorder les points si le raisonnement est juste même si la formulation diffère ; ne pas pénaliser deux fois la même erreur.</p>
+{% endif %}
 </div>
 {% endblock %}
