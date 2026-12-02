@@ -15,8 +15,8 @@ import unicodedata
 
 from db import ex, q
 
-CLE = "annuaire-plateau-v1"
-CLE_AGENTS = "annuaire-plateau-agents-v1"
+CLE = "annuaire-plateau-v2"
+CLE_AGENTS = "annuaire-plateau-agents-v2"
 _FAIT = False
 
 
