@@ -45,7 +45,7 @@ for c in B.COURS:
             assert d["mention"] == "Épreuve conçue selon l'APC — à valider par le conseiller pédagogique"
             assert d["tache"].startswith("Tu es invité") and d["grille"] and d["consignes"], d["cle"]
 assert n >= 490, n
-assert {c for c, t in par if t == "passage"} == {"CI", "CP", "CE1", "CE2", "CM1"} and par[("CM2", "cep_blanc")] == 24   # v1.30 : dictée, EA, EPS
+assert {c for c, t in par if t == "passage"} == {"CI", "CP", "CE1", "CE2", "CM1"} and par[("CM2", "cep_blanc")] == 48   # v1.30 : dictée, EA, EPS (v2.9.19 : 2 séries de CEP blanc)
 assert all(par[(c, "mensuelle")] == 48 for c in B.COURS) and all(par[(c, "trimestrielle")] == 24 for c in B.COURS)
 assert [e["code"] for e in B.organigramme("CM1")][:2] == ["expr", "comp"] and [e["code"] for e in B.organigramme("CE1")][:2] == ["comp", "expr"]
 assert B.organigramme("CE2")[0]["duree"] == "45 minutes" and B.organigramme("CI")[0]["duree"] == "30 min"

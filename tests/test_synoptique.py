@@ -169,7 +169,7 @@ class TestSynoptique(unittest.TestCase):
                 m = q("SELECT * FROM synoptique_membres WHERE comite=? AND nom_prenoms=?", (comite, f"MEMBRE {comite.upper()}"), un=True)
                 self.assertEqual(m["classe_id"], self.classe_id if comite == "classe" else None)
                 mid = m["id"]
-            r = self.c.post(f"/synoptique/comites/{comite}/membre/{mid}",
+            r = self.c.post(f"/synoptique/comites/{comite}/membre/{mid}{qs}",
                             data={"nom_prenoms": f"MEMBRE {comite.upper()} MODIFIÉ", "qualite": "Secrétaire"}, follow_redirects=True)
             self.assertIn(f"MEMBRE {comite.upper()} MODIFIÉ", txt(r))
             self.assertIn("Secrétaire", txt(r))
@@ -178,9 +178,9 @@ class TestSynoptique(unittest.TestCase):
             self.assertEqual(r.status_code, 200)
             self.assertTrue(r.data.startswith(b"%PDF"))
             # suppression
-            r = self.c.post(f"/synoptique/comites/{comite}/membre/{mid}/supprimer", follow_redirects=True)
+            r = self.c.post(f"/synoptique/comites/{comite}/membre/{mid}/supprimer{qs}", follow_redirects=True)
             self.assertNotIn(f"MEMBRE {comite.upper()} MODIFIÉ", txt(r))
-            self.assertEqual(self.c.post(f"/synoptique/comites/{comite}/membre/{mid}/supprimer").status_code, 404)
+            self.assertEqual(self.c.post(f"/synoptique/comites/{comite}/membre/{mid}/supprimer{qs}").status_code, 404)
         r = self.c.post("/synoptique/comites/sante/membre/0", data={"nom_prenoms": ""})
         self.assertEqual(r.status_code, 400)
 

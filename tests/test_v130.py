@@ -58,7 +58,7 @@ class TestBanqueEpreuves(unittest.TestCase):
         for c in B.COURS:
             self.assertEqual(par[(c, "mensuelle")], 48, c)
             self.assertEqual(par[(c, "trimestrielle")], 24, c)
-        self.assertEqual(par[("CM2", "cep_blanc")], 24)
+        self.assertEqual(par[("CM2", "cep_blanc")], 48)   # v2.9.19 : 2 séries de CEP blanc
         self.assertEqual([e["code"] for e in B.organigramme("CM2", "cep_blanc")], ["dictee", "expr", "comp", "math", "est", "es", "ea", "eps"])
 
     def test_police_serif(self):
