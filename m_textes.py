@@ -138,6 +138,24 @@ def enregistrer(app, H):
         return Response(C.pdf(langue, niveau, qui == "enseignant"), mimetype="application/pdf",
                         headers={"Content-Disposition": f"inline; filename=breviaire_{langue.lower()}_{niveau}_{qui}.pdf"})
 
+
+    @app.route("/cahiers-calcul")
+    @H.connexion_requise()
+    def cahiers_calcul():
+        """v2.9.22 : cahier de calcul CM1 / CM2 (exercices originaux, corrigés calculés)."""
+        import cahiers_calcul as C
+        return render_template("cahiers_calcul.html", chapitres={nv: [t for t, _, _ in C.donnees(nv)] for nv in C.NIVEAUX})
+
+    @app.route("/cahiers-calcul/<niveau>/<qui>.pdf")
+    @H.connexion_requise()
+    def cahier_calcul_pdf(niveau, qui):
+        import cahiers_calcul as C
+        from flask import abort, Response
+        if niveau not in C.NIVEAUX or qui not in ("eleve", "enseignant"):
+            abort(404)
+        return Response(C.pdf(niveau, qui == "enseignant"), mimetype="application/pdf",
+                        headers={"Content-Disposition": f"inline; filename=cahier_calcul_{niveau}_{qui}.pdf"})
+
     @app.route("/schemas-fournis")
     @H.connexion_requise()
     def schemas_fournis():
