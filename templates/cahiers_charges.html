@@ -1,0 +1,58 @@
+{% extends "base.html" %}{% block titre %}Cahiers des charges{% endblock %}
+{% block contenu %}
+<div class="entete">
+  <div><h1>Cahiers des charges du réseau d'animation pédagogique</h1>
+  <p class="sous">Du plus proche de l'élève au plus haut niveau : enseignant, directeur, responsable d'unité pédagogique, conseiller pédagogique, chef de circonscription. Cochez ce qui est réalisé : le suivi reste sur cet appareil.</p></div>
+  <div class="actions"><a class="btn sec" href="{{ url_for('textes_officiels') }}">Textes officiels</a> <button class="btn" type="button" onclick="window.print()">Imprimer</button></div>
+</div>
+<div class="carte" style="margin-bottom:12px">
+  <b>Aller à :</b>
+  {% for n in niveaux %}<a class="btn sec" href="#cdc-{{ n.cle }}">{{ n.niveau }}</a> {% endfor %}<a class="btn sec" href="#cdc-morale">Morale professionnelle</a>
+</div>
+{% for n in niveaux %}
+<section id="cdc-{{ n.cle }}" style="margin-bottom:22px">
+  <h2>{{ loop.index }}. {{ n.titre }} <small style="font-weight:400;color:#667085">({{ n.lieu }})</small></h2>
+  <p class="sous">{{ n.intro }}</p>
+  <p class="sous"><b data-cdc-progres="{{ n.cle }}">0</b> réalisé(s) sur {{ n.domaines|map(attribute='criteres')|map('length')|sum }}</p>
+  {% for d in n.domaines %}
+  <h3 style="margin:14px 0 6px">{{ d.nom }}</h3>
+  <div style="overflow:auto"><table class="t">
+    <thead><tr><th style="width:34px">N°</th><th>Critères / performances attendues</th><th>Indicateurs de performance</th><th style="width:70px">Réalisé</th></tr></thead>
+    <tbody>
+    {% for it in d.criteres %}<tr>
+      <td>{{ it.n }}</td><td>{{ it.critere }}</td>
+      <td>{% if it.indicateurs %}<ul style="margin:0;padding-left:18px">{% for x in it.indicateurs %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}</td>
+      <td><input type="checkbox" data-cdc="{{ n.cle }}|{{ d.nom }}|{{ it.n }}" aria-label="Réalisé"></td>
+    </tr>{% endfor %}
+    </tbody></table></div>
+  {% endfor %}
+</section>
+{% endfor %}
+<section id="cdc-morale" style="margin-bottom:22px">
+  <h2>Morale professionnelle de l'enseignant</h2>
+  <p class="sous">Elle s'applique à tous les acteurs du réseau (inspecteur, conseiller pédagogique, RUP, directeur, enseignant). Elle se réfère au règlement général de la fonction publique, à la convention internationale relative aux droits de l'enfant et à la recommandation OIT-UNESCO sur la condition du personnel enseignant.</p>
+  {% for s in morale %}<div class="carte"><b>{{ s.titre }}</b><ul style="margin:6px 0 0;padding-left:18px">{% for p in s.points %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endfor %}
+</section>
+<p class="sous">Source : {{ source }}</p>
+<script>
+(function () {
+  var K = "scolaris-cdc-v1", etat = {};
+  try { etat = JSON.parse(localStorage.getItem(K) || "{}") || {}; } catch (e) { etat = {}; }
+  var boites = document.querySelectorAll("input[data-cdc]");
+  function maj() {
+    var tot = {};
+    boites.forEach(function (b) { var c = b.getAttribute("data-cdc").split("|")[0]; if (b.checked) tot[c] = (tot[c] || 0) + 1; });
+    document.querySelectorAll("[data-cdc-progres]").forEach(function (e) { e.textContent = tot[e.getAttribute("data-cdc-progres")] || 0; });
+  }
+  boites.forEach(function (b) {
+    b.checked = !!etat[b.getAttribute("data-cdc")];
+    b.addEventListener("change", function () {
+      etat[b.getAttribute("data-cdc")] = b.checked ? 1 : 0;
+      try { localStorage.setItem(K, JSON.stringify(etat)); } catch (e) { /* stockage indisponible : suivi non conservé */ }
+      maj();
+    });
+  });
+  maj();
+})();
+</script>
+{% endblock %}

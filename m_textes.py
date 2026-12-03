@@ -98,6 +98,18 @@ def enregistrer(app, H):
     def acteurs_etablissement():
         return render_template("acteurs.html", sec=ACTEURS_SEC, prim=ACTEURS_PRIM)
 
+    @app.route("/cahiers-des-charges")
+    @H.connexion_requise()
+    def cahiers_des_charges():
+        """v2.9.20 : cahiers des charges des acteurs du réseau d'animation pédagogique (document officiel de 2006)."""
+        import config
+        import cahiers_charges as CC
+        from flask import flash, redirect, url_for
+        if config.secondaire():
+            flash("Les cahiers des charges du réseau d'animation pédagogique concernent l'enseignement primaire.", "info")
+            return redirect(url_for("textes_officiels"))
+        return render_template("cahiers_charges.html", niveaux=CC.NIVEAUX, morale=CC.MORALE, source=CC.SOURCE)
+
     @app.route("/reperes-pedagogiques")
     @H.connexion_requise()
     def reperes_pedagogiques():

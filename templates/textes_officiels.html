@@ -2,7 +2,7 @@
 {% block contenu %}
 <div class="entete">
   <div><h1>Textes officiels de référence</h1><p class="sous">Arrêtés joints à l'application. Les résumés ne remplacent pas le texte : ouvrez le PDF.</p></div>
-  <div><a class="btn sec" href="{{ url_for('reperes_pedagogiques') }}">Repères pédagogiques</a> <a class="btn sec" href="{{ url_for('acteurs_etablissement') }}">Acteurs et périmètres</a> <a class="btn sec" href="{{ url_for('archives') }}">Archives</a></div>
+  <div><a class="btn sec" href="{{ url_for('reperes_pedagogiques') }}">Repères pédagogiques</a> <a class="btn sec" href="{{ url_for('cahiers_des_charges') }}">Cahiers des charges</a> <a class="btn sec" href="{{ url_for('acteurs_etablissement') }}">Acteurs et périmètres</a> <a class="btn sec" href="{{ url_for('archives') }}">Archives</a></div>
 </div>
 {% for t in textes %}
 <div class="carte">
