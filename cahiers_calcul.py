@@ -196,6 +196,172 @@ CH_TITRES = [
     ("Le système métrique", "Longueur : km hm dam m dm cm mm. Capacité : L, dL, cL, mL. Masse : t, kg, g. Surfaces agraires : 1 ha = 100 a = 10 000 m². 1 m³ = 1 000 L. Échelle 1/e : 1 cm sur la carte = e cm sur le terrain."),
     ("La géométrie : périmètres, aires, volumes", "Rectangle : L × l. Triangle : base × hauteur ÷ 2. Parallélogramme : base × hauteur. Losange : D × d ÷ 2. Cercle : 2 × π × r et π × r². Pavé : L × l × h."),
 ]
+def chapitre_extra(niv, i, r):
+    """Exercices supplémentaires par leçon (calculs, problèmes, oral) : corrigés calculés."""
+    cm2 = niv == "CM2"
+    L = []
+    P = lambda: r.choice(NOMS)
+    if i == 0:
+        a = r.randint(100, 999) * 1000 + r.randint(0, 999)
+        L.append((f"Décompose {n(a)} en milliers, centaines, dizaines et unités.", f"{a // 1000} milliers, {a % 1000 // 100} centaines, {a % 100 // 10} dizaines, {a % 10} unités"))
+        b = r.randint(10, 99) * (100000 if cm2 else 1000)
+        L.append((f"Écris le nombre qui vient juste avant {n(b)} et celui qui vient juste après.", f"{n(b - 1)} et {n(b + 1)}"))
+        c = r.randint(1000, 9999) * 100
+        L.append((f"Arrondis {n(c + 37)} à la centaine la plus proche, puis au millier le plus proche.", f"{n(round((c + 37) / 100) * 100)} ; {n(round((c + 37) / 1000) * 1000)}"))
+        x, y = r.randint(2, 9), r.randint(1, 9)
+        L.append((f"Un stade peut accueillir {x * 10000 + y * 1000} spectateurs. Écris ce nombre en chiffres avec les espaces et dis combien il y a de milliers.", f"{n(x * 10000 + y * 1000)} ; {x * 10 + y} milliers"))
+    elif i == 1:
+        a, b = r.randint(20000, 80000), r.randint(5000, 19999)
+        L.append((f"Calcule de tête : {n(a)} + 1 000 ; {n(a)} − 10 000 ; {n(a)} + 500.", f"{n(a + 1000)} ; {n(a - 10000)} ; {n(a + 500)}"))
+        t, d = r.randint(300000, 700000), r.randint(40000, 120000)
+        L.append((f"Une école reçoit {f(t)} de subvention et dépense {f(d)} en fournitures. Quelle somme lui reste-t-il ?", f(t - d)))
+        v1, v2, v3 = r.randint(2000, 9000), r.randint(2000, 9000), r.randint(2000, 9000)
+        L.append((f"Au marché, {P()[0]} achète du riz à {f(v1)}, de l'huile à {f(v2)} et du poisson à {f(v3)}. Elle donne un billet de {f(((v1 + v2 + v3) // 5000 + 1) * 5000)}. Combien lui rend-on ?", f(((v1 + v2 + v3) // 5000 + 1) * 5000 - v1 - v2 - v3)))
+        L.append((f"Trouve le nombre manquant : {n(a)} + ... = {n(a + b)}.", n(b)))
+        L.append((f"Une pirogue transporte {r.randint(150, 400)} kg le matin et {r.randint(150, 400)} kg le soir.", "à compléter"))
+        L.pop()
+        m, s2 = r.randint(150, 400), r.randint(150, 400)
+        L.append((f"Une pirogue transporte {m} kg de poisson le matin et {s2} kg le soir. Quelle est la charge de la journée ?", f"{m + s2} kg"))
+    elif i == 2:
+        a, b = r.randint(100, 900) / 10, r.randint(10, 99) / 10
+        L.append((f"Pose et calcule : {n(a)} + {n(b)} + 2,75.", n(round(a + b + 2.75, 2))))
+        L.append((f"Complète à l'unité supérieure : 3,4 → ... ; 12,75 → ... ; 0,9 → ... (ajoute le nombre qui manque).", "0,6 ; 0,25 ; 0,1"))
+        h = r.randint(130, 175) / 100; h2 = round(h + r.randint(5, 25) / 100, 2)
+        L.append((f"Awa mesure {n(h)} m et son frère mesure {n(h2)} m. Quelle est la différence de taille ?", f"{n(round(h2 - h, 2))} m"))
+        p1, p2 = r.randint(15, 99) / 10, r.randint(15, 99) / 10
+        L.append((f"Un colis pèse {n(p1)} kg et un autre {n(p2)} kg. Quel est le poids total ? Quelle est la différence entre les deux ?", f"{n(round(p1 + p2, 2))} kg ; {n(round(abs(p1 - p2), 2))} kg"))
+        L.append((f"Range du plus petit au plus grand : 4,5 ; 4,05 ; 4,55 ; 4,505.", "4,05 < 4,5 < 4,505 < 4,55"))
+    elif i == 3:
+        a, b = r.randint(15, 95), r.randint(110, 980)
+        L.append((f"Calcule : {n(b)} × {a} ; puis {n(b)} × {a * 10}.", f"{n(b * a)} ; {n(b * a * 10)}"))
+        L.append((f"Calcule de tête : 25 × 4 ; 50 × 6 ; 125 × 8 ; 15 × 20.", "100 ; 300 ; 1 000 ; 300"))
+        pa, pb = r.randint(12, 45), r.randint(500, 2500)
+        L.append((f"Un cahier coûte {f(pb)}. Quel est le prix de {pa} cahiers ?", f(pa * pb)))
+        c, d = r.randint(25, 95) / 10, r.randint(3, 9) / 10
+        L.append((f"Calcule : {n(c)} × {n(d)}.", n(round(c * d, 2))))
+        sal = r.randint(40, 90) * 1000; mois = r.randint(6, 12)
+        L.append((f"Un gardien gagne {f(sal)} par mois. Combien gagne-t-il en {mois} mois ?", f(sal * mois)))
+    elif i == 4:
+        a = r.randint(1500, 9500); b = r.choice([6, 7, 8, 9, 12, 15, 25])
+        L.append((f"Divise {n(a)} par {b} (quotient et reste).", f"quotient {n(a // b)}, reste {a % b}"))
+        pr = r.randint(600, 4000); q = r.randint(6, 25)
+        L.append((f"{q} carnets coûtent {f(pr * q)}. Quel est le prix d'un carnet ?", f(pr)))
+        pl = r.randint(30, 90); ou = r.randint(8, 30)
+        L.append((f"Un planteur répartit {n(pl * ou + r.randint(1, ou - 1))} plants en rangées de {ou}. Combien de rangées complètes obtient-il ? (le reste est donné dans le corrigé)", "à calculer"))
+        L.pop()
+        tot = r.randint(600, 1500); rg = r.choice([12, 15, 18, 20, 25])
+        L.append((f"Un planteur répartit {n(tot)} plants en rangées de {rg}. Combien de rangées complètes obtient-il et combien de plants restent ?", f"{tot // rg} rangées, reste {tot % rg} plants"))
+        L.append((f"Calcule de tête : 480 ÷ 10 ; 4 800 ÷ 100 ; 360 ÷ 6 ; 1 000 ÷ 8.", "48 ; 48 ; 60 ; 125"))
+    elif i == 5:
+        a = r.randint(11, 99) / 10; k = r.choice([2, 4, 5])
+        L.append((f"Calcule {n(a)} ÷ {k}.", n(round(a / k, 4))))
+        tot = r.randint(10, 60) * 5; k2 = r.choice([4, 8, 10])
+        L.append((f"On partage {f(tot * 100)} entre {k2} personnes. Combien reçoit chacune ?", f(tot * 100 / k2)))
+        d = r.randint(2, 9); L.append((f"Une corde de {n(d * 2.5)} m est coupée en {d} morceaux égaux. Quelle est la longueur d'un morceau ?", f"{n(2.5)} m"))
+        L.append((f"Combien de bouteilles de 1,5 L peut-on remplir avec un fût de 60 L ?", "40 bouteilles"))
+    elif i == 6:
+        a, b = r.randint(1000, 9999), r.randint(100, 999)
+        L.append((f"Calcule {a} − {b} puis vérifie par la preuve par 9.", f"{a - b} ; restes {a % 9} − {b % 9} → {(a - b) % 9} ✓"))
+        a2 = r.randint(20, 99)
+        L.append((f"Donne le reste de la division de {a2 * 111 + 7} par 9 en additionnant ses chiffres.", f"{(a2 * 111 + 7) % 9}"))
+        L.append((f"Kofi trouve 36 × 14 = 494. Utilise la preuve par 9 pour savoir s'il s'est trompé.", f"restes 0 et 5 → produit 0 ; reste de 494 = 8 → 0 ≠ 8 : erreur. Le bon résultat est {36 * 14}."))
+    elif i == 7:
+        a = r.randint(3, 8); pu = r.randint(5, 20) * 100
+        L.append((f"{a} cahiers coûtent {f(a * pu)}. Quel est le prix de 12 cahiers ?", f(12 * pu)))
+        km = r.randint(4, 9) * 10; L.append((f"Une moto consomme {r.randint(2, 4)} L pour {km} km.", "à compléter")); L.pop()
+        L1 = r.randint(2, 4); k = r.randint(3, 8) * 10
+        L.append((f"Une moto consomme {L1} L d'essence pour {k} km. Combien de litres pour {k * 5} km ?", f"{L1 * 5} L"))
+        m, j = r.choice([5, 6, 10]), r.choice([12, 15, 20])
+        L.append((f"{m} ouvriers creusent un puits en {j} jours. Combien de jours faudrait-il à {m * 2} ouvriers ?", f"{j // 2} jours"))
+        r1 = r.randint(2, 5) * 100; L.append((f"{r.randint(3, 6)} kg de tomates coûtent ...", "à compléter")); L.pop()
+        kg = r.randint(3, 6); prk = r.randint(3, 9) * 100
+        L.append((f"{kg} kg de tomates coûtent {f(kg * prk)}. Combien coûtent 2,5 kg ?", f(prk * 2.5)))
+        L.append((f"Un robinet remplit un seau de 12 L en 4 minutes. Combien de litres en 10 minutes ?", "30 L"))
+    elif i == 8:
+        L.append((f"Écris les fractions : trois quarts ; cinq huitièmes ; sept dixièmes.", "3/4 ; 5/8 ; 7/10"))
+        L.append((f"Compare : 3/4 et 5/8 ; 2/3 et 3/5 (réduis au même dénominateur).", "3/4 > 5/8 (6/8 > 5/8) ; 2/3 > 3/5 (10/15 > 9/15)"))
+        a, b = r.choice([(2, 3), (3, 5), (1, 6), (5, 8)])
+        L.append((f"Calcule {fr(Fraction(7, 8))} − {fr(Fraction(1, 4))}.", fr(Fraction(7, 8) - Fraction(1, 4))))
+        tot = r.randint(3, 9) * 800
+        L.append((f"Un sac de {n(tot)} g est vendu : on a vendu les 3/8 du sac. Quelle masse a été vendue ? Quelle masse reste-t-il ?", f"{n(tot * 3 // 8)} g vendus ; {n(tot - tot * 3 // 8)} g restent"))
+        L.append((f"Écris 0,75 ; 0,5 et 0,2 sous forme de fractions simplifiées.", "3/4 ; 1/2 ; 1/5"))
+        L.append((f"Calcule : 2/3 de 90 ; 3/5 de 250 ; 5/6 de 1 200.", "60 ; 150 ; 1 000"))
+    elif i == 9:
+        L.append((f"Convertis 2 h 45 min en minutes ; 195 min en heures et minutes.", "165 min ; 3 h 15 min"))
+        h, m = r.randint(6, 9), r.choice([10, 15, 20, 30, 40, 45])
+        L.append((f"Le cours commence à {h} h {m:02d} et dure 1 h 35 min. À quelle heure finit-il ?", f"{(h * 60 + m + 95) // 60} h {(h * 60 + m + 95) % 60:02d}"))
+        L.append((f"Calcule : 5 h 20 min − 2 h 45 min.", "2 h 35 min"))
+        L.append((f"Un trajet dure 1 h 30 min. Combien de temps pour 4 trajets ?", "6 h"))
+        L.append((f"Une émission dure {r.randint(2, 5) * 20} minutes. Exprime cette durée en heures et minutes.", "voir calcul"))
+        L.pop()
+        mn = r.randint(100, 300)
+        L.append((f"Une émission dure {mn} minutes. Exprime cette durée en heures et minutes.", f"{mn // 60} h {mn % 60} min"))
+    elif i == 10:
+        L.append((f"Écris sous forme de pourcentage : 1/2 ; 1/4 ; 3/4 ; 1/10.", "50 % ; 25 % ; 75 % ; 10 %"))
+        pr = r.randint(2, 8) * 5000
+        L.append((f"Un commerçant augmente le prix d'un article de {f(pr)} de 20 %. Quel est le nouveau prix ?", f(pr + pr // 5)))
+        tot = r.choice([200, 250, 400, 500])
+        L.append((f"Une école compte {tot} élèves dont 56 % de filles. Combien de filles ? Combien de garçons ?", f"{tot * 56 // 100} filles ; {tot - tot * 56 // 100} garçons"))
+        L.append((f"Calcule 15 % de 80 000 F et 12,5 % de 40 000 F.", "12 000 F ; 5 000 F"))
+        L.append((f"Un salaire de 90 000 F subit une retenue de 4 %. Quelle somme reste-t-il ?", "86 400 F"))
+    elif i == 11:
+        c = r.randint(2, 8) * 100000
+        L.append((f"Calcule l'intérêt de {f(c)} placés à 5 % pendant 1 an, puis pendant 3 ans.", f"{f(c * 5 // 100)} ; {f(c * 5 * 3 // 100)}"))
+        L.append((f"Un capital de 150 000 F rapporte 9 000 F en 1 an. Quel est le taux ?", "6 %"))
+        L.append((f"Après 2 ans à 4 %, un capital de 250 000 F a rapporté combien d'intérêt ? Quelle somme possède alors le déposant ?", "20 000 F ; 270 000 F"))
+        L.append((f"Pendant 6 mois à 10 % par an, quel est l'intérêt de 120 000 F ?", "6 000 F"))
+    elif i == 12:
+        L.append((f"Convertis : 2,5 km en m ; 350 cm en m ; 4 800 m en km.", "2 500 m ; 3,5 m ; 4,8 km"))
+        L.append((f"Une bouteille contient 75 cL. Combien de bouteilles pour remplir 15 L ?", "20 bouteilles"))
+        L.append((f"Un sac de ciment pèse 50 kg. Quelle est la masse de 36 sacs en tonnes ?", "1,8 t"))
+        L.append((f"Sur un plan à l'échelle 1/200, une pièce mesure 4,5 cm de long. Quelle est sa longueur réelle ?", "9 m"))
+        L.append((f"Un champ de 2,5 ha est divisé en parcelles de 5 a. Combien de parcelles ?", "50 parcelles"))
+        L.append((f"Une cuve contient 3,6 m³. Combien de seaux de 12 L peut-on remplir ?", "300 seaux"))
+    else:
+        L.append((f"Un champ carré a 36 m de côté. Calcule son périmètre, son aire en m² puis en ares.", "144 m ; 1 296 m² ; 12,96 a"))
+        L.append((f"Un rectangle a un périmètre de 70 m et une longueur de 20 m. Calcule sa largeur puis son aire.", "15 m ; 300 m²"))
+        L.append((f"Un trapèze a pour bases 12 m et 8 m et pour hauteur 5 m. Calcule son aire.", "50 m²"))
+        L.append((f"Un clos rectangulaire de 30 m sur 20 m est entouré d'un grillage vendu {f(1500)} le mètre. Quel est le prix du grillage ?", f(2 * (30 + 20) * 1500)))
+        if cm2:
+            L.append((f"Une citerne cylindrique a un rayon de 7 dm et une hauteur de 10 dm. Calcule son volume (π ≈ 22/7) et sa capacité en litres.", "1 540 dm³ ; 1 540 L"))
+            L.append((f"Un cube a 4 m d'arête. Calcule son volume.", "64 m³"))
+        else:
+            L.append((f"Un pavé mesure 5 cm, 4 cm et 3 cm. Calcule son volume.", "60 cm³"))
+            L.append((f"Un cube a 4 cm d'arête. Calcule son volume.", "64 cm³"))
+    return L
+
+
+def evaluation(niv):
+    """Évaluation notée sur 20 (4 questions de 5 points), corrigé et barème calculés."""
+    r = random.Random(f"eval-{niv}-2026")
+    cm2 = niv == "CM2"
+    a, b = (r.randint(2400, 9800), r.randint(35, 87)) if cm2 else (r.randint(240, 980), r.randint(12, 49))
+    c = r.randint(15000, 80000) // 100 * 100; d = r.randint(8000, 40000) // 100 * 100
+    pu, k = r.randint(5, 20) * 100, r.randint(4, 9)
+    q1 = (f"Opérations. Calcule : {n(a)} × {b} ; {n(c)} + {n(d)} ; {n(c + d)} − {n(d)}.",
+          f"{n(a * b)} ; {n(c + d)} ; {n(c)}", "1,5 pt par opération bien posée et exacte, 0,5 pt pour la présentation")
+    if cm2:
+        pr = r.randint(4, 9) * 10000; tx = r.choice([10, 20, 25])
+        q2 = (f"Problème. Une moto coûte {f(pr)}. Pendant la promotion, son prix baisse de {tx} %. Calcule la remise, puis le prix à payer.",
+              f"remise {f(pr * tx // 100)} ; prix {f(pr - pr * tx // 100)}", "1 pt la méthode (p % de la somme), 2 pts la remise, 2 pts le prix à payer")
+    else:
+        q2 = (f"Problème. {k} cahiers coûtent {f(k * pu)}. Quel est le prix de {k + 5} cahiers ? Écris la réponse en phrase.",
+              f(pu * (k + 5)), "2 pts le prix d'un cahier (réduction à l'unité), 2 pts le prix final, 1 pt la phrase-réponse")
+    h, m = r.randint(7, 9), r.choice([15, 20, 30, 45])
+    t = r.randint(2, 4) * 60 + r.choice([20, 35, 50])
+    L = r.randint(3, 8) * 10
+    q3 = (f"Mesures. 1) Un car part à {h} h {m:02d} et roule {t // 60} h {t % 60} min : à quelle heure arrive-t-il ? 2) Convertis {L} dm en m, {L * 25} cL en L.",
+          f"{(h * 60 + m + t) // 60} h {(h * 60 + m + t) % 60:02d} ; {n(L / 10)} m ; {n(L * 25 / 100)} L", "2 pts l'heure d'arrivée, 1,5 pt par conversion exacte")
+    lo, la = r.randint(15, 40), r.randint(4, 7) * 2
+    if cm2:
+        ray = r.choice([7, 14])
+        q4 = (f"Géométrie. Un terrain rectangulaire mesure {lo} m sur {la} m : calcule son périmètre et son aire. Un bassin rond a un rayon de {ray} m : calcule son aire (π ≈ 22/7).",
+              f"{2 * (lo + la)} m ; {lo * la} m² ; {22 * ray * ray // 7} m²", "1 pt le périmètre, 1,5 pt l'aire du rectangle, 2 pts l'aire du cercle, 0,5 pt les unités")
+    else:
+        q4 = (f"Géométrie. Un terrain rectangulaire mesure {lo} m sur {la} m : calcule son périmètre et son aire. Un triangle a pour base {lo} m et pour hauteur {la} m : calcule son aire.",
+              f"{2 * (lo + la)} m ; {lo * la} m² ; {lo * la // 2} m²", "1,5 pt le périmètre, 1,5 pt l'aire du rectangle, 1,5 pt l'aire du triangle, 0,5 pt les unités")
+    return [q1, q2, q3, q4]
+
 # chapitres retenus par classe
 PLAN = {"CM1": [0, 1, 2, 3, 4, 6, 7, 8, 9, 12, 13], "CM2": [0, 2, 3, 5, 7, 8, 9, 10, 11, 12, 13]}
 
@@ -205,7 +371,8 @@ def donnees(niv):
     ch = []
     for i in PLAN[niv]:
         titre, regle = CH_TITRES[i]
-        ch.append((titre, regle, chapitre_data(niv, i, r)))
+        its = chapitre_data(niv, i, r) + chapitre_extra(niv, i, random.Random(f"extra-{niv}-{i}-2026"))
+        ch.append((titre, regle, its))
     return ch
 
 
@@ -238,5 +405,12 @@ def pdf(niveau, enseignant):
         h.append(KeepTogether(bloc[:4]))
         h.extend(bloc[4:])
         h.append(Spacer(1, 6))
+    h.append(Paragraph("Évaluation (20 points)", h2))
+    h.append(Paragraph("Durée : 45 minutes. Chaque question est notée sur 5 points ; soigne la présentation et écris les unités." if not enseignant else "Chaque question est notée sur 5 points. Barème proposé ci-dessous.", cr))
+    for j, (q, a, bar) in enumerate(evaluation(niveau), 1):
+        h.append(Paragraph(f"{j}. {e(q)} <b>(5 pts)</b>" + ("" if enseignant else "<br/>______________________________________________<br/>______________________________________________"), cr))
+        if enseignant:
+            h.append(Paragraph("Corrigé : " + e(a), rep))
+            h.append(Paragraph("Barème : " + e(bar), rep))
     doc.build(h)
     return buf.getvalue()

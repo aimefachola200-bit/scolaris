@@ -160,7 +160,7 @@ def enregistrer(app, H):
     @H.connexion_requise()
     def schemas_fournis():
         import schemas_fournis as S
-        return render_template("schemas_fournis.html", cartes=S.CARTES, croquis=S.CROQUIS)
+        return render_template("schemas_fournis.html", cartes=S.CARTES, croquis=S.CROQUIS, nouveaux=S.GROUPES_NOUVEAUX)
 
     @app.route("/poesies")
     @H.connexion_requise()
