@@ -139,6 +139,29 @@ def enregistrer(app, H):
                         headers={"Content-Disposition": f"inline; filename=breviaire_{langue.lower()}_{niveau}_{qui}.pdf"})
 
 
+    @app.route("/calcul-mental")
+    @H.connexion_requise()
+    def cahiers_calcul_mental():
+        """v2.9.25 : calcul mental CE2 -> CM2 (progression en 3 périodes, fiches de 10 minutes)."""
+        import calcul_mental as M
+        prog = {}
+        for nv in M.NIVEAUX:
+            ps = {}
+            for f in M.fiches(nv):
+                ps.setdefault(f["periode"], []).append(f["titre"])
+            prog[nv] = sorted(ps.items())
+        return render_template("cahiers_calcul_mental.html", progression=prog)
+
+    @app.route("/calcul-mental/<niveau>/<qui>.pdf")
+    @H.connexion_requise()
+    def calcul_mental_pdf(niveau, qui):
+        import calcul_mental as M
+        from flask import abort, Response
+        if niveau not in M.NIVEAUX or qui not in ("eleve", "maitre"):
+            abort(404)
+        return Response(M.pdf(niveau, qui == "maitre", __import__("pdfs").police_serif()), mimetype="application/pdf",
+                        headers={"Content-Disposition": f"inline; filename=calcul_mental_{niveau}_{qui}.pdf"})
+
     @app.route("/cahiers-calcul")
     @H.connexion_requise()
     def cahiers_calcul():
@@ -153,7 +176,7 @@ def enregistrer(app, H):
         from flask import abort, Response
         if niveau not in C.NIVEAUX or qui not in ("eleve", "enseignant"):
             abort(404)
-        return Response(C.pdf(niveau, qui == "enseignant"), mimetype="application/pdf",
+        return Response(C.pdf(niveau, qui == "enseignant", __import__("pdfs").police_serif()), mimetype="application/pdf",
                         headers={"Content-Disposition": f"inline; filename=cahier_calcul_{niveau}_{qui}.pdf"})
 
     @app.route("/schemas-fournis")

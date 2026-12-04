@@ -1,7 +1,8 @@
-{% extends "base.html" %}{% block titre %}Cahier de calcul CM{% endblock %}
+{% extends "base.html" %}{% block titre %}Cahiers de calcul CE1 à CM2{% endblock %}
 {% block contenu %}
-<div class="entete"><div><h1>Cahier de calcul CM1 et CM2</h1>
-<p class="sous">Même progression que les manuels classiques de calcul (grands nombres, quatre opérations, preuve par 9, règle de trois, fractions, durées, pourcentage, intérêt, système métrique, géométrie), avec des situations d'aujourd'hui : francs CFA, transferts mobiles, forages, lotissements. Exercices originaux ; les corrigés sont calculés par le programme.</p></div>
+<div class="entete"><div><h1>Cahiers de calcul CE1, CE2, CM1 et CM2</h1>
+<p class="sous">Même progression que les manuels classiques de calcul (nombres, quatre opérations, tables, partage, monnaie, mesures, durées, figures, règle de trois, fractions, pourcentage, intérêt…), avec des situations d'aujourd'hui : francs CFA, transferts mobiles, forages, lotissements. Exercices originaux ; corrigés calculés par le programme ; évaluation sur 20 par classe.</p></div>
+<a class="btn sec" href="{{ url_for('cahiers_calcul_mental') }}">Calcul mental CE2 à CM2</a>
 <a class="btn sec" href="{{ url_for('reperes_pedagogiques') }}">Repères pédagogiques</a></div>
 <div class="carte"><table class="t"><thead><tr><th>Classe</th><th>Chapitres</th><th>Élève</th><th>Enseignant</th></tr></thead><tbody>
 {% for nv, ch in chapitres.items() %}<tr><td>{{ nv }}</td><td>{{ ch|join(' · ') }}</td>

@@ -44,9 +44,9 @@ with app.app_context():
 c = app.test_client(); c.get("/login")
 assert c.post("/login", data={"identifiant": "admin", "mdp": "admin123"}).status_code == 302
 r = c.get("/cahiers-calcul"); t = r.get_data(as_text=True)
-assert r.status_code == 200 and "Cahier de calcul" in t and "CM2" in t, r.status_code
+assert r.status_code == 200 and "Cahiers de calcul" in t and "CM2" in t, r.status_code
 r = c.get("/cahiers-calcul/CM2/enseignant.pdf"); assert r.status_code == 200 and r.data.startswith(b"%PDF")
-assert c.get("/cahiers-calcul/CE1/eleve.pdf").status_code == 404
+assert c.get("/cahiers-calcul/CE3/eleve.pdf").status_code == 404
 print("OK-CALCUL")
 '''
         r = subprocess.run([sys.executable, "-c", script], cwd=RACINE, capture_output=True, text=True, env=dict(os.environ, PREFIXE_SCRIPT=prefixe), timeout=300)

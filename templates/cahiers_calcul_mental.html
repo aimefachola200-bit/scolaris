@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block titre %}Calcul mental CE2 à CM2{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Calcul mental du CE2 au CM2</h1>
+<p class="sous">Progression réorganisée en 3 périodes par classe (18 thèmes par classe) : tables, doubles et moitiés, compléments, multiplier et diviser par 10, 100, 1 000, par 5, 20, 25, 50, décimaux, fractions, pourcentages, mesures, durées, monnaie, proportionnalité. Chaque fiche (10 minutes) : récitation de table, calcul à brûle-pourpoint, cadran opératoire, problèmes à résoudre mentalement, règle à retenir. Réponses calculées par le programme.</p></div>
+<a class="btn sec" href="{{ url_for('cahiers_calcul') }}">Cahiers de calcul CE1 à CM2</a>
+<a class="btn sec" href="{{ url_for('reperes_pedagogiques') }}">Repères pédagogiques</a></div>
+{% for nv, ps in progression.items() %}<div class="carte"><h2>{{ nv }}
+ <a class="btn sec petit" href="{{ url_for('calcul_mental_pdf', niveau=nv, qui='maitre') }}" target="_blank">Cahier du maître (PDF)</a>
+ <a class="btn sec petit" href="{{ url_for('calcul_mental_pdf', niveau=nv, qui='eleve') }}" target="_blank">Cahier de l'élève (PDF)</a></h2>
+{% for per, ts in ps %}<p><b>Période {{ per }}</b> : {{ ts|join(' · ') }}</p>{% endfor %}</div>{% endfor %}
+{% endblock %}
