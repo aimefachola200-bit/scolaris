@@ -162,6 +162,39 @@ def enregistrer(app, H):
         return Response(M.pdf(niveau, qui == "maitre", __import__("pdfs").police_serif()), mimetype="application/pdf",
                         headers={"Content-Disposition": f"inline; filename=calcul_mental_{niveau}_{qui}.pdf"})
 
+    @app.route("/cahiers-dictees")
+    @H.connexion_requise()
+    def cahiers_dictees():
+        """v2.9.26 : cahiers de dictées CE1 -> CM2 (une dictée par notion, exercices, corrigés)."""
+        import cahiers_dictees as D
+        return render_template("cahiers_dictees.html", sommaire={nv: D.sommaire(nv) for nv in D.NIVEAUX})
+
+    @app.route("/cahiers-dictees/<niveau>/<qui>.pdf")
+    @H.connexion_requise()
+    def cahiers_dictees_pdf(niveau, qui):
+        import cahiers_dictees as D
+        from flask import abort, Response
+        if niveau not in D.NIVEAUX or qui not in ("eleve", "enseignant"):
+            abort(404)
+        return Response(D.pdf(niveau, qui == "enseignant", __import__("pdfs").police_serif()), mimetype="application/pdf",
+                        headers={"Content-Disposition": f"inline; filename=dictees_{niveau}_{qui}.pdf"})
+
+    @app.route("/livret-conjugaison")
+    @H.connexion_requise()
+    def livret_conjugaison():
+        import livret_conjugaison as L
+        return render_template("livret_conjugaison.html", lecons={nv: [x["titre"] for x in L.lecons(nv)] for nv in L.NIVEAUX})
+
+    @app.route("/livret-conjugaison/<niveau>/<qui>.pdf")
+    @H.connexion_requise()
+    def livret_conjugaison_pdf(niveau, qui):
+        import livret_conjugaison as L
+        from flask import abort, Response
+        if niveau not in L.NIVEAUX or qui not in ("eleve", "enseignant"):
+            abort(404)
+        return Response(L.pdf(niveau, qui == "enseignant", __import__("pdfs").police_serif()), mimetype="application/pdf",
+                        headers={"Content-Disposition": f"inline; filename=conjugaison_{niveau}_{qui}.pdf"})
+
     @app.route("/cahiers-calcul")
     @H.connexion_requise()
     def cahiers_calcul():

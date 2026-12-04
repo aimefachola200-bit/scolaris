@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block titre %}Cahiers de dictées CE1 à CM2{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Cahiers de dictées du CE1 au CM2</h1>
+<p class="sous">Une dictée par notion (orthographe d'usage, orthographe grammaticale, conjugaison), avec texte original, « Je retiens », cinq exercices, mots à apprendre et corrigés. La dernière dictée de chaque classe est une « dictée du champion » qui réunit plusieurs difficultés. Barème de correction inclus.</p></div>
+<a class="btn sec" href="{{ url_for('livret_conjugaison') }}">Livrets de conjugaison</a>
+<a class="btn sec" href="{{ url_for('reperes_pedagogiques') }}">Repères pédagogiques</a></div>
+{% for nv, l in sommaire.items() %}<div class="carte"><h2>{{ nv }} — {{ l|length }} dictées
+ <a class="btn sec petit" href="{{ url_for('cahiers_dictees_pdf', niveau=nv, qui='enseignant') }}" target="_blank">Cahier de l'enseignant (PDF)</a>
+ <a class="btn sec petit" href="{{ url_for('cahiers_dictees_pdf', niveau=nv, qui='eleve') }}" target="_blank">Cahier de l'élève (PDF)</a></h2>
+<ol>{% for r, t, n in l %}<li><b>{{ t }}</b> <span class="petit">— {{ n }}</span></li>{% endfor %}</ol></div>{% endfor %}
+{% endblock %}

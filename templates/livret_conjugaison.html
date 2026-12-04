@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block titre %}Livrets de conjugaison CE1 à CM2{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Livrets de conjugaison du CE1 au CM2</h1>
+<p class="sous">Pour chaque classe : leçons progressives (présent, futur simple, imparfait, passé composé, passé simple, plus-que-parfait, conditionnel, subjonctif, impératif selon le niveau), règle à retenir, tableaux modèles, cinq exercices par leçon et une évaluation sur 20. Toutes les formes verbales sont calculées par le programme.</p></div>
+<a class="btn sec" href="{{ url_for('cahiers_dictees') }}">Cahiers de dictées</a>
+<a class="btn sec" href="{{ url_for('reperes_pedagogiques') }}">Repères pédagogiques</a></div>
+{% for nv, l in lecons.items() %}<div class="carte"><h2>{{ nv }} — {{ l|length }} leçons
+ <a class="btn sec petit" href="{{ url_for('livret_conjugaison_pdf', niveau=nv, qui='enseignant') }}" target="_blank">Livret de l'enseignant (PDF)</a>
+ <a class="btn sec petit" href="{{ url_for('livret_conjugaison_pdf', niveau=nv, qui='eleve') }}" target="_blank">Livret de l'élève (PDF)</a></h2>
+<ol>{% for t in l %}<li>{{ t }}</li>{% endfor %}</ol></div>{% endfor %}
+{% endblock %}
