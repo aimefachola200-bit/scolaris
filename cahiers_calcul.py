@@ -146,7 +146,7 @@ def chapitre_data(niv, i, r):
         L.append((f"Un article coûte {f(ht)} hors taxe ; la TVA est de 18 %. Calcule la TVA et le prix toutes taxes comprises.", f"TVA {f(ht * 18 // 100)} ; prix TTC {f(ht + ht * 18 // 100)}"))
     elif i == 11:  # intérêt
         c = r.randint(2, 10) * 50000; t = r.choice([4, 5, 6, 8, 10]); a = r.randint(1, 4)
-        L.append((f"Un capital de {f(c)} est placé à {t} % par an pendant {a} an{"s" if a > 1 else ""}. Calcule l'intérêt.", f(c * t * a // 100)))
+        L.append((f"Un capital de {f(c)} est placé à {t} % par an pendant {a} an{'s' if a > 1 else ''}. Calcule l'intérêt.", f(c * t * a // 100)))
         c2 = r.randint(2, 6) * 100000; i2 = c2 * 6 // 100
         L.append((f"Un capital de {f(c2)} rapporte {f(i2)} en 1 an. Calcule le taux.", "6 %"))
         t3 = r.choice([5, 8, 10]); i3 = r.randint(2, 6) * 10000
