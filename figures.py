@@ -105,6 +105,51 @@ FIGURES = {"triangle": triangle, "rectangle": rectangle, "carre": carre, "cercle
            "carrefour": carrefour, "piece": piece, "billet": billet}
 
 
+def _proj(lon, lat):
+    return (95 + (lon - 0.7) * 62, 228 - (lat - 6.2) * 33)
+
+
+_BENIN = [(1.62, 6.28), (2.70, 6.40), (2.78, 7.0), (2.74, 7.8), (3.05, 8.5), (3.6, 9.5), (3.85, 10.5), (3.7, 11.4), (3.3, 11.9),
+          (2.4, 12.4), (1.6, 12.0), (1.2, 11.2), (0.8, 10.8), (0.77, 10.3), (1.4, 9.7), (1.6, 8.6), (1.65, 7.5)]
+_VILLES = [("Porto-Novo", 2.63, 6.5), ("Cotonou", 2.42, 6.37), ("Abomey", 1.99, 7.18), ("Parakou", 2.6, 9.34),
+           ("Natitingou", 1.38, 10.3), ("Kandi", 2.94, 11.13)]
+
+
+def carte_benin(**_):
+    el = [_poly([_proj(*p) for p in _BENIN], "#fdf3d0", NOIR, 2)]
+    for n, lo, la in _VILLES:
+        x, y = _proj(lo, la)
+        el += [_circ((x, y), 3, ROUGE, ROUGE, 1)] + ([_txt((x - 6, y + 12), n, 11, NOIR, "end")] if n == "Cotonou" else [_txt((x + 6, y + 4), n, 11, NOIR, "start")])
+    el += [_txt((300, 20), "NIGER", 12, "#555"), _txt((310, 130), "NIGÉRIA", 12, "#555"), _txt((38, 130), "TOGO", 12, "#555"),
+           _txt((40, 60), "BURKINA", 11, "#555"), _txt((110, 233), "Océan Atlantique", 12, BLEU),
+           _txt((6, 12), "Carte schématique, non à l'échelle", 9, "#777", "start")]
+    return el
+
+
+def circuit_electrique(**_):
+    return [_rect(60, 50, 240, 140, "none", NOIR, 3), _rect(40, 100, 20, 40, "#fff", NOIR, 3), _txt((22, 124), "Pile", 11),
+            _circ((180, 190), 18, "#fff7c2", ORANGE, 3), _txt((180, 226), "Lampe", 12),
+            _rect(150, 42, 60, 16, "#fff", "#fff", 1), _line((150, 50), (200, 28), ROUGE, 3), _txt((180, 18), "Interrupteur", 12),
+            _txt((330, 124), "Fil", 12)]
+
+
+def cellule(**_):
+    return [_circ((180, 120), 95, "#e7f5e7", VERT, 3), _circ((180, 120), 30, "#c9b4e8", "#6a4aa0", 3),
+            _circ((180, 120), 8, "#6a4aa0", "#6a4aa0", 1), _txt((180, 164), "Noyau", 12), _txt((180, 70), "Cytoplasme", 12),
+            _txt((180, 12), "Membrane", 12), _line((180, 16), (180, 26), NOIR, 1)]
+
+
+def frise(**_):
+    el = [_line((30, 120), (330, 120), NOIR, 4), _poly([(330, 112), (346, 120), (330, 128)], NOIR, NOIR, 1)]
+    for i, (a, t) in enumerate((("1625", "Royaume d'Allada"), ("1894", "Chute d'Abomey"), ("1960", "Indépendance"))):
+        x = 70 + i * 110
+        el += [_line((x, 108), (x, 132), ROUGE, 3), _txt((x, 100), a, 14, ROUGE), _txt((x, 154), t, 10)]
+    return el + [_txt((180, 200), "Frise chronologique (exemple à adapter)", 10, "#777")]
+
+
+FIGURES.update({"carte_benin": carte_benin, "circuit_electrique": circuit_electrique, "cellule": cellule, "frise": frise})
+
+
 def svg(nom, **p):
     out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" role="img" '
            'aria-label="%s">' % (W, H, W, H, nom.replace("_", " ")), '<rect width="100%" height="100%" fill="#fff"/>']
@@ -192,6 +237,10 @@ _REGLES = [
     (r"triangle", [("triangle", {}, "Le triangle ABC")]),
     (r"rectangle", [("rectangle", {}, "Un rectangle de longueur L et de largeur l")]),
     (r"\bcarr[eé]s?\b", [("carre", {}, "Un carré de côté c")]),
+    (r"carte du b[eé]nin|situer le b[eé]nin|localisation du b[eé]nin|villes? du b[eé]nin|d[eé]partements? du b[eé]nin|le b[eé]nin et ses voisins", [("carte_benin", {}, "Carte schématique du Bénin et de ses voisins")]),
+    (r"circuit (?:[eé]lectrique|simple)|courant [eé]lectrique|[eé]lectrisation", [("circuit_electrique", {}, "Un circuit électrique simple")]),
+    (r"cellule", [("cellule", {}, "Une cellule vivante")]),
+    (r"frise chronologique|royaume d.allada|ind[eé]pendance du b[eé]nin|dahomey", [("frise", {}, "Une frise chronologique")]),
     (r"parall[eè]les?", [("paralleles", {}, "Deux droites parallèles coupées par une sécante")]),
 ]
 
