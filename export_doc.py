@@ -130,7 +130,13 @@ class _Analyse(HTMLParser):
             self.pile_style.append((tag, False, False, True))
         elif tag == "img":
             alt = a.get("alt")
-            if self.cellule is None and RE_IMG.match(a.get("src") or ""):
+            src0 = a.get("src") or ""
+            if "fig-ped" in (a.get("class") or "") and src0.startswith("data:image/png;base64,") and len(src0) < 400000:
+                import base64                                   # v2.9.28 — figures pédagogiques (géométrie, monnaie, cartes…)
+                self._flush()
+                self.blocs.append({"type": "img", "src": "figure", "alt": alt or "",
+                                   "png": base64.b64decode(src0.split(",", 1)[1])})
+            elif self.cellule is None and RE_IMG.match(a.get("src") or ""):
                 self._flush()                                   # logo, signature, cachet : intégrés aux exports
                 self.blocs.append({"type": "img", "src": a["src"], "alt": alt or ""})
             elif alt and len(alt) < 60 and self.cellule is not None:
@@ -304,6 +310,8 @@ def _taille_image_mm(src):
         return 68
     if "cachet" in src:
         return 38
+    if src == "figure":
+        return 70
     return 22                       # logo
 
 

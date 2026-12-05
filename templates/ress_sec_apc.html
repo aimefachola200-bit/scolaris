@@ -23,7 +23,7 @@
 <h3 class="apc-h">I- {{ e.competence.split('.')[0] }}</h3>
 <p>Montre ta compétence à travers les capacités et habiletés suivantes :</p>
 <ul class="apc-cap">{% for c, tx in grille[:3] %}<li>{{ tx }}</li>{% endfor %}</ul>
-<h4 class="apc-sous">Support</h4><blockquote class="apc-support">{{ e.support or e.situation }}</blockquote>
+<h4 class="apc-sous">Support</h4><blockquote class="apc-support">{{ e.support or e.situation }}</blockquote>{{ ((e.matiere or '') ~ ' ' ~ (e.situation or '') ~ ' ' ~ (e.support or ''))|fig_texte }}
 <h4 class="apc-sous">A- Tâche</h4>
 <p>{{ e.tache }}</p>
 <h4 class="apc-sous">B- Consignes</h4>

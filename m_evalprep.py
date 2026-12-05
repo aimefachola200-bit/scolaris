@@ -299,6 +299,13 @@ def enregistrer(app, H):
                 if d.get("support") and d["code"] != "dictee":
                     h.append(KeepTogether([Spacer(1, 3), Paragraph(f"<b>{'Support' if d['code'] in ('ea', 'eps') else 'Texte'} :</b> {t(d.get('support_titre') or '')}", stb),
                                            Paragraph(t(d["support"]), st)]))
+                try:                                          # v2.9.28 — figures du support (monnaie, géométrie, circulation…)
+                    import figures as _FG
+                    _ft = _FG.flowable_pdf(" ".join(str(d.get(k) or "") for k in ("titre", "contexte", "support_titre", "support")), 40, 4)
+                    if _ft is not None:
+                        h.append(_ft)
+                except Exception:  # noqa: BLE001
+                    pass
                 h += [Spacer(1, 3), Paragraph(f"<b>Tâche :</b> {t(d.get('tache') or '')}", st), Paragraph("<b>Consigne :</b>", stb)]
                 for it in d.get("consignes") or []:
                     if it["titre"] == "Présentation":
@@ -424,6 +431,11 @@ def enregistrer(app, H):
                 s.append(f"<p><i>{e(d.get('contexte') or '')}</i></p>")
                 if d.get("support") and d["code"] != "dictee":
                     s.append(f"<p><b>Texte : {e(d.get('support_titre') or '')}</b><br>{e(d['support'])}</p>")
+                    try:
+                        import figures as _FG
+                        s.append(_FG.bloc_html(" ".join(str(d.get(k) or "") for k in ("titre", "contexte", "support_titre", "support")), "Figures"))
+                    except Exception:  # noqa: BLE001
+                        pass
                 s.append(f"<p><b>Tâche :</b> {e(d.get('tache') or '')}</p><p><b>Consigne :</b></p>")
                 for it in d.get("consignes") or []:
                     if it["titre"] == "Présentation":

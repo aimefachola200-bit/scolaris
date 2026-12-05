@@ -312,8 +312,47 @@ def _corriger_reponses(l):
     return [a, b, c]
 
 
+# v2.9.28 — réponses placées sous une question de l'enseignant(e) -> « Résultats attendus »
+_IMPER = re.compile(r"^(?:Lis|Lisez|Fais|Faites|Demande|Présente|Écris|Ecris|Recueille|Fait|Pose|Invite|Guide|Laisse|Rappelle|Propose|Distribue|Dis|Observe|Montre|Exploite|Activité|Activite|Je|J['’]|Nous|Questions?|Consigne|Texte|Réponse|Rangement|Calcul|Règle|Application|Exercice|Phase|Retour|Projection|Évaluation|Evaluation|Situation|Compréhension|Comprehension|Prérequis|Rappel|Dicte|Fais|Corrige|Complète|Trace|Relève|Cite|Nomme|Donne|Explique|Justifie|Cherche|Trouve|Utilise|Range|Classe|Compare|Décris|Dessine|Colorie|Entoure|Souligne|Relie|Choisis|Réponds|Repère|Identifie|Indique|Place|Prends|Mets|Ajoute|Calcule|Mesure|Découpe|Plie|Chante|Joue|Récite|Raconte|Regarde|Écoute|Ecoute|Compte|Pointe|Barre|Copie|Recopie|Résous|Reformule|Reprends|Aide|Fais)\b", re.I)
+_ACT_APPR = re.compile(r"^(?:(?:Les |Chaque )?(?:apprenants?|[ée]l[èe]ves?|enfants?|groupes?)\b|[A-ZÉ][a-zéèêëîïôûùç’']+(?:ent|ons)\b)")
+_QUESTION = re.compile(r"\?\s*$|\?\s*[»\"”]?\s*$")
+
+
+_OK_REP = re.compile(r"^(?:Non\b|Oui\b|C['’]est\b|Il y a\b|Ce sont\b|Je\b|J['’]|Nous\b|Les\b|La\b|Le\b|Un\b|Une\b|\d+\s?[a-zA-Z]+\s|[a-zéèà])")
+_KO_REP = re.compile(r"\*\*|^>|-[A-ZÉ]|\b(?:amène|explique|enseignant|apprenants?)\b", re.I)
+
+
+def reponses_sous_questions(b, c):
+    """v2.9.28 — une phrase déclarative placée juste sous une question de l'enseignant(e) est la réponse d'un(e) apprenant(e) :
+    elle passe dans la colonne « Résultats attendus » (« L'apprenant(e) répond : … »)."""
+    lignes = str(b or "").split("\n")
+    gardees, res = [], []
+    for i, x in enumerate(lignes):
+        xs = re.sub(r"^[\s\u25aa\u2022\-\u2013*]+", "", x).strip()
+        prec = re.sub(r"[\s]+$", "", lignes[i - 1]) if i else ""
+        if (i and _QUESTION.search(prec) and xs and "?" not in xs and len(xs.split()) >= 3 and xs[-1] in ".!"
+                and len(xs.split()) <= 22 and not re.match(r"^[a-z]\s?[-–)]", xs) and _OK_REP.match(xs) and not _KO_REP.search(xs)):
+            res.append("\u25aa L'apprenant(e) répond : " + xs)
+        else:
+            gardees.append(x)
+    if res and any(g.strip() for g in gardees):
+        nv = [r for r in res if r.strip() not in str(c or "")]
+        return "\n".join(gardees).strip("\n"), ("\n".join(nv) + ("\n" + c if c and str(c).strip() else "")) if nv else c
+    return b, c
+
+
 def repartir_ligne(l):
-    return _corriger_reponses(_repartir_base(l))
+    r = list(_corriger_reponses(_repartir_base(l)))
+    r[1], r[2] = reponses_sous_questions(r[1], r[2])
+    return type(_corriger_reponses(_repartir_base(l)))(r)
+
+
+def _figs_html(d):
+    try:
+        import figures as _FG
+        return _FG.bloc_html(d.get("titre"))
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def repartir(lignes):
@@ -1253,6 +1292,8 @@ def enregistrer(app, H):
         threading.Thread(target=corpus, name="corpus-pedagogique", daemon=True).start()
 
     app.template_filter("prep_repartir")(repartir)
+    app.template_filter("fig_texte")(lambda t: __import__("markupsafe").Markup(__import__("figures").bloc_html(t, "Figures")))
+    app.template_filter("prep_figures")(lambda f: __import__("markupsafe").Markup(_figs_html(f)))
 
     @app.template_filter("prep_txt")
     def _f_txt(t):
@@ -1597,6 +1638,13 @@ def enregistrer(app, H):
                     h.append(Spacer(1, 5 * esp))
             if d.get("mention"):
                 h.append(Paragraph(txt_pdf(d["mention"]), stm))
+            try:                                              # v2.9.28 — supports visuels de la leçon (figures, monnaie, panneaux…)
+                import figures as _FG
+                _ft = _FG.flowable_pdf(d.get("titre"), SER=SER)
+                if _ft is not None:
+                    h += [Spacer(1, 6), KeepTogether([rubrique("deroulement", "Supports visuels"), Spacer(1, 3), _ft])]
+            except Exception:  # noqa: BLE001 — jamais bloquant
+                pass
             if d.get("source"):
                 h.append(Paragraph(f"Source : {txt_pdf(d['source'])}", ParagraphStyle("so", parent=st, fontSize=9, leading=11, textColor=colors.grey)))
             h += [Spacer(1, 4 * esp), KeepTogether([pdfs._BlocSignatures(sigs, utile, code=code)])]
@@ -1729,7 +1777,7 @@ def enregistrer(app, H):
 <br>{_html.escape(config.ECOLE.get('nom', ''))} · Classe : {_html.escape(cl['nom'] if cl else '')} · Date : {_html.escape(d.get('date_seance') or '……')}
 · Effectif : {('G ' + str(eff['g']) + ' / F ' + str(eff['f']) + ' / T ' + str(eff['t'])) if eff else '……'}</p>
 <p><b>Titre :</b> {txt_html(d.get('titre'))} · {txt_html(d.get('unite'))} {('SA n°' + str(d['sa'])) if d.get('sa') else ''} {('Séance n°' + str(d['seance'])) if d.get('seance') else ''} · Durée : {txt_html(d.get('duree'))}</p>
-<table>{blocs}</table><h2{" style='page-break-before:always'" if len(d.get('deroulement') or []) >= 3 else ""}>Déroulement</h2><table><tr><th>Phases / étapes</th><th>Activités de l'enseignant(e) et des apprenant(e)s</th><th>Résultats attendus / évaluation</th></tr>{lignes}</table>
+<table>{blocs}</table>{_figs_html(d)}<h2{" style='page-break-before:always'" if len(d.get('deroulement') or []) >= 3 else ""}>Déroulement</h2><table><tr><th>Phases / étapes</th><th>Activités de l'enseignant(e) et des apprenant(e)s</th><th>Résultats attendus / évaluation</th></tr>{lignes}</table>
 {fin}{('<p><i>' + txt_html(d['mention']) + '</i></p>') if d.get('mention') else ''}""")
         corps = "<br style='page-break-before:always'>".join(parts)
         h = ("<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'><head><meta charset='utf-8'>"
