@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block titre %}Ma circonscription{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Ma circonscription et mon périmètre</h1>
+<p class="aide">À la première connexion, indiquez où vous travaillez : l'application vous rattache à votre département et à votre circonscription scolaire, d'après la liste officielle.</p></div></div>
+<form method="post" class="carte" id="loc-form">
+ <label>Département <select name="departement" id="loc-dep" required><option value="">— choisir —</option></select></label>
+ <label>Circonscription scolaire <select name="cs" id="loc-cs"><option value="">— choisir —</option></select></label>
+ <label>Commune <select name="commune" id="loc-com"><option value="">— toutes —</option></select></label>
+ <fieldset><legend>Mon périmètre</legend>
+ {% for k, lib in perimetres %}<label class="radio"><input type="radio" name="perimetre" value="{{ k }}" {{ 'checked' if (loc.perimetre or 'ecole') == k }}> {{ lib }}</label>{% endfor %}</fieldset>
+ <label>Mon école (facultatif) <input name="ecole" value="{{ loc.ecole }}" maxlength="120"></label>
+ <button class="btn">Enregistrer</button>
+</form>
+<form method="post" action="{{ url_for('ma_localisation_passer') }}" class="noprint"><button class="btn sec">Plus tard</button></form>
+<script>
+(function(){var A={{ arbre_json|safe }},L={{ {'d': loc.departement, 'c': loc.cs, 'm': loc.commune}|tojson }};
+var d=document.getElementById('loc-dep'),c=document.getElementById('loc-cs'),m=document.getElementById('loc-com');
+function f(s,v,sel,vide){s.innerHTML='<option value="">'+vide+'</option>';v.forEach(function(x){var o=document.createElement('option');o.value=o.textContent=x;if(x===sel)o.selected=true;s.appendChild(o)})}
+f(d,Object.keys(A),L.d,'— choisir —');
+function majc(){f(c,Object.keys(A[d.value]||{}),L.c,'— choisir —');majm()}
+function majm(){f(m,(A[d.value]||{})[c.value]||[],L.m,'— toutes —')}
+d.onchange=function(){L.c=L.m='';majc()};c.onchange=function(){L.m='';majm()};majc();})();
+</script>
+{% endblock %}
