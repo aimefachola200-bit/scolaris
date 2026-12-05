@@ -195,6 +195,26 @@ def enregistrer(app, H):
         return Response(L.pdf(niveau, qui == "enseignant", __import__("pdfs").police_serif()), mimetype="application/pdf",
                         headers={"Content-Disposition": f"inline; filename=conjugaison_{niveau}_{qui}.pdf"})
 
+    @app.route("/cahiers-telecharger/<genre>/<niveau>/<qui>.<ext>")
+    @H.connexion_requise()
+    def cahiers_telecharger(genre, niveau, qui, ext):
+        """v2.9.27 : telechargement (PDF ou Word) des cahiers de dictees, livrets de conjugaison, calcul mental et cahiers de calcul."""
+        import export_cahiers as X
+        from flask import abort, Response
+        if genre not in X.GENRES or ext not in ("pdf", "docx") or qui not in ("eleve", "enseignant", "maitre"):
+            abort(404)
+        mod = {"dictees": "cahiers_dictees", "conjugaison": "livret_conjugaison", "mental": "calcul_mental", "calcul": "cahiers_calcul"}[genre]
+        M = __import__(mod)
+        if niveau not in M.NIVEAUX:
+            abort(404)
+        ens = qui in ("enseignant", "maitre")
+        nom = f"{genre}_{niveau}_{qui}.{ext}"
+        if ext == "pdf":
+            data, mime = M.pdf(niveau, ens, __import__("pdfs").police_serif()), "application/pdf"
+        else:
+            data, mime = X.word(genre, niveau, ens), "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        return Response(data, mimetype=mime, headers={"Content-Disposition": f'attachment; filename="{nom}"'})
+
     @app.route("/cahiers-calcul")
     @H.connexion_requise()
     def cahiers_calcul():

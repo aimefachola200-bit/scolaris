@@ -129,6 +129,28 @@ def items(blocs, totaux):
     return out
 
 
+# v2.9.27 : normes APC : chaque item de la consigne compte au moins trois questions (a, b, c), une par ligne (modele des annales du CEP).
+_COMP_PAD = [[("Dis de quoi ou de qui parle ce texte.", "RP : sujet du texte (personnage, lieu, événement)."), ("Dis où et quand se passe l'histoire.", "RP : lieu et moment relevés dans le texte."),
+              ("Propose un autre titre à ce texte.", "RP : titre cohérent avec le contenu.")],
+             [("Relève dans le texte un nom commun et un verbe conjugué.", "RP : un nom et un verbe relevés correctement."), ("Donne le contraire ou un mot de même sens que l'un des mots du texte.", "RP : synonyme ou contraire exact."),
+              ("Écris au pluriel (ou au singulier) une phrase du texte.", "RP : phrase transformée avec les accords.")],
+             [("Que penses-tu du comportement du personnage principal ? Justifie ta réponse.", "RP : avis personnel justifié par un fait du texte."),
+              ("Aurais-tu agi de la même façon à sa place ? Pourquoi ?", "RP : opinion argumentée."), ("Que penses-tu de la fin de l'histoire ?", "RP : appréciation justifiée.")]]
+
+
+def normer_comp(its):
+    out = []
+    for i, qs in enumerate(its):
+        qs = list(qs)
+        pad = _COMP_PAD[i] if i < 3 else []
+        deja = {q for q, _r in qs}
+        for q, r in pad:
+            if i < 3 and len(qs) < 3 and q not in deja:
+                qs.append((q, r))
+        out.append(qs)
+    return out
+
+
 def presentation():
     return {"titre": "Présentation", "questions": [{"q": "Présentation de la copie (propreté, lisibilité).", "r": "Copie propre et lisible.", "pts": 2}]}
 
@@ -231,9 +253,8 @@ def es_est(cours, per, mat, sas, fiches_par_sa):
                        "RP : comportement / démarche cohérent avec la leçon.")])
     while len(blocs) < 3:
         blocs.append([("Cite deux choses apprises ce mois-ci dans cette matière.", "RP : deux notions de la progression."),
-                      ("Explique l'une d'elles à un camarade.", "RP : explication correcte.")])
-    if cours in ("CI", "CP"):
-        blocs = [b[:2] for b in blocs]
+                      ("Explique l'une d'elles à un camarade.", "RP : explication correcte."),
+                      ("Donne un exemple tiré de ton milieu de vie.", "RP : exemple pertinent.")])
     tache = "Tu es invité à lire le texte et à répondre aux items ci-dessous."
     return CTX[mat], tache, items(blocs, [6, 6, 6]) + [presentation()], [f"SA {n} : {t}" for n, t in choix]
 
@@ -266,10 +287,11 @@ def generer(cours, per, e, prog):
     c = e["code"]
     if c == "comp":
         t = BX.T.get((cours, per)) or BX.T.get((cours, {"C1": "M4", "C2": "M5", "C3": "M6"}.get(per, per)))
-        n_items = len(t["items"])
-        tot = [7, 7, 4] if n_items == 3 else [6, 6, 4, 2]
+        t_items = normer_comp(t["items"])
+        n_items = len(t_items)
+        tot = [6, 6, 6] if n_items == 3 else [5, 5, 5, 3]
         d.update(contexte=t["contexte"], tache="Tu es invité à lire silencieusement le texte et à répondre aux items de la consigne.",
-                 support_titre=t["titre"], support=t["texte"], consignes=items(t["items"], tot[:n_items]) + [presentation()], infre=t.get("infre"))
+                 support_titre=t["titre"], support=t["texte"], consignes=items(t_items, tot[:n_items]) + [presentation()], infre=t.get("infre"))
         d["grille"] = grille_items(d["consignes"])
         d["progression"] = [prog.get("francais", {}).get("refs", "")]
     elif c == "expr":
@@ -282,7 +304,8 @@ def generer(cours, per, e, prog):
                              f"Indicateurs du genre « {t['genre'].replace('_', ' ')} » : " + " ; ".join(ind) + ".")
         d["progression"] = [prog.get("francais", {}).get("refs", "")]
     elif c == "math":
-        ctx, tache, cons = maths(cours, per, k)
+        import epreuves_maths as EM
+        ctx, tache, cons = EM.maths(cours, per, k)
         d.update(contexte=ctx, tache=tache, consignes=cons)
         d["grille"] = grille_items(cons, "Démarche et résultat (raisonnement 50 %, calcul exact 50 %)")
         d["progression"] = [prog.get("maths", {}).get("refs", "")]

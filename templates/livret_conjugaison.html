@@ -6,6 +6,6 @@
 <a class="btn sec" href="{{ url_for('reperes_pedagogiques') }}">Repères pédagogiques</a></div>
 {% for nv, l in lecons.items() %}<div class="carte"><h2>{{ nv }} — {{ l|length }} leçons
  <a class="btn sec petit" href="{{ url_for('livret_conjugaison_pdf', niveau=nv, qui='enseignant') }}" target="_blank">Livret de l'enseignant (PDF)</a>
- <a class="btn sec petit" href="{{ url_for('livret_conjugaison_pdf', niveau=nv, qui='eleve') }}" target="_blank">Livret de l'élève (PDF)</a></h2>
+ <a class="btn sec petit" href="{{ url_for('livret_conjugaison_pdf', niveau=nv, qui='eleve') }}" target="_blank">Livret de l'élève (PDF)</a> <a class="btn petit" href="{{ url_for('cahiers_telecharger', genre='conjugaison', niveau=nv, qui='enseignant', ext='pdf') }}">Télécharger PDF enseignant</a> <a class="btn petit" href="{{ url_for('cahiers_telecharger', genre='conjugaison', niveau=nv, qui='enseignant', ext='docx') }}">Word enseignant</a> <a class="btn petit" href="{{ url_for('cahiers_telecharger', genre='conjugaison', niveau=nv, qui='eleve', ext='pdf') }}">Télécharger PDF élève</a> <a class="btn petit" href="{{ url_for('cahiers_telecharger', genre='conjugaison', niveau=nv, qui='eleve', ext='docx') }}">Word élève</a></h2>
 <ol>{% for t in l %}<li>{{ t }}</li>{% endfor %}</ol></div>{% endfor %}
 {% endblock %}

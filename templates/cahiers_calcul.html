@@ -6,7 +6,7 @@
 <a class="btn sec" href="{{ url_for('reperes_pedagogiques') }}">Repères pédagogiques</a></div>
 <div class="carte"><table class="t"><thead><tr><th>Classe</th><th>Chapitres</th><th>Élève</th><th>Enseignant</th></tr></thead><tbody>
 {% for nv, ch in chapitres.items() %}<tr><td>{{ nv }}</td><td>{{ ch|join(' · ') }}</td>
-<td><a class="btn sec petit" href="{{ url_for('cahier_calcul_pdf', niveau=nv, qui='eleve') }}" target="_blank">PDF</a></td>
-<td><a class="btn sec petit" href="{{ url_for('cahier_calcul_pdf', niveau=nv, qui='enseignant') }}" target="_blank">PDF</a></td></tr>{% endfor %}
+<td><a class="btn sec petit" href="{{ url_for('cahier_calcul_pdf', niveau=nv, qui='eleve') }}" target="_blank">PDF</a> <a class="btn petit" href="{{ url_for('cahiers_telecharger', genre='calcul', niveau=nv, qui='eleve', ext='pdf') }}">Télécharger PDF</a> <a class="btn petit" href="{{ url_for('cahiers_telecharger', genre='calcul', niveau=nv, qui='eleve', ext='docx') }}">Word</a></td>
+<td><a class="btn sec petit" href="{{ url_for('cahier_calcul_pdf', niveau=nv, qui='enseignant') }}" target="_blank">PDF</a> <a class="btn petit" href="{{ url_for('cahiers_telecharger', genre='calcul', niveau=nv, qui='enseignant', ext='pdf') }}">Télécharger PDF</a> <a class="btn petit" href="{{ url_for('cahiers_telecharger', genre='calcul', niveau=nv, qui='enseignant', ext='docx') }}">Word</a></td></tr>{% endfor %}
 </tbody></table></div>
 {% endblock %}

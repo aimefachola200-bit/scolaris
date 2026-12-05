@@ -297,6 +297,15 @@ def pdf(niveau, enseignant, police=None, filigrane=None, pied=None):
     for i, l in enumerate(L, 1):
         h.append(Paragraph(f"{i}. {e(l['titre'])}", cr))
     h.append(PageBreak())
+    h.append(Paragraph("Tableaux de référence : les groupes, les formes personnelles et impersonnelles", h2))
+    for t in references(niveau):
+        h.append(Paragraph("<b>" + e(t["titre"]) + "</b>", cr)); h.append(Paragraph(e(t["note"]), rg)); h.append(Spacer(1, 3))
+        cs = ParagraphStyle("cs", parent=cr, fontSize=8.6, leading=11)
+        rows = [[Paragraph("<b>" + e(x) + "</b>", cs) for x in t["entetes"]]] + [[Paragraph(e(x), cs) for x in r] for r in t["lignes"]]
+        tb = Table(rows, hAlign="LEFT", repeatRows=1, colWidths=([27 * mm] + [24.5 * mm] * 6) if len(t["entetes"]) == 7 else None)
+        tb.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.4, colors.grey), ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f2dbe7")), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+        h.append(tb); h.append(Spacer(1, 8))
+    h.append(PageBreak())
     for i, l in enumerate(L, 1):
         h.append(Paragraph(f"Leçon {i} - {e(l['titre'])}", h2))
         h.append(Paragraph("<b>Je retiens :</b> " + e(l["regle"]), rg)); h.append(Spacer(1, 4))
@@ -337,3 +346,55 @@ def pdf(niveau, enseignant, police=None, filigrane=None, pied=None):
         c.restoreState()
     doc.build(h, onFirstPage=deco, onLaterPages=deco)
     return buf.getvalue()
+
+
+# ------------------------------------------------------------------ v2.9.27 : tableaux de référence (groupes, formes personnelles et impersonnelles)
+_VERBES_REF = {"CE1": ["chanter", "manger", "finir", "être", "avoir", "aller", "faire", "prendre"],
+               "CE2": ["chanter", "manger", "finir", "choisir", "être", "avoir", "aller", "faire", "prendre", "venir"],
+               "CM1": ["chanter", "commencer", "finir", "choisir", "être", "avoir", "aller", "faire", "prendre", "venir", "voir", "pouvoir"],
+               "CM2": ["chanter", "commencer", "finir", "choisir", "être", "avoir", "aller", "faire", "prendre", "venir", "voir", "pouvoir", "vouloir", "savoir"]}
+_PART_PRES = {"être": "étant", "avoir": "ayant", "savoir": "sachant"}
+
+
+def part_present(inf):
+    """participe présent : radical de « nous » au présent + -ant (exceptions : étant, ayant, sachant)."""
+    if inf in _PART_PRES:
+        return _PART_PRES[inf]
+    nous = C.forme(inf, "présent", 3)
+    return nous[:-3] + "ant" if nous.endswith("ons") else nous + "ant"
+
+
+def gerondif(inf):
+    return "en " + part_present(inf)
+
+
+def references(niv):
+    """tableaux de référence : [{titre, note, entetes, lignes}] ; formes calculées par le moteur."""
+    vs = [v for v in _VERBES_REF[niv] if v in C.V]
+    groupes = {"chanter": "1er groupe", "manger": "1er groupe", "commencer": "1er groupe", "finir": "2e groupe", "choisir": "2e groupe"}
+    t1 = {"titre": "Les trois groupes de verbes",
+          "note": "Pour trouver le groupe, on regarde l'infinitif. 1er groupe : infinitif en -er (sauf aller). 2e groupe : infinitif en -ir et participe présent en -issant. 3e groupe : tous les autres verbes (aller, venir, prendre, voir, pouvoir, être, avoir…).",
+          "entetes": ["Groupe", "Infinitif en…", "Présent : je / nous", "Exemples"],
+          "lignes": [["1er groupe", "-er", "je chante / nous chantons", "chanter, manger, commencer, jouer, aimer"],
+                     ["2e groupe", "-ir (-issant)", "je finis / nous finissons", "finir, choisir, grandir, réussir, remplir"],
+                     ["3e groupe", "-ir, -oir, -re, -oire, aller", "je prends / nous prenons", "aller, venir, prendre, voir, pouvoir, faire, dire"]]}
+    t2 = {"titre": "Formes impersonnelles du verbe (sans sujet)",
+          "note": "Les formes impersonnelles ne changent pas avec la personne : l'infinitif, le participe présent, le participe passé et le gérondif.",
+          "entetes": ["Infinitif", "Groupe", "Participe présent", "Participe passé", "Gérondif"],
+          "lignes": [[v, groupes.get(v, "3e groupe"), part_present(v), C.V[v]["pp"], gerondif(v)] for v in vs]}
+    t3 = {"titre": "Formes personnelles du verbe (avec un sujet) : présent de l'indicatif",
+          "note": "Les formes personnelles changent selon la personne (je, tu, il / elle / on, nous, vous, ils / elles), le temps et le mode.",
+          "entetes": ["Verbe", "je", "tu", "il / elle / on", "nous", "vous", "ils / elles"],
+          "lignes": [[v] + [C.forme(v, "présent", i) for i in range(6)] for v in vs]}
+    tab = [t1, t2, t3]
+
+    def _fe(v, tps, i):
+        f = C.forme(v, tps, i)
+        if C.V[v]["aux"] == "être" and tps in ("passé composé", "plus-que-parfait") and "(e)" not in f:
+            f = f + "(e)" if i == 2 else f[:-1] + "(e)s" if i == 5 and f.endswith("s") else f
+        return f
+    for tps in (["imparfait", "futur simple"] if niv == "CE1" else ["imparfait", "futur simple", "passé composé", "passé simple"]):
+        tab.append({"titre": f"Tableau des verbes : {tps}", "note": "Les formes sont données avec les six personnes.",
+                    "entetes": ["Verbe", "je", "tu", "il / elle / on", "nous", "vous", "ils / elles"],
+                    "lignes": [[v] + [_fe(v, tps, i) for i in range(6)] for v in vs]})
+    return tab

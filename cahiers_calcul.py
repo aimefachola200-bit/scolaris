@@ -655,7 +655,8 @@ def donnees(niv):
         titre, regle = CH_TITRES[i]
         its = chapitre_data(niv, i, r) + chapitre_extra(niv, i, random.Random(f"extra-{niv}-{i}-2026"))
         ch.append((titre, regle, its))
-    return ch
+    import calcul_cep as CEP     # v2.9.27 : grands nombres, monnaie, series et sujets d'entrainement au CEP (CM1, CM2)
+    return ch + CEP.chapitres(niv)
 
 
 def pdf(niveau, enseignant, police=None, filigrane=None, pied=None):

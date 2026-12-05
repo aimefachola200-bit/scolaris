@@ -6,6 +6,6 @@
 <a class="btn sec" href="{{ url_for('reperes_pedagogiques') }}">Repères pédagogiques</a></div>
 {% for nv, ps in progression.items() %}<div class="carte"><h2>{{ nv }}
  <a class="btn sec petit" href="{{ url_for('calcul_mental_pdf', niveau=nv, qui='maitre') }}" target="_blank">Cahier du maître (PDF)</a>
- <a class="btn sec petit" href="{{ url_for('calcul_mental_pdf', niveau=nv, qui='eleve') }}" target="_blank">Cahier de l'élève (PDF)</a></h2>
+ <a class="btn sec petit" href="{{ url_for('calcul_mental_pdf', niveau=nv, qui='eleve') }}" target="_blank">Cahier de l'élève (PDF)</a> <a class="btn petit" href="{{ url_for('cahiers_telecharger', genre='mental', niveau=nv, qui='maitre', ext='pdf') }}">Télécharger PDF maître</a> <a class="btn petit" href="{{ url_for('cahiers_telecharger', genre='mental', niveau=nv, qui='maitre', ext='docx') }}">Word maître</a> <a class="btn petit" href="{{ url_for('cahiers_telecharger', genre='mental', niveau=nv, qui='eleve', ext='pdf') }}">Télécharger PDF élève</a> <a class="btn petit" href="{{ url_for('cahiers_telecharger', genre='mental', niveau=nv, qui='eleve', ext='docx') }}">Word élève</a></h2>
 {% for per, ts in ps %}<p><b>Période {{ per }}</b> : {{ ts|join(' · ') }}</p>{% endfor %}</div>{% endfor %}
 {% endblock %}
