@@ -347,6 +347,22 @@ def repartir_ligne(l):
     return type(_corriger_reponses(_repartir_base(l)))(r)
 
 
+def apc_parties(items):
+    """v2.9.29 — consignes d'une épreuve du secondaire réparties selon la maquette APC : Partie 1 « Mobilisation des ressources »
+    et Partie 2 « Résolution de problème » (trois problèmes au-delà de 8 consignes), questions numérotées 1.1, 1.2… 2.1…"""
+    items = list(items or [])
+    n = len(items)
+    if n <= 2:
+        return [("Résolution de problème", [("1", it) for it in items])] if items else []
+    if n <= 8:
+        k = (n + 1) // 2
+        cuts = [("Partie 1 : Mobilisation des ressources", items[:k]), ("Partie 2 : Résolution de problème", items[k:])]
+    else:
+        t = -(-n // 3)
+        cuts = [("Problème %d" % (i + 1), items[i * t:(i + 1) * t]) for i in range(3) if items[i * t:(i + 1) * t]]
+    return [(titre, [("%d.%d" % (i + 1, j + 1), it) for j, it in enumerate(grp)]) for i, (titre, grp) in enumerate(cuts)]
+
+
 def _figs_html(d):
     try:
         import figures as _FG
@@ -1293,6 +1309,7 @@ def enregistrer(app, H):
 
     app.template_filter("prep_repartir")(repartir)
     app.template_filter("fig_texte")(lambda t: __import__("markupsafe").Markup(__import__("figures").bloc_html(t, "Figures")))
+    app.template_filter("apc_parties")(apc_parties)
     app.template_filter("prep_figures")(lambda f: __import__("markupsafe").Markup(_figs_html(f)))
 
     @app.template_filter("prep_txt")

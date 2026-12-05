@@ -360,3 +360,4 @@ ul.arbre li{margin:4px 0}
 .apc-cp{font-style:italic}.apc-fin{text-align:center;font-weight:700;margin-top:14px}
 @media print{.apc-feuille{max-width:none}.apc-bareme{page-break-inside:auto}.apc-items>li{break-inside:avoid}}
 .fig-ligne{display:flex;flex-wrap:wrap;gap:12px}.fig-ped{margin:0;text-align:center;max-width:240px}.fig-ped img{width:100%;height:auto;border:1px solid #ddd;border-radius:6px}.fig-ped figcaption{font-size:.85rem;font-style:italic}
+.apc-qn{margin:8px 0 0}
