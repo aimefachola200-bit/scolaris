@@ -35,6 +35,7 @@ jobs:
           - { depot: monecole-benin, dossier: ".", exclure: "", id: bj.memp.ecole.benin, nom: "Mon école Bénin", fichier: Ecole-Benin }
           - { depot: EdugestionPro, dossier: ".", exclure: "", id: bj.memp.edugestion, nom: "ÉduGestion Pro", fichier: EduGestion-Pro }
           - { depot: EdugestionProV5, dossier: ".", exclure: "", id: bj.memp.edugestion.master, nom: "ÉduGestion Pro Master", fichier: EduGestion-Pro-Master }
+          - { depot: pedafiche, dossier: ".", exclure: "", id: bj.memp.pedafiche, nom: "PédaFiche Bénin", fichier: PedaFiche }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -93,6 +94,7 @@ jobs:
           - { depot: monecole-benin, dossier: ".", exclure: "", id: bj.memp.ecole.benin, nom: "Mon école Bénin", fichier: Ecole-Benin, port: 8878 }
           - { depot: EdugestionPro, dossier: ".", exclure: "", id: bj.memp.edugestion, nom: "ÉduGestion Pro", fichier: EduGestion-Pro, port: 8875 }
           - { depot: EdugestionProV5, dossier: ".", exclure: "", id: bj.memp.edugestion.master, nom: "ÉduGestion Pro Master", fichier: EduGestion-Pro-Master, port: 8876 }
+          - { depot: pedafiche, dossier: ".", exclure: "", id: bj.memp.pedafiche, nom: "PédaFiche Bénin", fichier: PedaFiche, port: 8879 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -150,7 +152,7 @@ jobs:
           subprocess.run([sys.executable, "-m", "pip", "install", "-q", "qrcode[pil]"], check=True)
           import qrcode
           base = "https://github.com/${{ github.repository }}/releases/download"
-          for page, fichiers in (("memp-cp", ["MEMP-CP", "MEMP-CP-Pobe", "DOSP", "DOSP-Pobe"]), ("cs-pobe", ["CS-Pobe", "Ecole-Pobe"]), ("monecole-benin", ["Ecole-Benin"]), ("edugestion", ["EduGestion-Pro", "EduGestion-Pro-Master"])):
+          for page, fichiers in (("memp-cp", ["MEMP-CP", "MEMP-CP-Pobe", "DOSP", "DOSP-Pobe"]), ("cs-pobe", ["CS-Pobe", "Ecole-Pobe"]), ("monecole-benin", ["Ecole-Benin"]), ("edugestion", ["EduGestion-Pro", "EduGestion-Pro-Master"]), ("pedafiche", ["PedaFiche"])):
               os.makedirs(page, exist_ok=True)
               for f in fichiers:
                   for nom, suffixe in ((f + ".apk", "android"), (f + "-Installation.exe", "windows")):
@@ -159,7 +161,7 @@ jobs:
                           continue
                       os.replace(src, os.path.join(page, nom))
                       qrcode.make(f"{base}/{page}/{nom}", box_size=8, border=2).save(os.path.join(page, f"QR-{f}-{suffixe}.png"))
-          print(os.listdir("memp-cp"), os.listdir("cs-pobe"), os.listdir("monecole-benin"), os.listdir("edugestion"))
+          print(os.listdir("memp-cp"), os.listdir("cs-pobe"), os.listdir("monecole-benin"), os.listdir("edugestion"), os.listdir("pedafiche"))
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: memp-cp
@@ -217,3 +219,16 @@ jobs:
             | **ÉduGestion Pro Master** | [EduGestion-Pro-Master.apk](https://github.com/${{ github.repository }}/releases/download/edugestion/EduGestion-Pro-Master.apk)<br>![QR](https://github.com/${{ github.repository }}/releases/download/edugestion/QR-EduGestion-Pro-Master-android.png) | [EduGestion-Pro-Master-Installation.exe](https://github.com/${{ github.repository }}/releases/download/edugestion/EduGestion-Pro-Master-Installation.exe)<br>![QR](https://github.com/${{ github.repository }}/releases/download/edugestion/QR-EduGestion-Pro-Master-windows.png) |
 
             Scannez le QR code avec l'appareil photo du téléphone. Fabriquées chaque nuit avec la dernière version.
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pedafiche
+          name: "PédaFiche Bénin (Android et Windows)"
+          make_latest: "false"
+          files: pedafiche/*
+          body: |
+            **PédaFiche Bénin** — fiches de préparation, évaluations et ressources APC pour les enseignants du Bénin. Fonctionne sans Internet.
+            | | Android | Windows |
+            |---|---|---|
+            | **PédaFiche Bénin** | [PedaFiche.apk](https://github.com/${{ github.repository }}/releases/download/pedafiche/PedaFiche.apk)<br>![QR](https://github.com/${{ github.repository }}/releases/download/pedafiche/QR-PedaFiche-android.png) | [PedaFiche-Installation.exe](https://github.com/${{ github.repository }}/releases/download/pedafiche/PedaFiche-Installation.exe)<br>![QR](https://github.com/${{ github.repository }}/releases/download/pedafiche/QR-PedaFiche-windows.png) |
+
+            Scannez le QR code avec l'appareil photo du téléphone. Fabriquée chaque nuit avec la dernière version.
