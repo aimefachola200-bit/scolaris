@@ -361,3 +361,5 @@ ul.arbre li{margin:4px 0}
 @media print{.apc-feuille{max-width:none}.apc-bareme{page-break-inside:auto}.apc-items>li{break-inside:avoid}}
 .fig-ligne{display:flex;flex-wrap:wrap;gap:12px}.fig-ped{margin:0;text-align:center;max-width:240px}.fig-ped img{width:100%;height:auto;border:1px solid #ddd;border-radius:6px}.fig-ped figcaption{font-size:.85rem;font-style:italic}
 .apc-qn{margin:8px 0 0}
+
+.bib-q{width:100%;max-width:520px;padding:.6rem .8rem;margin:.5rem 0 1rem;border:1px solid #bbb;border-radius:8px;font-size:1rem}.bib-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.bib-carte{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid #d5d5d5;border-radius:10px;text-decoration:none;color:inherit;background:#fff}.bib-carte:hover{border-color:#2c6fbb}.bib-carte span{font-size:.85rem;color:#555}

@@ -72,6 +72,7 @@
       {{ lien('honneur_accueil', "Tableau d'honneur", ep.startswith('honneur')) }}
       {% if peut('notes') %}{{ lien('orientation_accueil', 'Orientation des élèves', ep.startswith('orientation')) }}{% endif %}
       {{ lien('bilan_annuel', 'Bilan annuel et décision', ep.startswith('bilan')) }}{% endif %}
+      {% if peut('epreuves') and ep_existe('bibliotheque') %}{{ lien('bibliotheque', "Bibliotheque (documents et epreuves)", ep=='bibliotheque') }}{% endif %}
       {% if peut('epreuves') and ep_existe('schemas_accueil') %}{{ lien('schemas_accueil', "Schémas et cartes du Bénin", ep.startswith('schemas')) }}{% endif %}
       {% if peut('epreuves') and ep_existe('epreuves_accueil') %}{{ lien('epreuves_accueil', "Comité d'évaluation, épreuves et grilles", ep.startswith('epreuves')) }}{% endif %}
       {% if SECONDAIRE and peut('epreuves') and ep_existe('ens_sec') %}{{ lien('ens_sec', "Mes cours et documents", ep.startswith('ens_sec')) }}{% endif %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block titre %}Bibliothèque{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Bibliothèque</h1>
+<p class="aide">Tous les documents, épreuves et cahiers au même endroit, rangés par type. Tapez un mot pour chercher (ex. « dictée », « CEP », « conjugaison »).</p></div></div>
+<input type="search" id="bib-q" placeholder="Rechercher un document…" class="bib-q" autocomplete="off">
+{% for g, lst in groupes %}<section class="bib-g"><h2>{{ g }}</h2><div class="bib-grille">
+{% for r in lst %}<a class="bib-carte" href="{{ url_for(r.ep) }}" data-t="{{ (r.titre ~ ' ' ~ r.desc)|lower }}"><b>{{ r.titre }}</b><span>{{ r.desc }}</span></a>{% endfor %}
+</div></section>{% endfor %}
+{% if not groupes %}<p>Aucune rubrique disponible dans cette édition.</p>{% endif %}
+<script>(function(){var i=document.getElementById('bib-q');if(!i)return;i.oninput=function(){var v=i.value.toLowerCase().trim();
+document.querySelectorAll('.bib-carte').forEach(function(a){a.style.display=(!v||a.dataset.t.indexOf(v)>=0)?'':'none'});
+document.querySelectorAll('.bib-g').forEach(function(s){s.style.display=Array.prototype.some.call(s.querySelectorAll('.bib-carte'),function(a){return a.style.display!=='none'})?'':'none'})}})();</script>
+{% endblock %}
