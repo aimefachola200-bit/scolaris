@@ -24,9 +24,10 @@
 <p>Montre ta compétence à travers les capacités et habiletés suivantes :</p>
 <ul class="apc-cap">{% for c, tx in grille[:3] %}<li>{{ tx }}</li>{% endfor %}</ul>
 <h4 class="apc-sous">Support</h4><blockquote class="apc-support">{{ e.support or e.situation }}</blockquote>{{ ((e.matiere or '') ~ ' ' ~ (e.situation or '') ~ ' ' ~ (e.support or ''))|fig_texte }}
-<h4 class="apc-sous">Tâche</h4>
+<h4 class="apc-sous">A- Tâche</h4>
 <p>{{ e.tache }}</p>
-{% for titre, qs in e["items"]|apc_parties %}<h4 class="apc-sous">{{ titre }}</h4>
+<h4 class="apc-sous">B- Consignes</h4>
+{% for titre, qs in e["items"]|apc_parties %}<h5 class="apc-partie">{{ titre }}</h5>
 <div class="apc-items">{% for num, it in qs %}<p class="apc-qn"><b>{{ num }}</b> <span class="apc-q">{{ it.consigne }}</span> <span class="apc-pt">({{ it.points }} pt{{ 's' if it.points > 1 }})</span></p><div class="apc-lignes"></div>{% endfor %}</div>{% endfor %}
 <p class="apc-cp">Perfectionnement (maîtrise de la langue, soin et présentation) : {{ e.perfectionnement }} points</p>
 <p class="apc-fin">Bonne chance !</p>

@@ -7,6 +7,7 @@ Données : liste officielle (static/referentiel_ecoles.json : 12 départements, 
 ``parametres`` (loc_departement, loc_cs, loc_commune, loc_perimetre, loc_ecole, loc_ok) et recopiées dans la fiche de l'école
 quand elle est vide. Page : /ma-localisation (modifiable à tout moment)."""
 import json
+import os
 from flask import flash, g, redirect, render_template, request, session, url_for
 
 import referentiel_ecoles as RE
@@ -73,6 +74,10 @@ def enregistrer(app, H):
     def exiger_localisation():
         if (app.testing and not app.config.get("LOC_FORCE")) or request.endpoint in LIBRES or request.endpoint is None or request.method != "GET":
             return None
+        if request.path != "/" or session.get("loc_demande"):      # une seule invitation, au premier écran après la connexion
+            return None
+        if any(k.endswith("_SANS_PRECHARGEMENT") for k in os.environ) and not app.config.get("LOC_FORCE"):   # tests automatiques
+            return None
         if not getattr(g, "user", None) or g.user["doit_changer_mdp"] or lire("loc_ok"):
             return None
         try:
@@ -82,6 +87,7 @@ def enregistrer(app, H):
         if e and e["departement"] and e["cs"]:               # installation déjà identifiée : rien à demander
             ecrire("loc_ok", "1")
             return None
+        session["loc_demande"] = True
         return redirect(url_for("ma_localisation", suivant=request.path))
 
     @app.route("/ma-localisation", methods=["GET", "POST"])
