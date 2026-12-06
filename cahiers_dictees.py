@@ -6,6 +6,7 @@ import re
 
 import dictees_notions as N
 import dictees_textes as T
+import dictees_suites as SU
 
 NIVEAUX = ["CE1", "CE2", "CM1", "CM2"]
 VOYELLES = "aeiouyàâäéèêëîïôöùûüœ"
@@ -33,17 +34,20 @@ def dictees(niv):
     out = []
     for k, (titre, notions, texte, cibles, mots) in enumerate(T.T[niv], 1):
         champion = "champion" in titre
+        suite = SU.suite(niv, titre)   # v2.9.40 : suite du texte (dictée plus longue)
         ex = []
         n1 = notions[0]; n2 = notions[1] if len(notions) > 1 else notions[0]
         p1 = N.phrases(n1); p2 = N.phrases(n2)
         ex.append({"consigne": f"Complète avec la bonne écriture ({N.N[n1][0]}).", "items": p1[:4]})
         ex.append({"consigne": f"Complète avec la bonne écriture ({N.N[n2][0]}).", "items": (p2[:4] if n2 != n1 else p1[4:8])})
         tr, rep = _trous(texte, cibles[:10])
+        if suite:
+            tr = tr + " " + suite
         ex.append({"consigne": "Complète le texte avec les mots ou groupes de mots qui conviennent (le texte de la dictée sera lu ensuite).", "items": [(tr, " ; ".join(rep))]})
         ex.append({"consigne": "Retrouve les mots à connaître par cœur (les voyelles ont disparu).", "items": [(_mot_troue(m), m) for m in mots]})
         ex.append({"consigne": "Écris une courte phrase avec chacun des deux premiers mots à apprendre.", "items": [(m, "Phrase libre contenant « " + m + " ».") for m in mots[:2]]})
         out.append({"rang": k, "titre": titre, "champion": champion, "notions": [{"titre": N.N[n][0], "type": N.N[n][1], "regle": N.N[n][2]} for n in notions],
-                    "texte": texte, "mots": mots, "exercices": ex, "nb_mots": len(texte.split())})
+                    "texte": (texte + " " + suite).strip(), "mots": mots, "exercices": ex, "nb_mots": len((texte + " " + suite).split())})
     return out
 
 
