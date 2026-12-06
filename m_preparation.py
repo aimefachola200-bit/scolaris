@@ -1634,7 +1634,7 @@ def enregistrer(app, H):
                                     ("TOPPADDING", (0, 0), (-1, -1), pad), ("BOTTOMPADDING", (0, 0), (-1, -1), pad)]))
             if colonnes:
                 # dernier recours (fiches très longues) : déroulement sur deux colonnes en page 2, sans tableau
-                h += [NextPageTemplate("deux"), PageBreak(), rubrique("deroulement", "Déroulement"), Spacer(1, 2)]
+                h += [NextPageTemplate("deux"), rubrique("deroulement", "Déroulement"), Spacer(1, 2)]      # v2.9.43 : pas de saut de page forcé
                 stph = ParagraphStyle("ph2", parent=stb, fontSize=B, leading=B * 1.2, textColor=coul, spaceBefore=3)
                 stre = ParagraphStyle("re2", parent=st, fontName=SER["italique"])
                 for a_, b_, c_ in [(l + ["", "", ""])[:3] for l in lignes]:
@@ -1646,8 +1646,7 @@ def enregistrer(app, H):
                         h.append(Paragraph("<i>Résultats attendus :</i> " + txt_pdf(resserrer(c_)), stre))
                 h.append(Spacer(1, 4))
             else:
-                if rupture:
-                    h.append(PageBreak())
+                # v2.9.43 : identification, planification et déroulement forment un seul bloc continu (plus de saut de page forcé)
                 h += [rubrique("deroulement", "Déroulement"), Spacer(1, 3 * esp), td, Spacer(1, 6 * esp)]
             for k in ("evaluation", "projection", "je_retiens", "observations"):
                 if d.get(k):
@@ -1794,7 +1793,7 @@ def enregistrer(app, H):
 <br>{_html.escape(config.ECOLE.get('nom', ''))} · Classe : {_html.escape(cl['nom'] if cl else '')} · Date : {_html.escape(d.get('date_seance') or '……')}
 · Effectif : {('G ' + str(eff['g']) + ' / F ' + str(eff['f']) + ' / T ' + str(eff['t'])) if eff else '……'}</p>
 <p><b>Titre :</b> {txt_html(d.get('titre'))} · {txt_html(d.get('unite'))} {('SA n°' + str(d['sa'])) if d.get('sa') else ''} {('Séance n°' + str(d['seance'])) if d.get('seance') else ''} · Durée : {txt_html(d.get('duree'))}</p>
-<table>{blocs}</table>{_figs_html(d)}<h2{" style='page-break-before:always'" if len(d.get('deroulement') or []) >= 3 else ""}>Déroulement</h2><table><tr><th>Phases / étapes</th><th>Activités de l'enseignant(e) et des apprenant(e)s</th><th>Résultats attendus / évaluation</th></tr>{lignes}</table>
+<table>{blocs}</table>{_figs_html(d)}<h2>Déroulement</h2><table><tr><th>Phases / étapes</th><th>Activités de l'enseignant(e) et des apprenant(e)s</th><th>Résultats attendus / évaluation</th></tr>{lignes}</table>
 {fin}{('<p><i>' + txt_html(d['mention']) + '</i></p>') if d.get('mention') else ''}""")
         corps = "<br style='page-break-before:always'>".join(parts)
         h = ("<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'><head><meta charset='utf-8'>"

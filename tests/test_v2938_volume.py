@@ -33,11 +33,16 @@ class TestVolume(unittest.TestCase):
 
     def test_secondaire(self):
         import epreuves_apc as AP
-        fr = [e for e in AP.EPREUVES if e["matiere"] == "Français" and len(e["support"].split()) >= 150]
-        self.assertGreaterEqual(len(fr), 6)
-        for e in AP.EPREUVES[-11:]:
+        import volume_textes as VT
+        mes = VT.epreuves_sec(AP.E)          # les 13 épreuves ajoutées (indépendant de l'ordre de la liste globale)
+        self.assertEqual(len(mes), 13)
+        for e in mes:
             self.assertEqual(e["total"], 20, (e["matiere"], e["niveau"]))
             self.assertGreaterEqual(len(e["items"]), 6)
+        fr = [e for e in mes if e["matiere"] == "Français"]
+        self.assertEqual(len(fr), 6)
+        for e in fr:
+            self.assertGreaterEqual(len(e["support"].split()), 150)
 
 
 if __name__ == "__main__":

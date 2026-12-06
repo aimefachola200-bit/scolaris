@@ -236,6 +236,11 @@ def _phrases(t, n=2):
     return " ".join(morceaux[:n])
 
 
+def VE_question(mat, sujet):
+    import volume_expression as VE
+    return VE.question_vie(mat, sujet)
+
+
 def es_est(cours, per, mat, sas, fiches_par_sa):
     """sas : [(num, titre)] des SA étudiées pendant la période ; fiches_par_sa : {num: [fiche…]}."""
     r = _rng(mat, cours, per)
@@ -250,11 +255,12 @@ def es_est(cours, per, mat, sas, fiches_par_sa):
         blocs.append([(f"Dis ce que tu as retenu sur : « {sujet} ».", attendu or "Réponse conforme à la synthèse de la séance."),
                       (f"Donne un exemple de ton milieu en rapport avec « {sujet} ».", "RP : exemple pertinent tiré du milieu."),
                       ("Propose un comportement à adopter ou une action à mener." if mat == "es" else "Explique comment tu vérifierais ou appliquerais cela.",
-                       "RP : comportement / démarche cohérent avec la leçon.")])
+                       "RP : comportement / démarche cohérent avec la leçon.")] + ([] if cours in ("CI", "CP") else [VE_question(mat, sujet)]))
     while len(blocs) < 3:
         blocs.append([("Cite deux choses apprises ce mois-ci dans cette matière.", "RP : deux notions de la progression."),
                       ("Explique l'une d'elles à un camarade.", "RP : explication correcte."),
-                      ("Donne un exemple tiré de ton milieu de vie.", "RP : exemple pertinent.")])
+                      ("Donne un exemple tiré de ton milieu de vie.", "RP : exemple pertinent.")]
+                     + ([] if cours in ("CI", "CP") else [("Dans la situation du texte, dis quelle notion étudiée t'aiderait et pourquoi.", "RP : notion pertinente et justifiée.")]))
     tache = "Tu es invité à lire le texte et à répondre aux items ci-dessous."
     return CTX[mat], tache, items(blocs, [6, 6, 6]) + [presentation()], [f"SA {n} : {t}" for n, t in choix]
 
@@ -296,7 +302,9 @@ def generer(cours, per, e, prog):
         d["progression"] = [prog.get("francais", {}).get("refs", "")]
     elif c == "expr":
         t = BT.E[(cours, per)]
-        d.update(contexte=t["contexte"], tache=t["tache"], consignes=[{"titre": "Consigne", "questions": [{"q": f"{i}- {x}", "r": "", "pts": None} for i, x in enumerate(t["consignes"], 1)]}],
+        import volume_expression as VE      # v2.9.42 : situation de la vie courante, thèmes étudiés, longueur du texte
+        ctx_e, tache_e, cons_e = VE.enrichir_expression(cours, per, t, prog)
+        d.update(contexte=ctx_e, tache=tache_e, consignes=[{"titre": "Consigne", "questions": [{"q": f"{i}- {x}", "r": "", "pts": None} for i, x in enumerate(cons_e, 1)]}],
                  infre=t.get("infre"))
         ind = BT.INDICATEURS.get(t["genre"], [])
         d["grille"] = [{"critere": cr, "indicateurs": ([dsc] + (ind if i == 0 else [])), "points": p} for i, (cr, p, dsc) in enumerate(GRILLE_EXPR)]
@@ -313,6 +321,11 @@ def generer(cours, per, e, prog):
         p = prog.get(e["matiere"], {})
         ctx, tache, cons, choix = es_est(cours, per, e["matiere"], p.get("sas") or [], p.get("fiches") or {})
         d.update(contexte=ctx, tache=tache, consignes=cons, progression=choix)
+        if cours not in ("CI", "CP"):         # v2.9.42 : support de la vie courante contenant les thèmes étudiés
+            import volume_expression as VE
+            th = [c_.split(" : ", 1)[-1] for c_ in choix]
+            d["support_titre"] = "Situation de la vie courante"
+            d["support"] = VE.support_eveil(e["matiere"], cours, per, th)
         d["grille"] = grille_items(cons, "Exactitude et pertinence des réponses")
     elif c == "ea":
         pa, pb = BE.ea(cours, k)
