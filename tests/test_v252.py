@@ -56,11 +56,11 @@ class T(unittest.TestCase):
         import agri_sec as AG
         import epreuves_apc as A
         base = [e for e in A.EPREUVES if not any(e is x for x in AG.EPREUVES_AGRI)]   # le lycée agricole ajoute ses épreuves à la liste
-        self.assertEqual(len(base), 106)
+        self.assertEqual(len(base), 119)
         for e in A.EPREUVES:
             self.assertEqual(e["total"], 20, (e["matiere"], e["niveau"]))
             self.assertGreaterEqual(len(e["items"]), 4)
-        self.assertEqual({e["niveau"] for e in base}, {"6e", "5e", "4e", "3e", "Tle"})
+        self.assertEqual({e["niveau"] for e in base}, {"6e", "5e", "4e", "3e", "2nde", "1ère", "Tle"})
 
     def test_insignes_et_fichiers(self):
         for cle in I.INSIGNES:

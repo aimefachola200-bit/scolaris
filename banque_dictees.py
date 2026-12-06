@@ -136,3 +136,8 @@ def dictee(cours, per):
     if per in banque:
         return banque[per]
     return banque[next(p for p in reversed(PERIODES_DICTEE) if p in banque)]
+
+
+# v2.9.38 : dictées plus longues (CM1, CM2, CEP blancs)
+import volume_textes as _VT
+_VT.appliquer_dictees(D, QUESTIONS_CEP)

@@ -11,7 +11,7 @@ import random
 EURO = 656      # 1 euro = 655,957 F CFA (parite fixe), arrondie a l'unite dans les sujets
 NOMS = ["Koffi", "Awa", "Sika", "Bio", "Rachida", "Tobi", "Akim", "Nafissa", "Codjo", "Ayaba", "Issa", "Mariam"]
 LIEUX = ["Pobè", "Kétou", "Dassa", "Parakou", "Lokossa", "Abomey", "Natitingou", "Bohicon", "Savalou", "Kandi"]
-LET = "abc"
+LET = "abcd"
 TACHE = "Tu es invité(e) à lire attentivement la situation ci-dessus puis à répondre aux trois items (numération et calcul, mesures, géométrie) ; réponds à chaque question sur une ligne."
 
 
@@ -76,7 +76,7 @@ def _cmp(a, b):
     return ">" if a > b else "<" if a < b else "="
 
 
-def maths(cours, per, k, variante=None):
+def _maths_base(cours, per, k, variante=None):
     """Retourne (support, tache, items) ; k = rang de la periode dans l'annee (0 a 9) ; variante : scenario (0 = voyage d'etudes, 1 et 2 = autres situations CM1 / CM2)."""
     r = _rng("math27", cours, per)
     n1, n2, lieu = r.choice(NOMS), r.choice(NOMS), r.choice(LIEUX)
@@ -239,3 +239,17 @@ def _cm1_b(r, k, lieu):
 
 
 VARIANTES = {"CM2": [_cm2_b, _cm2_c], "CM1": [_cm1_b]}
+
+
+def maths(cours, per, k, variante=None):
+    """v2.9.38 : pour le CM1 et le CM2, la situation est enrichie d'un paragraphe complémentaire et chaque item compte une question de plus (4 questions, 18 points + 2)."""
+    ctx, tache, items = _maths_base(cours, per, k, variante)
+    if cours in ("CM1", "CM2"):
+        import volume_textes as VT
+        r = _rng("long38", cours, per)
+        para, extra = VT.maths_long(cours, r, r.choice(LIEUX), r.sample(NOMS, 2))
+        ctx = ctx + para
+        for it, (q, rep) in zip(items[:3], extra):
+            qs = [(x["q"][3:], x["r"]) for x in it["questions"]] + [(q, rep)]
+            it["questions"] = _item(0, "", qs)["questions"]
+    return ctx, tache, items

@@ -421,3 +421,9 @@ DICTEES = {
            "et de brouettes, les jeunes ont travaillé toute la matinée. Les femmes ont préparé un repas pour tous. À midi, le chef de quartier a remercié "
            "chacun et a rappelé que la propreté est l'affaire de tous."),
 }
+
+
+# v2.9.38 : supports de lecture et dictées du CEP plus longs (CM1, CM2)
+import volume_textes as _VT
+_VT.appliquer_lectures(T)
+_VT.appliquer_dictees_cep(DICTEES)

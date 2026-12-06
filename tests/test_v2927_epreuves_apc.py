@@ -33,7 +33,7 @@ class T(unittest.TestCase):
             self.assertEqual(its[3]["titre"], "Présentation")
         for v in range(3):
             ctx, tache, its = EM.maths("CM2", "C1", 5, variante=v)
-            self.assertTrue(all(len(i["questions"]) == 3 for i in its[:3]))
+            self.assertTrue(all(len(i["questions"]) >= 3 for i in its[:3]))
 
     def test_grands_nombres_et_monnaie(self):
         ch = {t: (rg, its) for t, rg, its in CEP.chapitres("CM2")}

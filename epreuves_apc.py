@@ -1107,6 +1107,10 @@ L.append(E("SVT", "Tle", "2 h", "Résoudre une situation relevant de l'immunité
   ("Situation 2 : donne la différence entre vaccin et sérum et deux arguments en faveur de la vaccination.", 3, "Vaccin : protection durable ; sérum : protection immédiate et brève ; vaccination protège l'individu et la communauté.")]))
 
 
+# v2.9.38 : épreuves à supports développés (français et mathématiques, 6e à Tle)
+import volume_textes as _VT
+L.extend(_VT.epreuves_sec(E))
+
 EPREUVES = L
 for _i, _e in enumerate(EPREUVES):
     _e["id"] = _i
