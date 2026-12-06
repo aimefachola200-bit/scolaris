@@ -179,6 +179,23 @@ def enregistrer(app, H):
         return Response(D.pdf(niveau, qui == "enseignant", __import__("pdfs").police_serif()), mimetype="application/pdf",
                         headers={"Content-Disposition": f"inline; filename=dictees_{niveau}_{qui}.pdf"})
 
+    @app.route("/cahiers-ecriture")
+    @H.connexion_requise()
+    def cahiers_ecriture():
+        """v2.9.33 : cahiers d'écriture CE1 -> CM2 sur lignes Seyes (suite du cahier CI-CP)."""
+        import cahiers_ecriture as E
+        return render_template("cahiers_ecriture.html", sommaire={nv: E.sommaire(nv) for nv in E.NIVEAUX})
+
+    @app.route("/cahiers-ecriture/<niveau>/<qui>.pdf")
+    @H.connexion_requise()
+    def cahiers_ecriture_pdf(niveau, qui):
+        import cahiers_ecriture as E
+        from flask import abort, Response
+        if niveau not in E.NIVEAUX or qui not in ("eleve", "enseignant"):
+            abort(404)
+        return Response(E.pdf(niveau, qui == "enseignant", __import__("pdfs").police_serif()), mimetype="application/pdf",
+                        headers={"Content-Disposition": f"inline; filename=ecriture_{niveau}_{qui}.pdf"})
+
     @app.route("/livret-conjugaison")
     @H.connexion_requise()
     def livret_conjugaison():

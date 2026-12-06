@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block titre %}Cahiers d'écriture CE1 à CM2{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Cahiers d'écriture du CE1 au CM2</h1>
+<p class="sous">Une page par séance, sur lignes Seyes : modèle gris à repasser, lignes à remplir, proverbes et textes à recopier, chiffres, jours et mois, et une grille d'évaluation de l'écriture. Pour le CI et le CP, utilisez « Mon cahier d'écriture — CI et CP » (documents pédagogiques).</p></div></div>
+{% for nv, l in sommaire.items() %}<div class="carte"><h2>{{ nv }} — {{ l|length }} séances
+ <a class="btn sec petit" href="{{ url_for('cahiers_ecriture_pdf', niveau=nv, qui='enseignant') }}" target="_blank">Cahier de l'enseignant (PDF)</a>
+ <a class="btn petit" href="{{ url_for('cahiers_ecriture_pdf', niveau=nv, qui='eleve') }}" target="_blank">Cahier de l'élève (PDF)</a></h2>
+<ol>{% for n, t in l %}<li>{{ t }}</li>{% endfor %}</ol></div>{% endfor %}
+{% endblock %}

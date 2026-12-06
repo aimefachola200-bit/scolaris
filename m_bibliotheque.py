@@ -18,6 +18,7 @@ RUBRIQUES = [
     ("Épreuves et évaluations", "Préparation au CEP", "cep_accueil", "Sujets, épreuves blanches et suivi des candidats.", "p"),
     ("Épreuves et évaluations", "Cahiers de révision Terminale (PDF)", "docs_peda", "Documents de révision pour les classes d'examen.", "s"),
     ("Cahiers et livrets", "Cahiers de dictées", "cahiers_dictees", "Dictées par niveau, PDF et Word.", "p"),
+    ("Cahiers et livrets", "Cahiers d'écriture (CE1 à CM2)", "cahiers_ecriture", "Écriture sur lignes Seyes : lettres, mots, proverbes, textes, grille d'évaluation.", "p"),
     ("Cahiers et livrets", "Cahiers de calcul et de calcul mental", "cahiers_calcul", "Exercices, grands nombres, monnaie (FCFA, euro, dollar), préparation au CEP.", "p"),
     ("Cahiers et livrets", "Livret de conjugaison", "livret_conjugaison", "Tableaux des verbes, groupes, formes personnelles et impersonnelles.", "p"),
     ("Cahiers et livrets", "Cahiers de langues", "cahiers_langues", "Langues nationales et étrangères.", "p"),
