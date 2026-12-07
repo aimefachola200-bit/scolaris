@@ -24,7 +24,17 @@ def banque():
         p = pdfs.fichier_static("banque_secondaire.json") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "banque_secondaire.json")
         with open(p, encoding="utf-8") as f:
             _BANQUE = json.load(f)["epreuves"]
+        import banque_nettoyage as BN
+        _BANQUE = BN.nettoyer_banque(_BANQUE)     # v2.9.48 : sans noms d'établissements, scindée par matière et par classe, rangée
     return _BANQUE
+
+
+_ORDRE_CLASSES = {"6e": 0, "5e": 1, "4e": 2, "3e": 3, "2nde": 4, "1ère": 5, "Tle": 6, "BEPC": 7, "BAC": 8}
+
+
+def _rang(e):
+    """Ordre d'affichage : par classe, puis matière, puis période."""
+    return (_ORDRE_CLASSES.get(e.get("niveau"), 9), e.get("matiere", ""), e.get("periode", ""))
 
 
 def enregistrer(app, H):
@@ -38,6 +48,7 @@ def enregistrer(app, H):
         garde()
         vue = request.args.get("vue", "epreuves")
         niv, mat, qs = request.args.get("niveau", ""), request.args.get("matiere", ""), (request.args.get("q") or "").strip().lower()
+        per, pers = request.args.get("periode", ""), []
         ep = banque()
         if vue == "exposes":
             lignes = [(i, e) for i, e in enumerate(R.EXPOSES) if (not mat or e[0] == mat) and (not niv or niv in _etendre(e[1])) and (not qs or qs in " ".join(e[:4]).lower())]
@@ -46,8 +57,10 @@ def enregistrer(app, H):
             lignes = [(i, e) for i, e in enumerate(R.REVISIONS) if (not mat or e[0] == mat) and (not niv or e[1] == niv) and (not qs or qs in " ".join(e[:3]).lower())]
             mats = sorted({e[0] for e in R.REVISIONS})
         elif vue == "apc":
-            lignes = [e for e in AP.EPREUVES if (not mat or e["matiere"] == mat) and (not niv or e["niveau"] == niv) and (not qs or qs in (e["matiere"] + e["situation"]).lower())]
+            lignes = [e for e in AP.EPREUVES if (not mat or e["matiere"] == mat) and (not niv or e["niveau"] == niv) and (not per or e.get("periode", "") == per) and (not qs or qs in (e["matiere"] + e["situation"]).lower())]
+            lignes.sort(key=_rang)
             mats = sorted({e["matiere"] for e in AP.EPREUVES})
+            pers = sorted({e.get("periode", "") for e in AP.EPREUVES} - {""})
         elif vue == "tp":
             lignes = [(i, t) for i, t in enumerate(AGRI.TP_LISTE) if (not mat or t["matiere"] == mat) and (not niv or t["niveau"] == niv) and (not qs or qs in (t["titre"] + t["matiere"]).lower())]
             mats = sorted({t["matiere"] for t in AGRI.TP_LISTE})
@@ -57,9 +70,11 @@ def enregistrer(app, H):
             mats = sorted({f["matiere"] for f in FS.FICHES})
         else:
             vue = "epreuves"
-            lignes = [e for e in ep if (not mat or e["matiere"] == mat) and (not niv or e["niveau"] == niv) and (not qs or qs in (e["matiere"] + e["texte"]).lower())]
+            lignes = [e for e in ep if (not mat or e["matiere"] == mat) and (not niv or e["niveau"] == niv) and (not per or e.get("periode", "") == per) and (not qs or qs in (e["matiere"] + e["texte"]).lower())]
+            lignes.sort(key=_rang)
             mats = sorted({e["matiere"] for e in ep})
-        return render_template("ress_sec.html", vue=vue, lignes=lignes, mats=mats, niveaux=["6e", "5e"] + R.NIVEAUX + ["BEPC", "BAC"], niv=niv, mat=mat, q=qs,
+            pers = sorted({e.get("periode", "") for e in ep} - {""})
+        return render_template("ress_sec.html", vue=vue, lignes=lignes, mats=mats, pers=pers, per=per, niveaux=["6e", "5e"] + R.NIVEAUX + ["BEPC", "BAC"], niv=niv, mat=mat, q=qs,
                                nb=dict(epreuves=len(ep), exposes=len(R.EXPOSES), revisions=len(R.REVISIONS), fiches=len(FS.FICHES), apc=len(AP.EPREUVES), tp=len(AGRI.TP_LISTE)))
 
     @app.route("/ressources-secondaire/epreuve/<int:i>")
