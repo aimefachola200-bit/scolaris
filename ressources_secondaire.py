@@ -189,3 +189,8 @@ REVISIONS = [
   "Faire un cours sur le thème au lieu de répondre à la question posée.",
   [("Pour le sujet « Le langage sert-il à manipuler ? », propose une problématique.", "Le langage n'est-il qu'un instrument d'influence au service de celui qui parle, ou permet-il aussi la vérité et l'entente ?")], "plan_dissertation"),
 ]
+
+# v2.9.45 : philosophie (terminales) : exposés et fiches de révision supplémentaires
+import philosophie_bac as _PH
+EXPOSES.extend(e for e in _PH.EXPOSES_PHILO if e[2] not in {x[2] for x in EXPOSES})
+REVISIONS.extend(f for f in _PH.REVISIONS_PHILO if f[2] not in {x[2] for x in REVISIONS})

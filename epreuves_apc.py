@@ -1111,6 +1111,10 @@ L.append(E("SVT", "Tle", "2 h", "Résoudre une situation relevant de l'immunité
 import volume_textes as _VT
 L.extend(_VT.epreuves_sec(E))
 
+# v2.9.45 : philosophie (terminales) : dissertations et commentaires de texte
+import philosophie_bac as _PH
+L.extend(_PH.epreuves_philo(E))
+
 EPREUVES = L
 for _i, _e in enumerate(EPREUVES):
     _e["id"] = _i
