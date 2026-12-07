@@ -7,14 +7,14 @@ Appliqué par banque_textes (lectures, dictées du CEP), banque_dictees (dictée
 LECTURES = {
     ("CM1", "T1"): ("Le carnet de vaccination de Bilal",
         "Une visite au centre de santé apprend à protéger sa santé.",
-        "Ce matin-là, Bilal se réveille de bonne heure. Sa mère lui a promis de l'emmener au centre de santé de Kétou pour sa piqûre de rappel. "
+        "Ce matin-là, Bilal se réveille de bonne heure. Sa mère lui a promis de l'emmener au centre de santé de Kétou pour sa piqûre de rappel contre la rougeole. "
         "Le garçon n'est pas très rassuré : il se rappelle la douleur de l'an dernier. Dans la salle d'attente, une infirmière en blouse blanche appelle les enfants "
         "l'un après l'autre. Sur un grand mur, une affiche montre un enfant souriant et un calendrier de vaccins. Bilal l'examine longuement pendant que sa mère "
         "sort le carnet de santé de son sac. « Tu vois, lui explique-t-elle, chaque vaccin est noté ici avec la date. Grâce à eux, tu ne tomberas pas malade comme "
         "ton cousin l'année dernière. » Quand vient son tour, l'infirmière lui parle doucement, désinfecte son bras et lui fait la piqûre en quelques secondes. "
         "Bilal serre les dents, mais il n'a presque pas mal. Elle tamponne le carnet, y inscrit la date du prochain rendez-vous puis le félicite pour son courage. "
         "En sortant, Bilal est fier. Il décide de raconter à ses camarades que la peur est souvent pire que la piqûre.",
-        [("Où Bilal doit-il aller ce matin ? Pour quelle raison ?", "Au centre de santé de Kétou, pour sa piqûre de rappel."),
+        [("Où Bilal doit-il aller ce matin ? Pour quelle raison ?", "Au centre de santé de Kétou, pour sa piqûre de rappel contre la rougeole."),
          ("Que montre l'affiche accrochée au mur de la salle d'attente ?", "Un enfant souriant et un calendrier de vaccins."),
          ("À quoi sert le carnet de santé, selon la mère de Bilal ?", "À noter chaque vaccin avec sa date."),
          ("Que fait l'infirmière avant et après la piqûre ?", "Elle désinfecte le bras ; elle tamponne le carnet, note la date du prochain rendez-vous et félicite l'enfant.")],
@@ -245,7 +245,7 @@ DICTEES_CEP = {
 
 def appliquer_lectures(T):
     for (cours, per), (titre, ctx, texte, i1, i2, i3, i4) in LECTURES.items():
-        T[(cours, per)] = {"titre": titre, "contexte": ctx, "texte": texte, "items": [list(i1), list(i2), list(i3), list(i4)], "infre": None}
+        T[(cours, per)] = {"titre": titre, "contexte": ctx, "texte": texte, "items": [list(i1), list(i2), list(i3), list(i4)], "infre": (T.get((cours, per)) or {}).get("infre")}   # la référence INFRE du support d'origine est conservée
     # les compétitions de CEP blanc (CM2) reprennent les lectures longues les plus proches
     for c, src in (("C1", "T1"), ("C2", "T2"), ("C3", "T3")):
         if ("CM2", c) in T and ("CM2", src) in LECTURES:
