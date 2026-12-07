@@ -27,7 +27,7 @@ class T(unittest.TestCase):
     def test_mental_structure(self):
         for nv in CM.NIVEAUX:
             fs = CM.fiches(nv)
-            self.assertEqual(len(fs), 18, nv)
+            self.assertGreaterEqual(len(fs), 18, nv)
             self.assertEqual({f["periode"] for f in fs}, {1, 2, 3})
             for f in fs:
                 self.assertEqual(len({q for q, _ in f["brule"]}), 6, (nv, f["titre"]))

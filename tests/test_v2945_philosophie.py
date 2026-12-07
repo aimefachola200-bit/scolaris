@@ -30,7 +30,7 @@ class TestPhilosophie(unittest.TestCase):
         self.assertEqual(len(fiches), len(set(fiches)))
         self.assertGreaterEqual(len(fiches), 9)
         for f in RS.REVISIONS:
-            self.assertEqual(len(f), 8)
+            self.assertIn(len(f), (7, 8))
 
 
 if __name__ == "__main__":

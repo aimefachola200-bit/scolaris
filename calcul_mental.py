@@ -85,6 +85,13 @@ THEMES = [
 ]
 
 
+import calcul_mental_monnaie as _MM
+# v2.9.46 : grands nombres, euro et dollar (CM1 et CM2), en fin de progression de chaque niveau
+for _niv in ("CM1", "CM2"):
+    _pos = max(i for i, t in enumerate(THEMES) if t[0] == _niv) + 1
+    THEMES[_pos:_pos] = [t for t in _MM.NOUVEAUX if t[0] == _niv]
+
+
 def F(x):
     return n(x) + " F"
 
@@ -145,7 +152,10 @@ def _contenu(niv, code, rang, essai):
     big = niv != "CE2"
     cm2 = niv == "CM2"
     B, P = [], []
-    if code in ("tab2_5", "tab6_9"):
+    _x = _MM.extra(code, r)
+    if _x:
+        B, P = _x
+    elif code in ("tab2_5", "tab6_9"):
         lo, hi = (2, 5) if code == "tab2_5" else (6, 9)
         B = _tab(r, lo, hi); P = [_prob_mul(r, 3, 9, 2, 9, 100), _prob_div(r, 3, 9, 2, 9, 100)]
     elif code == "double":
