@@ -1,8 +1,44 @@
 {% extends "base.html" %}{% block titre %}{{ e.matiere }} – {{ e.niveau }}{% endblock %}
 {% block contenu %}
+<style>.fig-ligne{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:10px 0}.fig-ligne figure.fig-ped{margin:0;text-align:center;max-width:300px}.fig-ligne img.fig-ped{max-width:100%;height:auto;border:1px solid #ddd}.fig-ligne figcaption{font-size:.85em;color:#555}</style>
+{% set bl = e|blocs_epreuve %}
+<style>
+.ep-forme{max-width:820px;margin:auto;line-height:1.55}
+.ep-forme .ep-h{margin:18px 0 6px;border-bottom:2px solid #2c6fbb;padding-bottom:2px;color:#16315f}
+.ep-forme p{margin:6px 0}
+.ep-forme .ep-label{margin-top:12px}
+.ep-forme .ep-pb{margin:16px 0 4px;font-weight:700;color:#16315f}
+.ep-forme .ep-item{margin:10px 0 2px}
+.ep-forme .ep-sub{margin:3px 0 3px 28px}
+.ep-forme .ep-puce{margin:3px 0 3px 22px}
+.ep-forme .ep-texte{text-align:justify;text-indent:1.2em}
+.ep-forme .ep-rep{border-bottom:1px dotted #999;height:20px;margin:2px 0}
+@media print{.ep-forme .ep-rep{border-bottom:1px dotted #555}}
+</style>
 {% if ens_sec_actif() %}<form method="post" action="{{ url_for('ens_sec_copier', src='epreuve', i=e.id) }}" class="noprint" style="display:inline"><button class="btn">Copier dans mes documents et modifier</button></form>{% endif %}
 <div class="entete"><div><h1>{{ e.matiere }} – {{ e.niveau }}{% if e.serie %} (série {{ e.serie }}){% endif %}</h1>
 <p class="aide">{{ e.type }}{% if e.duree %} · Durée : {{ e.duree }}{% endif %}{% if e.periode %} · {{ e.periode }}{% endif %}</p></div>
 <a class="btn sec" href="{{ url_for('ress_sec') }}">← Ressources</a></div>
-<div class="carte">{% for it in e['items'] %}<h3>{{ it.titre }}</h3>{% for l in it.texte.split('\n\n') %}{% if l.strip() %}<p>{{ l | replace('\n', ' ') }}</p>{% endif %}{% endfor %}{% endfor %}</div>
+<div class="carte ep-forme">
+{% set a_sit = bl|selectattr('k','equalto','situation')|list|length > 0 %}
+{% set a_tache = bl|selectattr('lab','equalto','Tâche')|list|length > 0 or bl|selectattr('lab','equalto','Tache')|list|length > 0 %}
+{% set ns = namespace(fig=false, tache=a_tache, cons=false) %}
+{% for b in bl %}
+ {% if (b.k in ['probleme','comp','item'] or (b.k=='label' and b.lab in ['Consigne','Consignes'])) and not ns.cons %}
+  {% set ns.cons = true %}
+  {% if not ns.fig %}{% set ns.fig = true %}{{ ((e.matiere or '') ~ ' ' ~ (e|texte_complet_ep))|fig_texte }}{% endif %}
+  {% if not ns.tache %}{% set ns.tache = true %}<p class="ep-label"><b>Tâche :</b> Tu es invité(e) à répondre aux consignes ci-après en t'appuyant sur la situation et le support.</p>{% endif %}
+  {% if not (b.k=='label' and b.lab in ['Consigne','Consignes']) %}<h3 class="ep-h">Consignes</h3>{% endif %}
+ {% endif %}
+ {% if b.k=='situation' %}<h3 class="ep-h">Situation d'évaluation</h3>{% if b.t %}<p class="ep-texte">{{ b.t }}</p>{% endif %}
+ {% elif b.k=='label' %}{% if b.lab in ['Consigne','Consignes'] %}<h3 class="ep-h">Consignes</h3>{% if b.t %}<p>{{ b.t }}</p>{% endif %}{% else %}<p class="ep-label"><b>{{ b.lab }} :</b> {{ b.t }}</p>{% endif %}
+ {% elif b.k=='figure' %}{% if not ns.fig %}{% set ns.fig = true %}{{ ((e.matiere or '') ~ ' ' ~ (e|texte_complet_ep))|fig_texte }}{% endif %}
+ {% elif b.k=='probleme' %}<p class="ep-pb">{{ b.lab }}</p>{% if b.t %}<p class="ep-texte">{{ b.t }}</p>{% endif %}
+ {% elif b.k=='comp' %}<p class="ep-pb">{{ b.t }}</p>
+ {% elif b.k=='item' %}<p class="ep-item"><b>{{ b.n }} –</b> {{ b.t }}</p>
+ {% elif b.k=='sub' %}<p class="ep-sub"><b>{{ b.n }})</b> {{ b.t }}</p>
+ {% elif b.k=='puce' %}<p class="ep-puce">• {{ b.t }}</p>
+ {% else %}<p class="ep-texte">{{ b.t }}</p>{% endif %}
+{% endfor %}
+</div>
 {% endblock %}

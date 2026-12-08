@@ -286,3 +286,7 @@ def flowable_pdf(texte, largeur_mm=52, par_ligne=3, SER=None):
     t = Table(lignes, colWidths=[(largeur_mm + 2) * mm] * par_ligne)
     t.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "CENTER"), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
     return t
+
+
+
+import figures_plus  # noqa: E402,F401  (v2.9.50 : figures supplémentaires et règles de détection)

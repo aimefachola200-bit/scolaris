@@ -1115,6 +1115,28 @@ L.extend(_VT.epreuves_sec(E))
 import philosophie_bac as _PH
 L.extend(_PH.epreuves_philo(E))
 
+# v2.9.49 : mathematiques de la 6e a la Tle, une epreuve par periode (trimestre / semestre)
+import epreuves_maths_periodes as _MP
+L.extend(_MP.epreuves(E))
+
+# v2.9.50 : chaque epreuve porte un CONTEXTE, un SUPPORT et une TACHE distincts (maquette APC)
+import re as _re
+
+
+def _separer_support(e):
+    """Si le support manque, la situation est scindee : 1re phrase = contexte, phrases suivantes (donnees) = support."""
+    if not e.get("support"):
+        ph = [x.strip() for x in _re.split(r"(?<=[.!?])\s+", e.get("situation", "").strip()) if x.strip()]
+        if len(ph) >= 2:
+            k = 2 if len(ph) >= 5 else 1
+            e["situation"], e["support"] = " ".join(ph[:k]), "\n".join(ph[k:])
+    if not e.get("tache"):
+        e["tache"] = "Tu es invité(e) à répondre aux consignes ci-après en t'appuyant sur la situation et sur le support."
+
+
+for _e in L:
+    _separer_support(_e)
+
 EPREUVES = L
 for _i, _e in enumerate(EPREUVES):
     _e["id"] = _i

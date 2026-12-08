@@ -38,6 +38,13 @@ def _rang(e):
 
 
 def enregistrer(app, H):
+    import epreuve_forme as EF
+    app.template_filter("blocs_epreuve")(EF.blocs_epreuve)
+    app.template_filter("texte_complet_ep")(EF.texte_complet)
+    import figures as _FG
+    from markupsafe import Markup
+    app.jinja_env.globals["fig_html"] = lambda n, l, p: Markup(_FG.html(n, l, **dict(p)))
+
     def garde():
         if not EM.bibliotheque_ouverte():
             abort(404)
