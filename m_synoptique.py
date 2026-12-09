@@ -703,29 +703,214 @@ def repartir_sequences(texte, nb_semaines):
     return cases
 
 
+_RE_UNITE = re.compile(r"\bU(?:nit[ée]s?)?\s*n?°?\s*(\d{1,2})((?:\s*(?:et|&|,|à|-)\s*U?\s*\d{1,2}(?!\d))*)", re.I)
+_RE_DOMAINE = re.compile(r"^\s*(D\s*\d+(?:\s*-\s*\d+)?)\b\s*[:\-]?\s*", re.I)
+_RE_PLAGE = re.compile(r"\s*à\s*(?=(?:D\s*\d|SA\s*\d|U\s*\d|S[ée]q|S[ée]ance))", re.I)
+
+
 def unites_francais(texte):
-    """« U2 à 3 » -> (2, 3) ; « U1 » -> (1, 1) ; None si aucun numéro."""
-    nums = [int(x) for x in re.findall(r"\d+", texte or "")]
-    return (nums[0], nums[-1]) if nums else None
+    """v2.9.44 — Unités citées par une case de la planification annuelle, dans l'ordre et sans trou :
+    « U5 SA6 3è séance à U 6 SA7 1ère séance » -> ([5, 6], 1) ; « U3 SA6 à U5 SA6 » -> ([3, 4, 5], 1) ; « U1 et2 » -> ([1, 2], 1) ;
+    « U5 semaine2 U6 » -> ([5, 6], 2). Retourne ([], 1) si aucune unité n'est citée.
+    Le 2e élément est la semaine de la 1re unité par laquelle le mois commence (1 ou 2 : une unité = deux semaines)."""
+    texte = re.sub(r"à(?=U\s*\d)", "à ", texte or "")
+    nums, debut = [], None
+    ms = list(_RE_UNITE.finditer(texte))
+    for i, m in enumerate(ms):
+        for n in [int(m.group(1))] + [int(x) for x in re.findall(r"\d+", m.group(2) or "")]:
+            if 1 <= n <= 20:
+                nums.append(n)
+        if i == 0:
+            fin = ms[1].start() if len(ms) > 1 else len(texte)
+            seg = texte[m.start():fin]
+            a2 = re.search(r"semaine\s*2|2\s*(?:è|e|ème|eme|nde)?\s*semaine", seg, re.I)
+            a1 = re.search(r"semaine\s*1|1\s*(?:ère|ere|re|er)\s*(?:et|semaine)", seg, re.I)
+            debut = 2 if a2 and not a1 else 1
+    out = []
+    for n in nums:
+        if n in out:
+            continue
+        if out and n > out[-1] + 1 and n - out[-1] <= 6:
+            out.extend(range(out[-1] + 1, n))
+        out.append(n)
+    return out, debut or 1
 
 
-def contenu_pm_depuis_annuelle(ligne, semaines):
-    """Grille mensuelle préremplie à partir de la ligne du mois de la planification annuelle du cours."""
+def semaines_actives(semaines, annee=None):
+    """Pour chacune des cases-semaines : None (pas de date), False (semaine de congé : aucun jour de classe dans le calendrier
+    officiel de l'année) ou True (semaine de classe). Sans calendrier connu, toutes les semaines datées sont des semaines de classe."""
+    from datetime import timedelta
+    try:
+        import config
+        import m_calendrier_officiel as CO
+        jc = CO.jours_classe(CO.lignes_officielles(annee or config.ANNEE_ACTIVE))
+    except Exception:
+        jc = set()
+    out = []
+    for s in semaines:
+        try:
+            d1 = date.fromisoformat(s.get("du") or "")
+            d2 = date.fromisoformat(s.get("au") or s.get("du"))
+        except (TypeError, ValueError):
+            out.append(None)
+            continue
+        out.append(True if not jc else any((d1 + timedelta(days=i)).isoformat() in jc for i in range((d2 - d1).days + 1)))
+    return out
+
+
+def _repartir_actives(cases, actives):
+    """cases : liste de textes par semaine active (len = nb de semaines actives) -> 5 cases ; congés et semaines sans date : vides."""
+    out, k = [""] * NB_SEMAINES_PM, 0
+    for w in range(NB_SEMAINES_PM):
+        if w < len(actives) and actives[w]:
+            out[w] = cases[k] if k < len(cases) else ""
+            k += 1
+    return out
+
+
+def repartir_texte(texte, actives):
+    """Répartit une case annuelle quelconque (maths, ES, EST, EPS, EA…) sur les semaines de classe du mois, sans case vide :
+    « SA n Séq a-b » -> séquences consécutives ; « A à B » -> début, suite, fin ; texte sans structure -> répété chaque semaine."""
+    n = sum(1 for a in actives if a)
+    texte = (texte or "").strip()
+    if not n or not texte:
+        return [""] * NB_SEMAINES_PM
+    dom = _RE_DOMAINE.match(texte)
+    prefixe = (dom.group(1).replace(" ", "") + " ") if dom else ""
+    corps = texte[dom.end():] if dom else texte
+    items = _RE_SEQ.findall(corps)
+    reste = _RE_SEQ.sub("", corps).strip(" :;,-–")
+    if items:
+        r = repartir_sequences(_RE_SEQ.sub(lambda m: m.group(0), corps) if not reste else " ".join(m.group(0) for m in _RE_SEQ.finditer(corps)), n)
+        cases = [(prefixe + c) if c else "" for c in r[:n]]
+        if reste:                                   # ex. « SA1 Séq 8 à 15 SA2 et 3 » : le complément est rattaché à la dernière semaine
+            k = max((i for i, c in enumerate(cases) if c), default=0)
+            cases[k] = (cases[k] + " " + reste).strip()
+        # semaines restantes (plus de semaines que de séquences) : on poursuit sur la dernière séquence
+        dern = next((c for c in reversed(cases) if c), "")
+        cases = [c or (("Suite : " + dern) if dern else "") for c in cases]
+    else:
+        parts = [p.strip() for p in _RE_PLAGE.split(texte) if p.strip()]
+        if len(parts) == 2 and n >= 2:
+            cases = []
+            for w in range(n):
+                cases.append(parts[0] if w == 0 else ("Fin : " + parts[1] if w == n - 1 else "Suite : " + parts[0] + " → " + parts[1]))
+        else:
+            cases = [texte] * n
+    return _repartir_actives([c[:300] for c in cases], actives)
+
+
+_MOTS_LIGNE = [(r"c\.?o\b|communication orale", ["communication orale"]), (r"voc\w*\s*them", ["vocabulaire thematique"]),
+               (r"voc\w*\s*fonct", ["vocabulaire fonctionnel"]), (r"voc\w*\s*syst", ["vocabulaire systematique"]),
+               (r"imp[rr]eg", ["impregnation"]), (r"1er jet", ["1er jet"]), (r"amelioration", ["amelioration"]),
+               (r"exp\w*\s*ecrite", ["expression ecrite"]), (r"gramm", ["grammaire"]), (r"conj", ["conjugaison"]),
+               (r"orthogr|dict", ["orthographe"]), (r"ecriture", ["ecriture"]), (r"lecture", ["lecture"])]
+
+
+def _mots_ligne(libelle):
+    import unicodedata
+    t = unicodedata.normalize("NFKD", libelle or "").encode("ascii", "ignore").decode().lower()
+    t = re.sub(r"^\d+\s*-\s*", "", t)
+    return [m for rx, mots in _MOTS_LIGNE if re.search(rx, t) for m in mots][:2] if t else []
+
+
+def _fiches_unite(cours_lib, unite, mots):
+    """Fiches de français de la bibliothèque : cours, unité, rubrique ; sans doublon, dans l'ordre SA puis séance."""
+    try:
+        import unicodedata
+        import m_preparation as MP
+        sa = lambda s: unicodedata.normalize("NFKD", str(s or "")).encode("ascii", "ignore").decode().lower()
+        vus, res = set(), []
+        for f in MP.corpus()["fiches"]:
+            if (f.get("cours") or "").upper() != (cours_lib or "").upper() or not sa(f.get("matiere")).startswith("fran"):
+                continue
+            if MP.num_unite(f) != unite or not any(m in sa(f.get("sous_matiere")) for m in mots):
+                continue
+            cle = (f.get("sa") or 0, f.get("seance") or 0, sa(f.get("titre"))[:40])
+            if cle in vus:
+                continue
+            vus.add(cle)
+            res.append(f)
+        res.sort(key=lambda f: (f.get("sa") or 0, f.get("seance") or 0))
+        return res
+    except Exception:
+        return []
+
+
+def _cellule_fr(unite, lib, fiches):
+    if not lib:
+        return ""
+    nom = re.sub(r"^\d+\s*-\s*", "", lib)
+    if not fiches:
+        return f"U{unite} · {nom}"
+    morceaux = []
+    for f in fiches[:2]:
+        ref = " ".join(x for x in (f"SA{f['sa']}" if f.get("sa") else "", f"S{f['seance']}" if f.get("seance") else "") if x)
+        titre = re.sub(r"\s+", " ", str(f.get("titre") or "")).strip()[:70]
+        morceaux.append((ref + " " if ref else "") + titre)
+    return f"U{unite} · " + " ; ".join(m.strip() for m in morceaux)[:280]
+
+
+def contenu_francais(texte_annuel, actives, cours_lib=None):
+    """v2.9.44 — Cases des lignes de français : une unité = deux semaines de classe (semaine 1, semaine 2), les unités se succèdent
+    dans l'ordre sans jamais revenir en arrière, aucune case dans les semaines de congé. Si le mois compte moins de semaines que les unités
+    citées, elles sont réparties proportionnellement ; s'il en compte plus, les semaines en trop sont des semaines de révision."""
+    codes = [(c, l1, l2) for c, _ch, l1, l2, _g in LIGNES_PM if c.startswith("fr_") and c != "fr_dictee"]
+    n = sum(1 for a in actives if a)
+    unites, debut = unites_francais(texte_annuel)
+    res = {c: [""] * NB_SEMAINES_PM for c, _l1, _l2 in codes}
+    res["fr_dictee"] = [""] * NB_SEMAINES_PM
+    texte = (texte_annuel or "").strip()
+    if not n:
+        return res
+    if not unites:
+        for c, _l1, _l2 in codes:
+            res[c] = _repartir_actives([texte[:300]] * n, actives) if texte else res[c]
+        return res
+    nat = [(u, w) for i, u in enumerate(unites) for w in (1, 2) if not (i == 0 and w < debut)]
+    if n >= len(nat):
+        seq = nat + [("rev", 0)] * (n - len(nat))
+    else:
+        k, seq = len(unites), []
+        for w in range(n):
+            u = unites[min(k - 1, w * k // n)]
+            seq.append((u, (debut if (not seq and u == unites[0]) else (2 if seq and seq[-1][0] == u and seq[-1][1] == 1 else 1))))
+    for c, l1, l2 in codes:
+        cases = []
+        for (u, s) in seq:
+            if u == "rev":
+                cases.append(f"Révision et évaluation (U{unites[-1]})")
+                continue
+            lib = l1 if s == 1 else l2
+            mots = _mots_ligne(lib)
+            fiches = _fiches_unite(cours_lib, u, mots) if mots else []
+            if fiches and l1 and l2 and _mots_ligne(l1) == _mots_ligne(l2):    # même rubrique les deux semaines : on partage les fiches
+                moitie = (len(fiches) + 1) // 2
+                fiches = fiches[:moitie] if s == 1 else fiches[moitie:]
+            cases.append(_cellule_fr(u, lib, fiches))
+        res[c] = _repartir_actives(cases, actives)
+    return res
+
+
+def contenu_pm_depuis_annuelle(ligne, semaines, cours_lib=None, annee=None):
+    """Grille mensuelle préremplie à partir de la ligne du mois de la planification annuelle du cours.
+    v2.9.44 : semaines de congé laissées vides (« Congés » en tête de grille), unités de français dans l'ordre, pas de case vide
+    dans les semaines de classe pour les autres disciplines."""
     contenu = contenu_pm_defaut()
     if not ligne:
         return contenu
-    nb = sum(1 for s in semaines if s.get("du")) or NB_SEMAINES_PM
+    actives = semaines_actives(semaines, annee)
     for code, cle in LIEN_PM_ANNUELLE.items():
-        txt = ligne.get(cle) or ""
-        if txt.strip():
-            contenu[code] = repartir_sequences(txt, nb)
-    u = unites_francais(ligne.get("francais"))
-    if u:
-        moitie = max(1, (nb + 1) // 2)
-        for code, _ch, _l1, _l2, gab in LIGNES_PM:
-            if code.startswith("fr_") and gab and "U" in gab:
-                contenu[code] = [gab.replace("U…", f"U{u[0] if w < moitie else u[1]} ", 1).replace("U..", f"U{u[0] if w < moitie else u[1]} ", 1)
-                                 for w in range(NB_SEMAINES_PM)]
+        txt = (ligne.get(cle) or "").strip()
+        if txt:
+            contenu[code] = repartir_texte(txt, actives)
+    if (ligne.get("francais") or "").strip():
+        contenu.update(contenu_francais(ligne.get("francais"), actives, cours_lib))
+    for code in contenu:                         # semaines de congé ou sans date : aucune case (pas d'SA pendant les vacances)
+        contenu[code] = [c if actives[w] else "" for w, c in enumerate(contenu[code])]
+    for w, a in enumerate(actives):
+        if a is False:
+            contenu["fr_1"][w] = "Congés"
     return contenu
 
 
@@ -1077,26 +1262,26 @@ def enregistrer(app, H):
         niveau = (cl.get("niveau") or "").lower()
         ligne = ligne_annuelle_du_mois(planification(niveau)["lignes"], mois) if niveau in NIVEAUX_LIB else None
         if ligne:
-            d["contenu"] = contenu_pm_depuis_annuelle(ligne, d["semaines"])
+            d["contenu"] = contenu_pm_depuis_annuelle(ligne, d["semaines"], NIVEAUX_LIB[niveau])
         return d
 
-    def remplir_depuis_annuelle(cl, mois):
+    def remplir_depuis_annuelle(cl, mois, ecraser=False):
         """v2.9.19 : enregistre le mois depuis la planification annuelle du cours, sauf s'il est déjà enregistré.
         Renvoie True si la grille a été enregistrée."""
         niveau = (cl.get("niveau") or "").lower()
-        if niveau not in NIVEAUX_LIB or pm_row(cl["id"], mois):
+        if niveau not in NIVEAUX_LIB or (pm_row(cl["id"], mois) and not ecraser):
             return False
         ligne = ligne_annuelle_du_mois(planification(niveau)["lignes"], mois)
         if not ligne:
             return False
         sem = semaines_du_mois(mois)
-        d = {"semaines": sem, "contenu": contenu_pm_depuis_annuelle(ligne, sem), "titulaire_visa": "", "directeur_visa": ""}
+        d = {"semaines": sem, "contenu": contenu_pm_depuis_annuelle(ligne, sem, NIVEAUX_LIB[niveau]), "titulaire_visa": "", "directeur_visa": ""}
         enregistrer_pm(cl, mois, d, "planification mensuelle remplie automatiquement depuis la planification annuelle")
         return True
 
-    def remplir_annee(cl):
-        """Remplit tous les mois de l'année scolaire encore vides ; renvoie le nombre de mois remplis."""
-        return sum(1 for m, _l in mois_annee_scolaire(config.ANNEE_ACTIVE) if remplir_depuis_annuelle(cl, m))
+    def remplir_annee(cl, ecraser=False):
+        """Remplit tous les mois de l'année scolaire encore vides (tous les mois si ecraser) ; renvoie le nombre de mois remplis."""
+        return sum(1 for m, _l in mois_annee_scolaire(config.ANNEE_ACTIVE) if remplir_depuis_annuelle(cl, m, ecraser))
 
     def enregistrer_pm(cl, mois, d, detail="planification mensuelle modifiée"):
         ex("INSERT INTO synoptique_planification_mensuelle (ecole_id, annee, classe_id, mois, semaines, contenu, titulaire_visa, "
@@ -1506,7 +1691,7 @@ def enregistrer(app, H):
             return retour_pm(cl, mois)
         sem = semaines_du_mois(mois)
         prec = pm_row(cid, mois)
-        d = {"semaines": sem, "contenu": contenu_pm_depuis_annuelle(ligne, sem),
+        d = {"semaines": sem, "contenu": contenu_pm_depuis_annuelle(ligne, sem, NIVEAUX_LIB[niveau]),
              "titulaire_visa": prec["titulaire_visa"] if prec else "", "directeur_visa": prec["directeur_visa"] if prec else ""}
         enregistrer_pm(cl, mois, d, "planification mensuelle remplie depuis la planification annuelle")
         flash(f"{mois_libelle(mois)} rempli depuis la planification annuelle du {cl['niveau']} : adaptez les cases à votre progression.", "success")
@@ -1521,10 +1706,12 @@ def enregistrer(app, H):
         mois_pm_ou_404(mois)
         ecriture_pm(cl)
         cibles = [c for c in classes_pm() if peut_ecrire_pm(c)] if request.form.get("toutes") else [cl]
-        n = sum(remplir_annee(c) for c in cibles)
+        refaire = bool(request.form.get("refaire"))
+        n = sum(remplir_annee(c, refaire) for c in cibles)
         if n:
             flash(f"{n} planification(s) mensuelle(s) remplie(s) depuis la planification annuelle ({len(cibles)} classe(s)). "
-                  "Les mois déjà enregistrés n'ont pas été modifiés : adaptez les cases à votre progression.", "success")
+                  + ("Les grilles précédentes ont été remplacées." if refaire else "Les mois déjà enregistrés n'ont pas été modifiés")
+                  + " : adaptez les cases à votre progression.", "success")
         else:
             flash("Aucun mois à remplir : tous les mois sont déjà enregistrés (ou n'ont pas de ligne dans la planification annuelle).", "info")
         return retour_pm(cl, mois)
@@ -1637,6 +1824,34 @@ def enregistrer(app, H):
         mois_pm_ou_404(mois)
         d = pm_row(cid, mois) or pm_prerempli(cl, mois)
         return H.pdf_reponse(pdf_pm(cl, d), f"planification_mensuelle_{cl['nom'].replace(' ', '_')}_{mois}.pdf")
+
+    def html_pm(cl, d):
+        """v2.9.44 — Word : la grille mensuelle (même présentation que le PDF) en tableau."""
+        from html import escape as e
+        ident = identite()
+        bord = 'style="border:1px solid #000;padding:2px 4px;font-size:8pt;vertical-align:middle"'
+        t = (f"<p><b>CIRCONSCRIPTION SCOLAIRE DE {e(ident['cs'] or '…………')}</b> — <b>PLANIFICATION (CE-CM) DU MOIS DE : {e(d['mois_lib'].upper())}</b></p>"
+             f"<p><b>ÉCOLE PRIMAIRE {e(ident['epp'] or '…………')}</b> — <b>COURS : {e(cl['niveau'])} — {e(cl['nom'])}</b></p>"
+             f"<table style=\"border-collapse:collapse;width:100%\"><tr><th {bord}>CHAMPS DE FORMATION</th><th {bord}>1ère semaine</th><th {bord}>2ème semaine</th>"
+             + "".join(f"<th {bord}>{e(sm)}<br>Du {e(fmt_jma(s['du']) or '………')} au {e(fmt_jma(s['au']) or '………')}</th>"
+                       for sm, s in zip(SEMAINES_PM, d["semaines"])) + "</tr>")
+        for champ, lignes in groupes_pm():
+            for i, (code, _ch, l1, l2, _gab) in enumerate(lignes):
+                cases = d["contenu"].get(code, [""] * NB_SEMAINES_PM)
+                t += "<tr>" + (f"<td {bord} rowspan=\"{len(lignes)}\"><b>{e(champ)}</b></td>" if i == 0 else "")
+                t += f"<td {bord}>{e(l1 or '')}</td><td {bord}>{e(l2 or '')}</td>" + "".join(f"<td {bord}>{e(c or '')}</td>" for c in cases) + "</tr>"
+        t += "</table>"
+        t += f"<p>Le titulaire : {e(d.get('titulaire_visa') or '')} &nbsp;&nbsp;&nbsp; Le directeur / la directrice : {e(d.get('directeur_visa') or '')}</p>"
+        return t
+
+    @app.route(PM + "/<int:cid>/<mois>.docx")
+    @H.connexion_requise()
+    def synoptique_planification_mensuelle_docx(cid, mois):
+        cl = classe_pm_ou_404(cid)
+        mois_pm_ou_404(mois)
+        d = pm_row(cid, mois) or pm_prerempli(cl, mois)
+        return H.reponse_docx(html_pm(cl, d), f"planification_mensuelle_{cl['nom'].replace(' ', '_')}_{mois}.docx",
+                              f"Planification mensuelle {cl['nom']} — {mois_libelle(mois)}")
 
     # ---- Excel : export (sert de modèle d'import), modèle vierge, import
     ENT_PM_FIXES = ["Code", "Champ de formation", "Discipline (1re sem.)", "Discipline (2e sem.)"]

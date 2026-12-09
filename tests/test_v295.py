@@ -18,14 +18,18 @@ class TestOutilsAnnuelle(unittest.TestCase):
         self.assertEqual(len(MS.repartir_sequences("SA1 Séq1-3", 5)), MS.NB_SEMAINES_PM)
 
     def test_unites_et_ligne(self):
-        self.assertEqual(MS.unites_francais("U2 à 3"), (2, 3))
-        self.assertEqual(MS.unites_francais("U1"), (1, 1))
-        self.assertIsNone(MS.unites_francais(""))
+        self.assertEqual(MS.unites_francais("U2 à 3"), ([2, 3], 1))
+        self.assertEqual(MS.unites_francais("U1"), ([1], 1))
+        self.assertEqual(MS.unites_francais(""), ([], 1))
+        # v2.9.44 : jamais de retour à l'unité 1 (« U5 … U 6 SA7 1ère séance »), trous comblés, « semaine 2 » reconnue
+        self.assertEqual(MS.unites_francais("U5 SA6 3è à séance à U 6 SA7 1ère séance"), ([5, 6], 1))
+        self.assertEqual(MS.unites_francais("U3 SA6 à U5 SA6 ( 3ème séance)"), ([3, 4, 5], 1))
+        self.assertEqual(MS.unites_francais("U5 semaine2 U6"), ([5, 6], 2))
         lig = MS.ligne_annuelle_du_mois(MS.planification_defaut("ce2"), "2026-10")
         self.assertEqual(lig["mois"], "Octobre")
         c = MS.contenu_pm_depuis_annuelle(lig, MS.semaines_du_mois("2026-10"))
         self.assertTrue(c["fr_2"][0].startswith("U2 "))
-        self.assertTrue(c["fr_2"][4].startswith("U3 "))
+        self.assertTrue(c["fr_2"][2].startswith("U3 "))      # une unité = deux semaines : U2, U2, U3, U3, puis révision
         self.assertEqual(c["es_morale"][0], "SA1 Séq2")
         self.assertEqual(len(c["maths"]), MS.NB_SEMAINES_PM)
 

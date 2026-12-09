@@ -210,6 +210,17 @@ class TestPlanificationMensuelle(unittest.TestCase):
         self.assertTrue(r.data.startswith(b"%PDF"))
 
     @unittest.skipIf(openpyxl is None, "openpyxl absent")
+    def test_05b_word(self):
+        """v2.9.44 : onglet Word de la planification mensuelle."""
+        r = self.c.get(self.url(".docx"))
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.data[:2], b"PK")
+        import zipfile
+        z = zipfile.ZipFile(io.BytesIO(r.data))
+        t = z.read("word/document.xml").decode("utf8", "ignore")
+        self.assertIn("PLANIFICATION", t)
+        self.assertIn("FRANÇAIS", t)
+
     def test_06_excel_import(self):
         r = self.c.get(self.url(".xlsx"))
         self.assertEqual(r.status_code, 200)
