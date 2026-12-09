@@ -448,7 +448,7 @@ MODULES = ["m_performance",  # v1.33 : compression gzip (en premier : passe en d
            # v1.9 : groupes WhatsApp des directeurs et des enseignants (école, CS, DDEMP)
            "m_groupes_whatsapp",
            # v1.10 : module Effectifs (apprenants, personnel, catégories, CAP / CEAP) des applications CS et DDEMP
-           "a_effectifs", "a_infra", "a_ecoles_struct", "a_rubriques", "a_cep_fiches", "a_saisie",
+           "a_effectifs", "a_infra", "a_ecoles_struct", "a_rubriques", "a_cep_fiches", "a_saisie", "a_tab_effectifs",
            # v1.12 : mot de passe oublié (question de secours, demande à l'administrateur)
            "m_motdepasse",
            # v1.13 : modifier / supprimer / réinitialiser (paiements, caisse, contribution de cantine)

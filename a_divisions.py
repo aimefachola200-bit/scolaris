@@ -103,6 +103,7 @@ _STATS = [("Statistiques des écoles", "jur_stats_ecoles", None),
           ("Écoles : nombre, classes autorisées / ouvertes, simples / jumelées / multigrades, écarts types, eau, électricité", "jur_ecoles_struct", None),
           ("Effectifs des apprenants (tableaux de recensement)", "jur_stats_effectifs", None),
           ("Effectifs : apprenants, personnel, catégories, CAP / CEAP (courbes)", "jur_effectifs", None),
+          ("Les effectifs : tableau de la circonscription et des zones pédagogiques (public / privé / total)", "jur_tab_effectifs", None),
           ("Infrastructures et mobilier : salles, commodités, places assises, manuels (courbes)", "jur_infra", None),
           ("Enseignants : besoins et écarts", "jur_stats_enseignants", None)]
 _FICHES = [("Fiches de recensement, de rentrée et de fin d'année des écoles", "jur_fiches", "jur_fiches"),
