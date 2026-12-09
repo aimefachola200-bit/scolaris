@@ -1308,7 +1308,7 @@ def enregistrer(app, H):
         threading.Thread(target=corpus, name="corpus-pedagogique", daemon=True).start()
 
     app.template_filter("prep_repartir")(repartir)
-    app.template_filter("fig_texte")(lambda t: __import__("markupsafe").Markup(__import__("figures").bloc_html(t, "Figures")))
+    app.template_filter("fig_texte")(lambda t: __import__("markupsafe").Markup(__import__("figures_regles").bloc_html_filtre(t)))
     app.template_filter("apc_parties")(apc_parties)
     app.template_filter("prep_figures")(lambda f: __import__("markupsafe").Markup(_figs_html(f)))
 

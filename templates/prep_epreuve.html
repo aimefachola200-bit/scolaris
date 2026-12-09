@@ -36,7 +36,7 @@
 {% if vue in ('tout', 'sujet') %}<div class="carte epreuve-texte">
 <h3>Sujet</h3>
 {% if d.contexte %}<p><i>{{ d.contexte }}</i></p>{% endif %}
-{% if d.support and d.code != 'dictee' %}<p><b>{{ 'Support' if d.code in ('ea','eps') else 'Texte' }} : {{ d.support_titre }}</b></p><p>{{ d.support }}</p>{{ ((d.titre or '') ~ ' ' ~ (d.contexte or '') ~ ' ' ~ d.support_titre ~ ' ' ~ d.support)|fig_texte }}{% endif %}
+{% if d.support and d.code != 'dictee' %}<p><b>{{ 'Support' if d.code in ('ea','eps') else 'Texte' }} : {{ d.support_titre }}</b></p><p>{{ d.support }}</p>{{ '' if (d.cours in ('CM1','CM2') and d.code not in ('math','est','es')) else ((d.titre or '') ~ ' ' ~ (d.contexte or '') ~ ' ' ~ d.support_titre ~ ' ' ~ d.support)|fig_texte }}{% endif %}
 <p><b>Tâche :</b> {{ d.tache }}</p>
 <p><b>Consigne :</b></p>
 {% for it in d.consignes %}{% if it.titre != 'Présentation' %}{% if it.titre not in ('Consigne', 'Dictée') %}<p><b>{{ it.titre }}</b></p>{% endif %}

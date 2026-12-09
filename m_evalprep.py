@@ -301,7 +301,7 @@ def enregistrer(app, H):
                                            Paragraph(t(d["support"]), st)]))
                 try:                                          # v2.9.28 — figures du support (monnaie, géométrie, circulation…)
                     import figures as _FG
-                    _ft = _FG.flowable_pdf(" ".join(str(d.get(k) or "") for k in ("titre", "contexte", "support_titre", "support")), 40, 4)
+                    _ft = None if not __import__("figures_regles").primaire_permis(d.get("cours"), d.get("code")) else _FG.flowable_pdf(" ".join(str(d.get(k) or "") for k in ("titre", "contexte", "support_titre", "support")), 40, 4)
                     if _ft is not None:
                         h.append(_ft)
                 except Exception:  # noqa: BLE001
@@ -379,10 +379,17 @@ def enregistrer(app, H):
             if md == "duo":
                 h += corps(d, col_w, True) + [FrameBreak()] + corps(d, col_w, True)
             else:
-                h += corps(d, W - 2 * marge)
+                h += [NextPageTemplate("suite")] + corps(d, W - 2 * marge)
 
         def deco(c, doc):
             pdfs._entete_primaire(c, W, Hh, marge, None, None)
+            c.setFont(F["normal"], 7)
+            c.setFillColor(colors.grey)
+            c.drawString(marge, 7 * mm, f"SCOLARIS · {config.ECOLE.get('nom', '')} · {config.ANNEE_ACTIVE}")
+            c.drawRightString(W - marge, 7 * mm, f"Page {doc.page}")
+
+        def deco_suite(c, doc):
+            """v2.9.46 : pages suivantes (verso) d'une épreuve : pas d'en-tête, le texte se poursuit en continu."""
             c.setFont(F["normal"], 7)
             c.setFillColor(colors.grey)
             c.drawString(marge, 7 * mm, f"SCOLARIS · {config.ECOLE.get('nom', '')} · {config.ANNEE_ACTIVE}")
@@ -413,7 +420,9 @@ def enregistrer(app, H):
         duo = PageTemplate("duo", [Frame(m2, m2, col_w, col_h, id="g", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0),
                                    Frame(m2 + col_w + gout, m2, col_w, col_h, id="d", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)],
                            onPage=deco_duo, pagesize=landscape(A4))
-        modeles = [duo, portrait] if modes and modes[0] == "duo" else [portrait, duo]
+        suite = PageTemplate("suite", [Frame(marge, 13 * mm, W - 2 * marge, Hh - marge - 13 * mm, id="s", leftPadding=0, rightPadding=0,
+                                             topPadding=0, bottomPadding=0)], onPage=deco_suite, pagesize=A4)
+        modeles = [duo, portrait, suite] if modes and modes[0] == "duo" else [portrait, duo, suite]
         buf = io.BytesIO()
         doc = BaseDocTemplate(buf, pagesize=A4, leftMargin=marge, rightMargin=marge, topMargin=marge + 30 * mm, bottomMargin=13 * mm,
                               title="Épreuves", author="SCOLARIS", pageTemplates=modeles)
@@ -433,7 +442,8 @@ def enregistrer(app, H):
                     s.append(f"<p><b>Texte : {e(d.get('support_titre') or '')}</b><br>{e(d['support'])}</p>")
                     try:
                         import figures as _FG
-                        s.append(_FG.bloc_html(" ".join(str(d.get(k) or "") for k in ("titre", "contexte", "support_titre", "support")), "Figures"))
+                        if __import__("figures_regles").primaire_permis(d.get("cours"), d.get("code")):
+                            s.append(_FG.bloc_html(" ".join(str(d.get(k) or "") for k in ("titre", "contexte", "support_titre", "support")), "Figures"))
                     except Exception:  # noqa: BLE001
                         pass
                 s.append(f"<p><b>Tâche :</b> {e(d.get('tache') or '')}</p><p><b>Consigne :</b></p>")
