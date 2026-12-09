@@ -19,20 +19,20 @@ import a_tableau as T
 import a_effectifs as A
 
 CLS = list(A.COURS)
-CATS = [("FE", "Fonctionnaires de l'État (FE)"), ("ACDPE", "ACDPE"), ("AME", "AME"), ("ACDPCTD", "ACDPCTD (AME)"),
+CATS = [("FE", "Fonctionnaires de l'État (FE)"), ("ACDPE", "ACDPE"), ("ACDPCTD", "ACDPCTD (AME)"),
         ("AUTRE", "Autres (éducateurs, privés, autres)")]
 SECT = ("pub", "pri", "tot")
 LIB_SECT = {"pub": "Public", "pri": "Privé", "tot": "Total (public + privé)"}
-SX_E, SX_P = ("g", "f", "t"), ("h", "f", "t")
+SX_E, SX_P = ("g", "f", "t"), ("h", "f", "x", "t")   # x : sexe non renseigné (NR)
 SECTION_DB = "tab_effectifs"
 
 
 def cat_tab(p):
     """FE, ACDPE, AME et ACDPCTD (AME) sont comptés à part ; tout le reste (éducateurs, privés…) en « autres »."""
     c = str(p.get("categorie") or "").upper().replace("-", "").replace(" ", "")
-    if c.startswith("ACDPCTD"):
+    if c.startswith("ACDPCTD") or c == "AME":      # v2.9.44 : une seule catégorie sur la fiche (les AME y sont rangés en attendant)
         return "ACDPCTD"
-    return c if c in ("FE", "ACDPE", "AME") else "AUTRE"
+    return c if c in ("FE", "ACDPE") else "AUTRE"
 
 
 # ------------------------------------------------------------------------------------------------ chiffres calculés
@@ -118,7 +118,7 @@ def construire(bloc, base, corr, avec_nv):
             if row["kind"] == "sum":
                 r = sum(v(s, c, x) for c in row["enf"])
             elif x == "t":
-                r = v(s, k, sxs[0]) + v(s, k, "f") + (int(base.get(f"p.{s}.{k}.x", 0)) if bloc == "p" else 0)
+                r = sum(v(s, k, y) for y in sxs[:-1])
             else:
                 r = int(corr.get(i, base.get(i, 0)) or 0)
         memo[i] = r
@@ -138,8 +138,7 @@ def construire(bloc, base, corr, avec_nv):
                 elif r["kind"] == "sum":
                     c["sum"] = [f"{bloc}.{s}.{ch}.{x}" for ch in r["enf"]]
                 elif x == "t":
-                    c["sum"] = [f"{bloc}.{s}.{r['k']}.{sxs[0]}", f"{bloc}.{s}.{r['k']}.f"]
-                    c["k"] = int(base.get(f"p.{s}.{r['k']}.x", 0)) if bloc == "p" else 0
+                    c["sum"] = [f"{bloc}.{s}.{r['k']}.{y}" for y in sxs[:-1]]
                 else:
                     c["edit"] = True
                     c["base"] = int(base.get(i, 0))
@@ -271,7 +270,7 @@ def enregistrer(app, H):
 def _xlsx(H, flt, secs):
     ent = [f"Année scolaire {flt['annee']}"]
     cols = [f"{LIB_SECT[s].split(' (')[0]} – {x.upper()}" for s in SECT for x in ("G", "F", "T")]
-    colp = [f"{LIB_SECT[s].split(' (')[0]} – {x.upper()}" for s in SECT for x in ("H", "F", "T")]
+    colp = [f"{LIB_SECT[s].split(' (')[0]} – {x}" for s in SECT for x in ("H", "F", "T")]   # sans la colonne NR
     haut = [config.ECOLE.get("nom", "") if hasattr(config, "ECOLE") else "", f"Les effectifs – {ent[0]}"]
 
     def lignes(bloc):
@@ -280,7 +279,7 @@ def _xlsx(H, flt, secs):
             for r in S[bloc]:
                 if r.get("grp"):
                     continue
-                out.append([S["titre"], r["l"]] + [c["v"] for c in r["cells"]])
+                out.append([S["titre"], r["l"]] + [c["v"] for c in r["cells"] if not c["id"].endswith(".x")])
         return out
     feuilles = [("Apprenants", ["Niveau", "Rubrique"] + cols, lignes("e"), {"titre_haut": haut}),
                 ("Enseignants", ["Niveau", "Rubrique"] + colp, lignes("p"), {"titre_haut": haut})]
