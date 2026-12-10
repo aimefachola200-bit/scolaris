@@ -4,6 +4,7 @@ Le professeur propose un exposé à sa classe (thème de la bibliothèque ou lib
 rédigent et remettent ; la PAGE DE GARDE porte l'établissement, la matière, le thème, les NOMS DES ÉLÈVES, la classe et le professeur —
 jamais le nom du concepteur. Exports PDF et Word. Le professeur lit, note et peut rouvrir un exposé."""
 import json
+import re
 import exposes_canevas as CV
 from datetime import datetime
 
@@ -14,8 +15,9 @@ import ens_mode as EM
 import export_doc as E
 import ressources_secondaire as R
 
-SECTIONS = [("plan", "Plan de l'exposé"), ("introduction", "Introduction"), ("developpement", "Développement"),
-            ("conclusion", "Conclusion"), ("sources", "Sources et bibliographie")]
+import exposes_complet as XC
+
+SECTIONS = XC.SECTIONS
 ROLES_VOIR = ("admin", "directeur", "proviseur", "censeur", "surveillant general")
 
 
@@ -57,31 +59,50 @@ def enregistrer(app, H):
         prof = q("SELECT nom FROM utilisateurs WHERE id=?", (x["user_id"],), un=True)
         return x, cl, (prof["nom"] if prof else ""), membres(gr)
 
-    # ------------------------------------------------ document (page de garde + contenu) -> PDF / Word
-    def blocs_expose(gr):
+    # ------------------------------------------------ document aux normes : garde, sommaire, introduction, développement, conclusion, bibliographie, annexes
+    def garde_dict(gr):
         x, cl, prof, mem = garde_data(gr)
-        ident = H.identification()
+        d = XC.garde_defaut(H.identification(), x, cl, prof, mem)
+        d.update({k: v for k, v in (js(gr["contenu"], {}).get("_garde") or {}).items() if k in d})
+        return d
+
+    def blocs_norme(gd, c, titre_doc):
         run = lambda t, gras=False: [(t, gras, False, False)]
-        b = [{"type": "h", "niveau": 1, "runs": run(ident["ecole"] if ident and ident.get("ecole") else "")},
-             {"type": "p", "runs": run(f"Année scolaire {ident['annee']}" if ident and ident.get("annee") else "")},
-             {"type": "p", "runs": run("")}, {"type": "h", "niveau": 1, "runs": run("EXPOSÉ")},
-             {"type": "h", "niveau": 1, "runs": run(x["matiere"])}, {"type": "p", "runs": run("")},
-             {"type": "h", "niveau": 1, "runs": run(x["titre"])}, {"type": "p", "runs": run("")},
-             {"type": "p", "runs": run("Présenté par :", True)}]
-        b += [{"type": "li", "niveau": 1, "puce": "–", "runs": run(f"{m['nom'].upper()} {m['prenoms']}")} for m in mem]
-        b += [{"type": "p", "runs": run("")}, {"type": "p", "runs": run(f"Classe : {cl['nom']}")}]
-        if prof:
-            b.append({"type": "p", "runs": run(f"Professeur : {prof}")})
-        if x["remise"]:
-            b.append({"type": "p", "runs": run(f"Date de remise : {x['remise']}")})
-        c = js(gr["contenu"], {})
-        premier = True
+        P = lambda t="", gras=False: {"type": "p", "runs": run(t, gras)}
+        Hh = lambda t, n=1, saut=False: {"type": "h", "niveau": n, "runs": run(t), "saut": saut}
+        b = [Hh(gd.get("republique", "")), P(gd.get("ministere", "")), P(""), Hh(gd.get("ecole", "")), P(f"Année scolaire {gd['annee']}" if gd.get("annee") else ""), P(""),
+             Hh(gd.get("type", "EXPOSÉ")), Hh(gd.get("matiere", "")), P(""), Hh(gd.get("theme", "")), P(""), P("Présenté par :", True)]
+        b += [{"type": "li", "niveau": 1, "puce": "–", "runs": run(ln.strip())} for ln in (gd.get("membres") or "").split("\n") if ln.strip()]
+        b += [P("")]
+        for k, lib in (("classe", "Classe"), ("prof", "Professeur"), ("date", "Date de remise")):
+            if (gd.get(k) or "").strip():
+                b.append(P(f"{lib} : {gd[k]}"))
+        if (gd.get("mention") or "").strip():
+            b.append(P(gd["mention"]))
+        # sommaire (déduit du plan) puis sections
+        plan = [ln for ln in (c.get("plan") or "").split("\n") if ln.strip()]
+        b.append(Hh("Sommaire", 2, True))
+        for ln in plan:
+            b.append({"type": "li", "niveau": 2 if ln.startswith(" ") else 1, "puce": "", "runs": run(ln.strip())})
         for cle, lib in SECTIONS:
-            if (c.get(cle) or "").strip():
-                b.append({"type": "h", "niveau": 2, "runs": run(lib), "saut": premier})
-                premier = False
-                b += [{"type": "p", "runs": run(par)} for par in c[cle].strip().split("\n") if par.strip()]
-        return b, f"Exposé – {x['titre']}"
+            if cle == "plan" or not (c.get(cle) or "").strip():
+                continue
+            b.append(Hh(lib, 2, cle == "introduction"))
+            for par in c[cle].strip().split("\n"):
+                par = par.strip()
+                if not par:
+                    continue
+                if re.match(r"^[IVX]+\.\s", par):
+                    b.append(Hh(par, 3))
+                elif re.match(r"^[A-D]\.\s", par):
+                    b.append(P(par, True))
+                else:
+                    b.append(P(par))
+        return b, titre_doc
+
+    def blocs_expose(gr):
+        x = garde_data(gr)[0]
+        return blocs_norme(garde_dict(gr), js(gr["contenu"], {}), f"Exposé – {x['titre']}")
 
     def reponse_doc(gr, fmt):
         b, titre = blocs_expose(gr)
@@ -212,7 +233,14 @@ def enregistrer(app, H):
 
     def guide_de(x):
         cv = canevas_de(x)
-        return {cle: CV.texte_guide(cv, cle) for cle, _ in SECTIONS} if cv else {}
+        return {cle: CV.texte_guide(cv, cle) for cle in ("introduction", "developpement", "conclusion", "sources")} if cv else {}
+
+    def redige_de(x):
+        """Exposé complet rédigé : thème de la bibliothèque s'il en vient, sinon à partir du thème et des axes saisis."""
+        src = x["source"] or ""
+        if src.startswith("theme:") and src[6:].isdigit() and int(src[6:]) < len(R.EXPOSES):
+            return XC.redige(R.EXPOSES[int(src[6:])])
+        return XC.redige((x["matiere"] or "", "", x["titre"], x["axes"] or "", x["consigne"] or ""))
 
     def expose_eleve(xid):
         x = q("SELECT * FROM exposes_sec WHERE id=? AND classe_id=?", (xid, moi()["classe_id"]), un=True)
@@ -256,10 +284,7 @@ def enregistrer(app, H):
             elif len(choisis) > x["taille_max"]:
                 flash(f"Un groupe compte au plus {x['taille_max']} élève(s).", "danger")
             else:
-                pre = {}
-                cv = canevas_de(x)
-                if cv:
-                    pre = {"plan": CV.texte_plan(cv)}
+                pre = redige_de(x)
                 ex("INSERT INTO exposes_groupes (expose_id, eleve_ids, contenu) VALUES (?,?,?)", (xid, json.dumps(sorted(choisis)), json.dumps(pre, ensure_ascii=False)))
                 flash("Groupe créé. Vous pouvez rédiger l'exposé.", "success")
             return redirect(url_for("eleve_expose", xid=xid))
@@ -281,6 +306,15 @@ def enregistrer(app, H):
             flash("Exposé déjà remis : demandez à votre professeur de le rouvrir pour le modifier.", "warning")
             return redirect(url_for("eleve_expose", xid=gr["expose_id"]))
         contenu = {cle: (request.form.get(cle) or "")[:20000] for cle, _ in SECTIONS}
+        if request.form.get("action") == "modele":                     # remplir les rubriques vides avec le modèle rédigé
+            ancien = js(gr["contenu"], {})
+            mod = redige_de(q("SELECT * FROM exposes_sec WHERE id=?", (gr["expose_id"],), un=True))
+            contenu = {cle: (contenu[cle].strip() and contenu[cle]) or mod.get(cle, "") for cle, _ in SECTIONS}
+            ex("UPDATE exposes_groupes SET contenu=? WHERE id=?", (json.dumps(contenu | ({"_garde": ancien["_garde"]} if ancien.get("_garde") else {}), ensure_ascii=False), gid))
+            flash("Modèle rédigé ajouté dans les rubriques vides.", "success")
+            return redirect(url_for("eleve_expose", xid=gr["expose_id"]))
+        if js(gr["contenu"], {}).get("_garde"):
+            contenu["_garde"] = js(gr["contenu"], {})["_garde"]
         statut = "remis" if request.form.get("action") == "remettre" else "brouillon"
         ex("UPDATE exposes_groupes SET contenu=?, statut=?, maj_le=? WHERE id=?",
            (json.dumps(contenu, ensure_ascii=False), statut, datetime.now().isoformat(" ", "seconds"), gid))
@@ -293,13 +327,22 @@ def enregistrer(app, H):
             abort(404)
         return gr
 
-    @app.route("/eleve/exposes/groupe/<int:gid>/garde")
+    def sauver_garde(gr):
+        c = js(gr["contenu"], {})
+        c["_garde"] = {k: (request.form.get(k) or "")[:600] for k, _ in XC.GARDE_CHAMPS}
+        ex("UPDATE exposes_groupes SET contenu=? WHERE id=?", (json.dumps(c, ensure_ascii=False), gr["id"]))
+        flash("Page de garde enregistrée.", "success")
+
+    @app.route("/eleve/exposes/groupe/<int:gid>/garde", methods=["GET", "POST"])
     @ev
     def eleve_expose_garde(gid):
         garde()
         gr = groupe_eleve(gid)
-        x, cl, prof, mem = garde_data(gr)
-        return render_template("expose_garde.html", x=x, cl=cl, prof=prof, mem=mem, ident=H.identification())
+        if request.method == "POST" and gr["statut"] != "remis":
+            sauver_garde(gr)
+            return redirect(url_for("eleve_expose_garde", gid=gid))
+        return render_template("expose_garde.html", gd=garde_dict(gr), champs=XC.GARDE_CHAMPS, modifiable=gr["statut"] != "remis",
+                               retour=url_for("eleve_expose", xid=gr["expose_id"]))
 
     @app.route("/eleve/exposes/groupe/<int:gid>.<fmt>")
     @ev
@@ -309,10 +352,13 @@ def enregistrer(app, H):
             abort(404)
         return reponse_doc(groupe_eleve(gid), fmt)
 
-    @app.route("/ens-sec/expose/groupe/<int:gid>/garde")
+    @app.route("/ens-sec/expose/groupe/<int:gid>/garde", methods=["GET", "POST"])
     @H.connexion_requise("epreuves")
     def ens_sec_expose_garde(gid):
         garde()
         gr = groupe_prof(gid)
-        x, cl, prof, mem = garde_data(gr)
-        return render_template("expose_garde.html", x=x, cl=cl, prof=prof, mem=mem, ident=H.identification())
+        if request.method == "POST":
+            sauver_garde(gr)
+            return redirect(url_for("ens_sec_expose_garde", gid=gid))
+        return render_template("expose_garde.html", gd=garde_dict(gr), champs=XC.GARDE_CHAMPS, modifiable=True,
+                               retour=url_for("ens_sec_expose_groupe", gid=gid))

@@ -1,7 +1,9 @@
 {% extends "base.html" %}{% block titre %}Exposé développé{% endblock %}
 {% block contenu %}
 <div class="entete"><div><h1>{{ e[2] }}</h1><p class="aide">{{ e[0] }} · classes {{ e[1] }} · {{ c.mots }}</p></div>
-<div class="actions"><a class="btn sec" href="{{ url_for('ress_sec', vue='exposes') }}">← Thèmes</a></div></div>
+<div class="actions"><a class="btn sec" href="{{ url_for('ress_sec_expose_doc', i=i, fmt='pdf') }}" target="_blank" rel="noopener">Exposé complet (PDF)</a> <a class="btn sec" href="{{ url_for('ress_sec_expose_doc', i=i, fmt='docx') }}">Exposé complet (Word)</a> <a class="btn sec" href="{{ url_for('ress_sec', vue='exposes') }}">← Thèmes</a></div></div>
+<div class="carte"><h2 style="margin-top:0">Exposé complet (modèle rédigé, aux normes)</h2><p class="aide">Page de garde modifiable · sommaire · introduction · développement (I, II, III avec A et B) · conclusion · bibliographie · annexes. Les mentions [à compléter] sont à remplacer par vos recherches.</p>
+{% for cle, lib in S if cle != 'plan' %}<h3>{{ lib }}</h3><p style="white-space:pre-wrap">{{ full[cle] }}</p>{% endfor %}</div>
 <div class="carte"><h2 style="margin-top:0">Plan détaillé</h2><ol style="list-style:none;padding-left:0">{% for p in c.plan %}<li>{{ p }}</li>{% endfor %}</ol></div>
 <div class="carte"><h2 style="margin-top:0">Introduction</h2><ul>{% for p in c.introduction %}<li>{{ p }}</li>{% endfor %}</ul></div>
 <div class="carte"><h2 style="margin-top:0">Développement</h2>{% for d in c.developpement %}<h3>{{ d.titre }}</h3><ul>{% for s in d.etapes %}<li>{{ s }}</li>{% endfor %}</ul>{% endfor %}</div>

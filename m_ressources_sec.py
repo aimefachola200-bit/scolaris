@@ -124,7 +124,44 @@ def enregistrer(app, H):
         garde()
         if not 0 <= i < len(R.EXPOSES):
             abort(404)
-        return render_template("ress_sec_expose.html", e=R.EXPOSES[i], c=CV.canevas(R.EXPOSES[i]), i=i, ident=H.identification())
+        import exposes_complet as XC
+        return render_template("ress_sec_expose.html", e=R.EXPOSES[i], c=CV.canevas(R.EXPOSES[i]), i=i, ident=H.identification(), full=XC.redige(R.EXPOSES[i]), S=XC.SECTIONS)
+
+    @app.route("/ressources-secondaire/expose/<int:i>.<fmt>")
+    @H.connexion_requise("epreuves")
+    def ress_sec_expose_doc(i, fmt):
+        """Exposé complet (modèle rédigé) en PDF ou Word, avec page de garde à compléter."""
+        garde()
+        import re as _re
+        import exposes_complet as XC
+        import export_doc as XD
+        if fmt not in ("pdf", "docx") or not 0 <= i < len(R.EXPOSES):
+            abort(404)
+        e = R.EXPOSES[i]
+        ident = H.identification() or {}
+        gd = XC.garde_defaut(ident, {"matiere": e[0], "titre": e[2], "remise": ""}, {"nom": ""}, "", [])
+        c = XC.redige(e)
+        run = lambda t, gras=False: [(t, gras, False, False)]
+        P = lambda t="", gras=False: {"type": "p", "runs": run(t, gras)}
+        Hh = lambda t, n=1, saut=False: {"type": "h", "niveau": n, "runs": run(t), "saut": saut}
+        b = [Hh(gd["republique"]), P(gd["ministere"]), P(""), Hh(gd["ecole"] or "Nom de l'établissement"), P(f"Année scolaire {gd['annee']}" if gd["annee"] else ""), P(""),
+             Hh("EXPOSÉ"), Hh(e[0]), P(""), Hh(e[2]), P(""), P("Présenté par :", True), P("NOM Prénoms"), P("NOM Prénoms"), P(""), P("Classe : ........"), P("Professeur : ........"), P("Date de remise : ........")]
+        b.append(Hh("Sommaire", 2, True))
+        b += [{"type": "li", "niveau": 2 if ln.startswith(" ") else 1, "puce": "", "runs": run(ln.strip())} for ln in c["plan"].split("\n") if ln.strip()]
+        for cle, lib in XC.SECTIONS:
+            if cle == "plan":
+                continue
+            b.append(Hh(lib, 2, cle == "introduction"))
+            for par in c[cle].split("\n"):
+                par = par.strip()
+                if par:
+                    b.append(Hh(par, 3) if _re.match(r"^[IVX]+\.\s", par) else P(par, True) if _re.match(r"^[A-D]\.\s", par) else P(par))
+        titre = "Exposé – " + e[2]
+        nom = "expose_" + "".join(ch if ch.isalnum() else "_" for ch in e[2][:40])
+        if fmt == "pdf":
+            return H.pdf_reponse(XD.pdf(b, titre, None), nom + ".pdf")
+        from flask import Response
+        return Response(XD.docx(b, titre, None), mimetype=XD.KIT_DOCX, headers={"Content-Disposition": f"attachment; filename={nom}.docx"})
 
     @app.route("/ressources-secondaire/revision/<int:i>")
     @H.connexion_requise("epreuves")
