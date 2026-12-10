@@ -1120,6 +1120,8 @@ import philosophie_ab as _PAB
 L.extend(_PAB.epreuves_ab(E, _PH._comment))
 import epreuves_sciences_2nde_1ere as _SC
 L.extend(_SC.epreuves(E))
+import epreuves_2nde_series as _S2
+L.extend(_S2.epreuves(E))
 
 # v2.9.49 : mathematiques de la 6e a la Tle, une epreuve par periode (trimestre / semestre)
 import epreuves_maths_periodes as _MP
