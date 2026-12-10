@@ -1,0 +1,81 @@
+# -*- coding: utf-8 -*-
+"""v2.9.51 : SVT et Physique-Chimie-Technologie en 2nde et en 1ère (un sujet par semestre) : 8 épreuves à situation, support, tâche,
+consignes corrigées et notées sur 18 + 2 points de perfectionnement. Données pures ; tous les résultats ont été recalculés."""
+
+# (matière, niveau, période, durée, compétence, contexte, support, [(consigne, points, corrigé)])
+S = [
+ ("SVT", "2nde", "1er semestre", "2 h", "Expliquer les échanges gazeux respiratoires à partir de données chiffrées.",
+  "Lors d'une séance de sport, des élèves du lycée comparent l'air qu'ils inspirent à l'air qu'ils expirent.",
+  "Composition de l'air (en %) — air inspiré : dioxygène 20,9 ; dioxyde de carbone 0,03. Air expiré : dioxygène 16,4 ; dioxyde de carbone 4,0. Un adulte au repos effectue 12 mouvements respiratoires par minute, de 0,5 L d'air chacun.",
+  [("Compare la composition de l'air inspiré et de l'air expiré et conclus.", 4, "Le dioxygène diminue de 4,5 points (20,9 → 16,4) ; le dioxyde de carbone augmente d'environ 3,97 points (0,03 → 4,0) : l'organisme consomme du dioxygène et rejette du dioxyde de carbone."),
+   ("Calcule le volume d'air ventilé en une minute puis en une heure.", 4, "12 × 0,5 = 6 L par minute ; 6 × 60 = 360 L par heure."),
+   ("Calcule le volume de dioxygène consommé en une minute.", 4, "6 × (20,9 − 16,4) ÷ 100 = 6 × 0,045 = 0,27 L par minute."),
+   ("Indique où se déroule la respiration cellulaire et écris son équation-bilan.", 3, "Dans les cellules (mitochondries) : C6H12O6 + 6 O2 → 6 CO2 + 6 H2O + énergie."),
+   ("Donne deux conseils pour protéger l'appareil respiratoire.", 3, "Ne pas fumer, éviter la poussière et la fumée de bois, aérer les pièces, se faire soigner rapidement en cas de toux persistante.")]),
+ ("SVT", "2nde", "2e semestre", "2 h", "Expliquer la conservation de l'information génétique lors de la mitose.",
+  "Au laboratoire du lycée, un professeur présente la division cellulaire à partir de cellules humaines (2n = 46).",
+  "Quantité d'ADN par cellule : avant la réplication, 6,6 pg ; après la réplication, 13,2 pg ; après la division, 6,6 pg dans chaque cellule fille. Une cellule d'un tissu en croissance se divise toutes les 24 heures.",
+  [("Donne le nombre de chromosomes de chaque cellule fille après la mitose.", 3, "46 chromosomes, comme la cellule mère."),
+   ("Interprète les variations de la quantité d'ADN.", 4, "L'ADN double pendant la réplication (6,6 → 13,2 pg) puis se partage également entre les deux cellules filles (13,2 → 6,6 pg chacune) : chaque cellule fille reçoit la même information."),
+   ("Cite dans l'ordre les quatre phases de la mitose.", 4, "Prophase, métaphase, anaphase, télophase."),
+   ("Combien de cellules obtient-on au bout de 5 jours à partir d'une seule cellule ?", 4, "5 divisions : 2^5 = 32 cellules."),
+   ("Explique deux rôles de la mitose chez l'être humain.", 3, "Croissance de l'organisme, renouvellement des cellules (peau, sang), cicatrisation des plaies.")]),
+ ("SVT", "1ère", "1er semestre", "2 h", "Expliquer la transmission d'un caractère héréditaire à partir de résultats de croisements.",
+  "Dans un jardin d'essai, on croise des pois à graines lisses avec des pois à graines ridées, de lignées pures.",
+  "Première génération (F1) : toutes les graines sont lisses. Les plantes de F1 sont croisées entre elles ; deuxième génération (F2) : 5 474 graines lisses et 1 850 graines ridées.",
+  [("Déduis du résultat de F1 l'allèle dominant et l'allèle récessif.", 3, "F1 est uniforme et lisse : l'allèle « lisse » (L) est dominant, l'allèle « ridé » (r) est récessif."),
+   ("Calcule les proportions de graines lisses et ridées en F2 et compare-les à 3/4 et 1/4.", 4, "Total 7 324 ; lisses : 5 474 ÷ 7 324 ≈ 74,7 % ; ridées : 1 850 ÷ 7 324 ≈ 25,3 % ; valeurs proches de 75 % et 25 %."),
+   ("Donne les génotypes des parents et des plantes de F1.", 4, "Parents : L//L et r//r ; F1 : L//r."),
+   ("Dresse l'échiquier de croisement F1 × F1 et donne les proportions des phénotypes.", 4, "Gamètes L et r de chaque côté : L//L, L//r, L//r, r//r ; 3/4 lisses, 1/4 ridées."),
+   ("Décris le croisement-test de F1 et son résultat attendu.", 3, "On croise F1 (L//r) avec un parent r//r : 50 % de graines lisses (L//r) et 50 % de ridées (r//r).")]),
+ ("SVT", "1ère", "2e semestre", "2 h", "Expliquer le transfert d'énergie dans un écosystème.",
+  "Les élèves étudient la savane d'un parc national et en dessinent une chaîne alimentaire.",
+  "Chaîne alimentaire : herbe → sauterelle → lézard → épervier. L'herbe produit 10 000 kJ d'énergie par unité de surface et par an ; on admet que 10 % de l'énergie passe d'un niveau au suivant.",
+  [("Identifie le producteur et les consommateurs de la chaîne.", 3, "Producteur : l'herbe ; consommateur primaire : sauterelle ; secondaire : lézard ; tertiaire : épervier."),
+   ("Calcule l'énergie disponible à chaque niveau consommateur.", 4, "Sauterelle : 1 000 kJ ; lézard : 100 kJ ; épervier : 10 kJ."),
+   ("Explique pourquoi l'énergie diminue d'un niveau à l'autre.", 4, "Une grande partie sert à la respiration et à la chaleur, aux déplacements, est rejetée (excréments) ou non consommée (os, poils)."),
+   ("Explique pourquoi les chaînes alimentaires sont courtes.", 3, "À chaque niveau 90 % de l'énergie est perdue : il n'en reste presque plus après trois ou quatre niveaux."),
+   ("Propose deux actions pour protéger cet écosystème.", 4, "Lutter contre les feux de brousse et le braconnage, limiter le pâturage, protéger les points d'eau, reboiser, éduquer les riverains.")]),
+ ("Physique-Chimie-Technologie", "2nde", "1er semestre", "2 h", "Étudier un mouvement rectiligne uniforme.",
+  "Un motard part de Cotonou à 8 h 00 pour rejoindre Porto-Novo, à 30 km, en roulant à vitesse constante.",
+  "Vitesse du motard : 60 km/h. À 8 h 10, une voiture quitte Cotonou sur la même route à la vitesse constante de 90 km/h.",
+  [("Calcule la durée du trajet du motard et son heure d'arrivée.", 4, "t = 30 ÷ 60 = 0,5 h = 30 min ; arrivée à 8 h 30."),
+   ("Écris l'équation horaire du motard (origine à Cotonou, t en heures) et calcule sa position à 8 h 15.", 4, "x = 60 t ; à t = 0,25 h, x = 15 km."),
+   ("Convertis 60 km/h en m/s.", 3, "60 ÷ 3,6 ≈ 16,7 m/s."),
+   ("Détermine à quelle heure et où la voiture rattrape le motard.", 4, "Voiture : x = 90 (t − 1/6) ; 60 t = 90 t − 15 donne t = 0,5 h : à 8 h 30, à 30 km, soit à Porto-Novo."),
+   ("Nomme la nature du mouvement du motard et sa trajectoire.", 3, "Mouvement rectiligne uniforme (vitesse constante) ; trajectoire rectiligne.")]),
+ ("Physique-Chimie-Technologie", "2nde", "2e semestre", "2 h", "Étudier des circuits avec la loi d'Ohm.",
+  "Un technicien monte deux conducteurs ohmiques dans un circuit alimenté par une pile de tension 12 V.",
+  "R1 = 100 Ω et R2 = 200 Ω. Premier montage : R1 et R2 en série. Second montage : R1 et R2 en dérivation.",
+  [("Calcule la résistance équivalente en série et l'intensité du courant.", 4, "R = 100 + 200 = 300 Ω ; I = 12 ÷ 300 = 0,04 A."),
+   ("Calcule les tensions aux bornes de R1 et de R2 en série.", 3, "U1 = 100 × 0,04 = 4 V ; U2 = 200 × 0,04 = 8 V ; 4 + 8 = 12 V."),
+   ("Calcule la résistance équivalente en dérivation et l'intensité totale.", 4, "R = (100 × 200) ÷ 300 ≈ 66,7 Ω ; I = 12 ÷ 66,7 ≈ 0,18 A."),
+   ("Calcule l'intensité dans chaque branche en dérivation.", 4, "I1 = 12 ÷ 100 = 0,12 A ; I2 = 12 ÷ 200 = 0,06 A ; somme 0,18 A."),
+   ("Calcule la puissance dissipée par R1 dans le montage en série.", 3, "P = R × I² = 100 × 0,04² = 0,16 W.")]),
+ ("Physique-Chimie-Technologie", "1ère", "1er semestre", "2 h", "Appliquer la conservation de l'énergie mécanique à une chute.",
+  "Lors d'un chantier à Abomey-Calavi, un ouvrier laisse tomber une brique de 2 kg depuis un échafaudage de 20 m.",
+  "Masse m = 2 kg ; hauteur h = 20 m ; g = 10 N/kg ; frottements négligés ; la brique part sans vitesse.",
+  [("Calcule l'énergie potentielle de pesanteur de la brique au départ (référence au sol).", 3, "Ep = m g h = 2 × 10 × 20 = 400 J."),
+   ("Calcule sa vitesse à l'arrivée au sol.", 4, "Ec = Ep ; ½ m v² = 400 ; v² = 400 ; v = 20 m/s."),
+   ("Donne son énergie cinétique à l'arrivée et justifie.", 4, "Ec = 400 J : l'énergie mécanique se conserve et l'énergie potentielle est entièrement transformée."),
+   ("Calcule la durée de la chute.", 4, "t = √(2h ÷ g) = √(40 ÷ 10) = 2 s."),
+   ("À mi-hauteur (10 m), donne Ep, Ec et la vitesse.", 3, "Ep = 200 J ; Ec = 200 J ; v = √(2 × 200 ÷ 2) = √200 ≈ 14,1 m/s.")]),
+ ("Physique-Chimie-Technologie", "1ère", "2e semestre", "2 h", "Calculer des quantités de matière et des concentrations.",
+  "Au laboratoire, un élève prépare une solution de chlorure de sodium pour une expérience.",
+  "Il dissout 5,85 g de chlorure de sodium (NaCl) dans de l'eau pour obtenir 500 mL de solution. Masses molaires : Na = 23 g/mol ; Cl = 35,5 g/mol ; constante d'Avogadro : 6,02 × 10^23 mol⁻¹.",
+  [("Calcule la masse molaire de NaCl.", 3, "M = 23 + 35,5 = 58,5 g/mol."),
+   ("Calcule la quantité de matière de NaCl dissous.", 4, "n = 5,85 ÷ 58,5 = 0,10 mol."),
+   ("Calcule la concentration molaire de la solution.", 4, "C = 0,10 ÷ 0,5 = 0,20 mol/L."),
+   ("Quel volume de cette solution faut-il prélever pour préparer 100 mL de solution à 0,05 mol/L ?", 4, "C × V = C' × V' ; V = 0,05 × 100 ÷ 0,20 = 25 mL, à compléter à 100 mL avec de l'eau."),
+   ("Calcule le nombre d'ions sodium présents dans la solution initiale.", 3, "0,10 × 6,02 × 10^23 = 6,02 × 10^22 ions Na⁺.")]),
+]
+
+
+def epreuves(E):
+    out = []
+    for mat, niv, per, duree, comp, ctx, sup, items in S:
+        e = E(mat, niv, duree, comp, ctx, sup,
+              "Tu es invité(e) à répondre aux consignes ci-après en t'appuyant sur la situation et sur le support.", items)
+        e["periode"] = per
+        out.append(e)
+    return out
