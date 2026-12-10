@@ -439,7 +439,7 @@ def enregistrer(app, H):
             if partie == "sujet":
                 s.append(f"<p><i>{e(d.get('contexte') or '')}</i></p>")
                 if d.get("support") and d["code"] != "dictee":
-                    s.append(f"<p><b>Texte : {e(d.get('support_titre') or '')}</b><br>{e(d['support'])}</p>")
+                    s.append(f"<p><b>Texte : {e(d.get('support_titre') or '')}</b><br>{e(d['support']).replace(chr(10), '<br>')}</p>")
                     try:
                         import figures as _FG
                         if __import__("figures_regles").primaire_permis(d.get("cours"), d.get("code")):

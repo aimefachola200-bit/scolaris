@@ -37,6 +37,7 @@ TYPE_EVAL = {"mensuelle": "formative", "trimestrielle": "sommative", "passage": 
 # v2.9.19 : diagnostic de rentrée, révisions générales, examens de passage blancs et examens blancs du CEP n° 4 à 6 (banque_revisions)
 import banque_revisions as BR  # noqa: E402
 BR.installer(BX, BT, BD)
+import banque_textes_longs as _BL; _BL.installer(BX)
 PERIODES = [BR.PERIODES_NOUVELLES[0]] + PERIODES + BR.PERIODES_NOUVELLES[1:]
 TYPES.update(BR.TYPES_NOUVEAUX)
 TYPE_EVAL.update(BR.TYPE_EVAL_NOUVEAUX)
