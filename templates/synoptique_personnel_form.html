@@ -25,6 +25,9 @@
     {{ champ('date_naissance', 'Date de naissance', max=10, ph='jj/mm/aaaa ou année seule') }}
     {{ champ('telephone', 'Contact (téléphone)', max=40) }}{{ champ('email', 'E-mail', max=80) }}
   </div>
+  <h2>Photo d'identité</h2>
+  <div class="photo-capture" data-champ="photo_data" {% if f and syn_photo('agent', f.id) %}data-src="{{ url_for('synoptique_photo', typ='agent', i=f.id) }}"{% endif %}></div>
+  <p class="aide">Cliquez sur le cadre ou utilisez « Caméra » pour la prise de vue ; la photo est enregistrée avec la fiche.</p>
   <h2>Situation administrative</h2>
   <div class="ligne">
     {{ champ('promotion', lib_syno.promotion, max=40, ph="ex. 2005 (année de sortie / promotion)") }}

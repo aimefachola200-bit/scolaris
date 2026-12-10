@@ -154,6 +154,12 @@ CREATE TABLE IF NOT EXISTS synoptique_membres (
     maj TEXT, maj_par INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_synoptique_membres ON synoptique_membres (ecole_id, comite, classe_id);
+CREATE TABLE IF NOT EXISTS synoptique_photos (
+    cle TEXT PRIMARY KEY,                 -- agent:<id> | membre:<id>
+    ecole_id INTEGER,
+    data TEXT,                            -- image JPEG en data-URL (prise de vue ou fichier)
+    maj TEXT
+);
 CREATE TABLE IF NOT EXISTS synoptique_edt (
     id INTEGER PRIMARY KEY,
     ecole_id INTEGER NOT NULL,
@@ -1385,6 +1391,7 @@ def enregistrer(app, H):
                 v = dict(request.form)
             else:
                 nouveau = enregistrer_agent(pid or None, ident, car, extra)
+                photo_syn_ecrire("agent", nouveau, request.form.get("photo_data"))
                 H.journal("synoptique", f"personnel {'modifié' if pid else 'ajouté'} : {ident['nom']} {ident['prenoms']}")
                 flash("Agent enregistré.", "success")
                 if request.form.get("suivant"):
@@ -1434,6 +1441,34 @@ def enregistrer(app, H):
             abort(404)
         return c
 
+    # v2.9.51 : photo (caméra ou fichier) des agents du personnel et des membres des comités (santé, APE, direction, classe)
+    def photo_syn_ecrire(typ, i, data_url):
+        data_url = (data_url or "").strip()
+        if typ not in ("agent", "membre") or not data_url.startswith("data:image/") or len(data_url) > 900000:
+            return False
+        ex("INSERT INTO synoptique_photos (cle, ecole_id, data, maj) VALUES (?,?,?,?) "
+           "ON CONFLICT(cle) DO UPDATE SET data=excluded.data, ecole_id=excluded.ecole_id, maj=excluded.maj",
+           (f"{typ}:{int(i)}", H.eco(), data_url, H.maintenant()))
+        return True
+
+    def photo_syn_existe(typ, i):
+        return bool(i) and bool(q("SELECT 1 FROM synoptique_photos WHERE cle=? AND ecole_id=?", (f"{typ}:{int(i)}", H.eco()), un=True))
+    app.jinja_env.globals["syn_photo"] = photo_syn_existe
+
+    @app.route("/synoptique/photo/<typ>/<int:i>.jpg")
+    @H.connexion_requise()
+    def synoptique_photo(typ, i):
+        import base64
+        from flask import Response as _Rep
+        r = q("SELECT data FROM synoptique_photos WHERE cle=? AND ecole_id=?", (f"{typ}:{i}", H.eco()), un=True)
+        if typ not in ("agent", "membre") or not r:
+            abort(404)
+        try:
+            brut = base64.b64decode(r["data"].split(",", 1)[1])
+        except Exception:
+            abort(404)
+        return _Rep(brut, mimetype="image/jpeg", headers={"Cache-Control": "no-cache"})
+
     @app.route("/synoptique/comites")
     @app.route("/synoptique/comites/<comite>")
     @H.connexion_requise()
@@ -1472,6 +1507,8 @@ def enregistrer(app, H):
                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                    (H.eco(), config.ANNEE_ACTIVE, comite, cl["id"] if cl else None, v["ordre"], v["nom_prenoms"], v["qualite"],
                     v["origine"], v["contact"], v["observations"], H.maintenant(), uid()))
+            photo_syn_ecrire("membre", mid or q("SELECT MAX(id) n FROM synoptique_membres WHERE ecole_id=?", (H.eco(),), un=True)["n"],
+                             request.form.get("photo_data"))
             H.journal("synoptique", f"{lib} : membre {'modifié' if mid else 'ajouté'} ({v['nom_prenoms']})")
             flash("Membre enregistré.", "success")
             return redirect(url_for("synoptique_comites", comite=comite, classe_id=cl["id"] if cl else None))

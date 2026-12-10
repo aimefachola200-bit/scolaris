@@ -16,6 +16,8 @@
     <div><label for="m-contact">Contact</label><input id="m-contact" name="contact" value="{{ v.get('contact') or '' }}" maxlength="60"></div>
     <div><label for="m-ordre">Ordre d'affichage</label><input id="m-ordre" name="ordre" inputmode="numeric" value="{{ v.get('ordre') if v.get('ordre') is not none else '' }}" maxlength="3"></div>
   </div>
+  <div><label>Photo du membre (caméra ou fichier)</label>
+    <div class="photo-capture" data-champ="photo_data" {% if m and syn_photo('membre', m.id) %}data-src="{{ url_for('synoptique_photo', typ='membre', i=m.id) }}"{% endif %}></div></div>
   <div><label for="m-obs">Observations</label><textarea id="m-obs" name="observations" rows="2" maxlength="300">{{ v.get('observations') or '' }}</textarea></div>
   <p class="actions" style="margin-top:12px"><button class="btn">{{ icone('enregistrer') }} Enregistrer</button></p>
 </form>

@@ -23,7 +23,7 @@
   <thead><tr><th>N°</th><th>Nom et prénoms</th><th>Qualité / fonction</th><th>Structure d'origine</th><th>Contact</th><th>Observations</th>{% if ecrire %}<th></th>{% endif %}</tr></thead>
   <tbody>
   {% for m in lst %}
-  <tr><td>{{ loop.index }}</td><td><b>{{ m.nom_prenoms }}</b></td><td>{{ m.qualite or '' }}</td><td>{{ m.origine or '' }}</td><td>{{ m.contact or '' }}</td><td>{{ m.observations or '' }}</td>
+  <tr><td>{{ loop.index }}</td><td>{% if syn_photo('membre', m.id) %}<img class="noprint" src="{{ url_for('synoptique_photo', typ='membre', i=m.id) }}" alt="" loading="lazy" style="width:28px;height:35px;object-fit:cover;border-radius:3px;vertical-align:middle;margin-right:6px">{% endif %}<b>{{ m.nom_prenoms }}</b></td><td>{{ m.qualite or '' }}</td><td>{{ m.origine or '' }}</td><td>{{ m.contact or '' }}</td><td>{{ m.observations or '' }}</td>
     {% if ecrire %}<td style="white-space:nowrap"><a class="btn sec petit" href="{{ url_for('synoptique_membre_form', comite=comite, mid=m.id, classe_id=m.classe_id) }}">Modifier</a>
       <form method="post" action="{{ url_for('synoptique_membre_supprimer', comite=comite, mid=m.id) }}" style="display:inline" onsubmit="return confirm('Supprimer ce membre du comité ?')"><button class="btn danger petit">Supprimer</button></form></td>{% endif %}</tr>
   {% else %}<tr><td colspan="7" class="aide">{% if comite == 'classe' and not cl %}Aucune classe dans cette école : créez d'abord les classes.{% else %}Aucun membre enregistré pour ce comité.{% endif %}</td></tr>{% endfor %}
