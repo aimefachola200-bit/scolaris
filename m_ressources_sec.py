@@ -91,7 +91,7 @@ def enregistrer(app, H):
         e = next((x for x in banque() if x["id"] == i), None)
         if not e:
             abort(404)
-        return render_template("ress_sec_epreuve.html", e=e)
+        return render_template("ress_sec_epreuve.html", e=e, ident=H.identification())
 
     @app.route("/ressources-secondaire/apc/<int:i>")
     @H.connexion_requise("epreuves")

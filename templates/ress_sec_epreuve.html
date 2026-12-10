@@ -20,6 +20,16 @@
 <p class="aide">{{ e.type }}{% if e.duree %} · Durée : {{ e.duree }}{% endif %}{% if e.periode %} · {{ e.periode }}{% endif %}</p></div>
 <a class="btn sec" href="{{ url_for('ress_sec') }}">← Ressources</a></div>
 <div class="carte ep-forme">
+{# v2.9.54 : en-tête officiel de l'épreuve (ministère, république, direction départementale, établissement, année, classe, série, durée, nom) #}
+<div class="apc-entete">
+ <div class="apc-g">MINISTÈRE DES ENSEIGNEMENTS SECONDAIRE, TECHNIQUE ET DE LA FORMATION PROFESSIONNELLE</div>
+ <div class="apc-c"><b>RÉPUBLIQUE DU BÉNIN</b><br>-------***-------</div>
+ <div class="apc-g">DIRECTION DÉPARTEMENTALE DES ENSEIGNEMENTS SECONDAIRE, TECHNIQUE ET DE LA FORMATION PROFESSIONNELLE DU {{ (ident.departement or '………………')|upper }}</div>
+</div>
+<p class="apc-etab"><span>{{ ident.ecole or 'Établissement : ………………………………………' }}</span><span>ANNÉE SCOLAIRE : {{ ident.annee }}</span></p>
+<h2 class="apc-titre">{{ e.type or 'Épreuve' }}{% if e.periode %} · {{ e.periode }}{% endif %}</h2>
+<table class="apc-cadre"><tr><td><b>ÉPREUVE :</b> {{ e.matiere }}</td><td><b>CLASSE :</b> {{ e.niveau }}</td><td><b>SÉRIE :</b> {{ e.serie or '………' }}</td><td><b>DURÉE :</b> {{ e.duree or '………' }}</td></tr>
+<tr><td colspan="4"><b>Nom et prénoms :</b> …………………………………………………………… &nbsp; <b>N° :</b> ……… &nbsp; <b>Note :</b> ……… / 20</td></tr></table>
 {% set a_sit = bl|selectattr('k','equalto','situation')|list|length > 0 %}
 {% set a_tache = bl|selectattr('lab','equalto','Tâche')|list|length > 0 or bl|selectattr('lab','equalto','Tache')|list|length > 0 %}
 {% set ns = namespace(fig=false, tache=a_tache, cons=false) %}

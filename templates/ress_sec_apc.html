@@ -14,7 +14,7 @@
 </div>
 <p class="apc-etab"><span>{{ ident.ecole or 'Établissement : ………………………………………' }}</span><span>ANNÉE SCOLAIRE : {{ ident.annee }}</span></p>
 <h2 class="apc-titre">{{ e.get('type') or 'Épreuve' }} · ………… Série de Productions Scolaires du ……… Semestre</h2>
-<table class="apc-cadre"><tr><td><b>ÉPREUVE :</b> {{ e.matiere }}</td><td><b>CLASSE :</b> {{ e.niveau }}</td><td><b>DURÉE :</b> {{ e.duree }}</td><td><b>COEF :</b> ……</td></tr>
+<table class="apc-cadre"><tr><td><b>ÉPREUVE :</b> {{ e.matiere }}</td><td><b>CLASSE :</b> {{ e.niveau }}{% if e.get('serie') %} · <b>SÉRIE :</b> {{ e.serie }}{% endif %}</td><td><b>DURÉE :</b> {{ e.duree }}</td><td><b>COEF :</b> ……</td></tr>
 <tr><td colspan="4"><b>Nom et prénoms :</b> …………………………………………………………… &nbsp; <b>N° :</b> ……… &nbsp; <b>Note :</b> ……… / 20</td></tr></table>
 
 <h3 class="apc-h">Situation d'évaluation</h3>
