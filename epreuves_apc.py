@@ -1116,6 +1116,8 @@ import philosophie_bac as _PH
 L.extend(_PH.epreuves_philo(E))
 import philosophie_cd as _PCD
 L.extend(_PCD.epreuves_cd(E, _PH._comment))
+import philosophie_ab as _PAB
+L.extend(_PAB.epreuves_ab(E, _PH._comment))
 
 # v2.9.49 : mathematiques de la 6e a la Tle, une epreuve par periode (trimestre / semestre)
 import epreuves_maths_periodes as _MP
