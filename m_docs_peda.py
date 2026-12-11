@@ -21,7 +21,8 @@ FAM_REV = "Cahier de révision (Terminale)"
 FAM_REV_COLL = "Fichier de révision (4e et 3e, préparation au BEPC)"
 FAM_REV_CEP = "Fiches de révision (CEP)"
 FAM_FICHES_EPS = "Fiches de préparation (EPS)"
-FAMILLES = [FAM_APPR, FAM_FICHIER, FAM_ECRIT, FAM_FICHES_EPS, FAM_REV_CEP, FAM_REV_COLL, FAM_REV]
+FAM_EXAMENS = "Guide des examens professionnels (enseignants)"
+FAMILLES = [FAM_APPR, FAM_FICHIER, FAM_ECRIT, FAM_FICHES_EPS, FAM_REV_CEP, FAM_REV_COLL, FAM_REV, FAM_EXAMENS]
 
 # (fichier, titre, cycle, niveaux, matière, famille, pages, description)
 DOCS = [
@@ -63,6 +64,8 @@ DOCS = [
     ("revision_maths_tle_ab.pdf", "Mathématiques — Terminales A et B", "secondaire", ["Tle A", "Tle B"], "Mathématiques", FAM_REV, 94, ""),
     ("revision_svt_tle_ab.pdf", "Sciences de la Vie et de la Terre — Terminales A et B", "secondaire", ["Tle A", "Tle B"], "SVT", FAM_REV, 72, ""),
     ("revision_economie_tle_b.pdf", "Économie — Terminale B", "secondaire", ["Tle B"], "Économie", FAM_REV, 66, ""),
+    ("examens_professionnels_methodes.pdf", "Réussir les examens professionnels de l'enseignement : méthodes et sujets corrigés", "tous", ["Enseignants"], "Examens professionnels", FAM_EXAMENS, 61,
+     "CEAP, CAP, CAFCP, CAIP, CAPES, BAPES, CAPET, BABET : méthodes détaillées (dissertation, résumé, étude de cas, fiche de leçon, rapport, oral, épreuves techniques), 29 sujets rédigés avec corrigés types, citations d'auteurs, glossaire et 25 plans de corrigés."),
 ]
 _DESC_REV = ("Résumé du cours chapitre par chapitre, l'essentiel à retenir, méthode, exemple corrigé, exercices et devoir surveillé type, "
              "selon les situations d'apprentissage (SA) du programme.")
@@ -91,7 +94,7 @@ def enregistrer(app, H):
     def docs_peda():
         a = request.args
         cyc = cycles_visibles()
-        docs = [d for d in liste() if d["cycle"] in cyc]
+        docs = [d for d in liste() if d["cycle"] in cyc or d["cycle"] == "tous"]
         niv, mat, fam, qs = a.get("niveau", ""), a.get("matiere", ""), a.get("famille", ""), (a.get("q") or "").strip().lower()
         niveaux = sorted({n for d in docs for n in d["niveaux"]}, key=lambda n: (PRIM + SEC).index(n) if n in PRIM + SEC else 99)
         matieres = sorted({d["matiere"] for d in docs})

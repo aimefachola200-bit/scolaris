@@ -65,7 +65,7 @@ else:
         assert "118 circonscriptions" not in t and 'data-cs' not in t
 for f in os.listdir(os.path.join(os.getcwd(), "static", "documents_pedagogiques")):
     assert f.endswith(".pdf")
-assert len(os.listdir(os.path.join(os.getcwd(), "static", "documents_pedagogiques"))) == 27
+assert len(os.listdir(os.path.join(os.getcwd(), "static", "documents_pedagogiques"))) == len(__import__("m_docs_peda").DOCS)
 print("OK")
 '''
 
