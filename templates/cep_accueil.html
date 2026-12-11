@@ -49,6 +49,14 @@
       <div><label for="p-fait">Fait à (parents)</label><input id="p-fait" name="fait_a" value="{{ p.fait_a }}"></div>
       <div><label for="p-cert">Certifié à (directeur)</label><input id="p-cert" name="certifie_a" value="{{ p.certifie_a }}"></div>
     </div>
+    <h3 style="margin:12px 0 4px;font-size:1em">Établissements choisis communs à la classe <span class="aide">(trois, par ordre de préférence ; repris par défaut dans chaque fiche et modifiables fiche par fiche)</span></h3>
+    <div class="grille-id">
+      {% for i in (1, 2, 3) %}<div><label for="p-etab{{ i }}">Établissement n° {{ i }}</label><input id="p-etab{{ i }}" name="etab{{ i }}" value="{{ p['etab%d' % i] }}" maxlength="120"></div>{% endfor %}
+      <div><label for="p-ae">À l'enregistrement</label><select id="p-ae" name="appliquer_etab">
+        <option value="">Ne pas modifier les fiches déjà saisies</option>
+        <option value="vides">Appliquer aux fiches sans établissement choisi</option>
+        <option value="tous">Appliquer à toutes les fiches (remplace les choix personnels)</option></select></div>
+    </div>
     <div class="actions" style="margin-top:10px">
       <button class="btn vert">{{ icone('enregistrer') }} Enregistrer les paramètres</button>
       <button class="btn sec" name="appliquer" value="1" data-confirmer="Recopier la session, le centre, l'option et « Fait à » dans les fiches de tous les élèves de {{ cl.nom }} ?">Enregistrer et appliquer à toutes les fiches</button>

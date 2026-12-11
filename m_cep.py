@@ -797,7 +797,7 @@ def enregistrer(app, H):
         p = {"session": f"JUIN {an[-4:]}", "centre": "", "ddemp": ecole_val("departement"),
              "commune": ecole_val("commune"), "cs": ecole_val("cs"),
              "fait_a": ecole_val("ville") or ecole_val("commune"), "certifie_a": ecole_val("ville") or ecole_val("commune"),
-             "option": OPTIONS[0]}
+             "option": OPTIONS[0], "etab1": "", "etab2": "", "etab3": ""}
         sauve = H.doc_lire(cle_param(cl["id"]), {}) or {}
         p.update({k: v for k, v in sauve.items() if k in p and v})
         return p
@@ -812,8 +812,8 @@ def enregistrer(app, H):
         f = fiche_brute(e["id"]) or {}
         return {
             "session": f.get("session") or p["session"], "centre": f.get("centre") or e["centre_examen"] or p["centre"],
-            "option": f.get("option") or p["option"], "etab1": f.get("etab1") or "", "etab2": f.get("etab2") or "",
-            "etab3": f.get("etab3") or "", "residence_parents": f.get("residence_parents") or e["adresse"] or "",
+            "option": f.get("option") or p["option"], "etab1": f.get("etab1") or p["etab1"], "etab2": f.get("etab2") or p["etab2"],
+            "etab3": f.get("etab3") or p["etab3"], "residence_parents": f.get("residence_parents") or e["adresse"] or "",
             "dispense_age": bool(f.get("dispense_age")), "dispense_sport": bool(f.get("dispense_sport")),
             "parent_lien": f.get("parent_lien") or "", "fait_a": f.get("fait_a") or p["fait_a"],
             "fait_le": f.get("fait_le") or "", "maj": f.get("maj"), "existe": bool(f),
@@ -897,8 +897,21 @@ def enregistrer(app, H):
         f = request.form
         p = {k: txt(f.get(k), 80) for k in ("session", "centre", "ddemp", "commune", "cs", "fait_a", "certifie_a")}
         p["option"] = f.get("option") if f.get("option") in OPTIONS else OPTIONS[0]
+        for k in ("etab1", "etab2", "etab3"):
+            p[k] = txt(f.get(k), 120)
         H.doc_ecrire(cle_param(cid), p)
         n = 0
+        # v2.9.55 : établissements choisis communs à la classe ; « vides » = fiches sans choix, « tous » = remplace aussi les choix personnels
+        mode_etab = f.get("appliquer_etab") if f.get("appliquer_etab") in ("vides", "tous") else ""
+        ne = 0
+        if mode_etab and p["etab1"]:
+            for e in eleves_de(cid):
+                if mode_etab == "vides" and (fiche_brute(e["id"]) or {}).get("etab1"):
+                    continue
+                ex("""INSERT INTO cep_fiches (eleve_id, etab1, etab2, etab3, maj) VALUES (?,?,?,?,?)
+                      ON CONFLICT(eleve_id) DO UPDATE SET etab1=excluded.etab1, etab2=excluded.etab2, etab3=excluded.etab3,
+                      maj=excluded.maj""", (e["id"], p["etab1"], p["etab2"], p["etab3"], H.maintenant()))
+                ne += 1
         if f.get("appliquer"):
             for e in eleves_de(cid):
                 ex("""INSERT INTO cep_fiches (eleve_id, session, centre, option, fait_a, maj) VALUES (?,?,?,?,?,?)
@@ -907,7 +920,7 @@ def enregistrer(app, H):
                    (e["id"], p["session"], p["centre"], p["option"], p["fait_a"], H.maintenant()))
                 n += 1
         H.journal("cep_parametres", f"{cl['nom']} : {p['session']} / {p['centre']}")
-        flash("Paramètres enregistrés." + (f" Appliqués à {n} fiche(s)." if n else ""), "success")
+        flash("Paramètres enregistrés." + (f" Appliqués à {n} fiche(s)." if n else "") + (f" Établissements choisis appliqués à {ne} fiche(s)." if ne else ""), "success")
         return redirect(url_for("cep_accueil", classe=cid))
 
     @app.route("/cep/fiche/<int:eid>", methods=["GET", "POST"])

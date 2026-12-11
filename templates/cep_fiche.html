@@ -37,7 +37,7 @@
   </div>
 
   <div class="carte">
-    <h2>Établissements choisis <span class="aide">(trois, par ordre de préférence, sans abréviation)</span></h2>
+    <h2>Établissements choisis <span class="aide">(trois, par ordre de préférence, sans abréviation ; par défaut ceux de la classe, modifiables pour ce candidat)</span></h2>
     <div class="grille-id">
       {% for i in (1, 2, 3) %}<div><label for="f-etab{{ i }}">Établissement n° {{ i }}</label>
         <input id="f-etab{{ i }}" name="etab{{ i }}" value="{{ v['etab%d' % i] }}" maxlength="120"></div>{% endfor %}
