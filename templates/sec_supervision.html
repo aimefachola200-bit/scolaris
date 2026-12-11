@@ -1,7 +1,7 @@
 {# v2.4.7 — supervision du secondaire (Inspection secondaire / DDESTFP) #}
 {% extends "base.html" %}{% block titre %}Secondaire{% endblock %}
 {% block contenu %}
-{% set titres = {'tableau': 'Effectifs du secondaire', 'examens': 'Résultats aux examens (BEPC, BAC)', 'personnel': 'Personnel des établissements'} %}
+{% set titres = {'tableau': 'Effectifs du secondaire', 'examens': 'Résultats aux examens (généraux et techniques)', 'personnel': 'Personnel des établissements'} %}
 <div class="entete"><div><h1>{{ titres[vue] }}</h1><p class="sous">{{ struct.nom if struct else '' }} · année {{ a.annee }}</p></div>
   <div class="actions"><a class="btn sec" href="{{ url_for('sec_export_pdf', vue=vue, annee=a.annee, cs_id=a.cs_id, zone_id=a.zone_id, type=a.type_, secteur=a.secteur) }}">PDF</a>
     <a class="btn sec" href="{{ url_for('sec_export_xlsx', vue=vue, annee=a.annee, cs_id=a.cs_id, zone_id=a.zone_id, type=a.type_, secteur=a.secteur) }}">Excel</a></div></div>

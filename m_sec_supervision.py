@@ -18,7 +18,7 @@ import jur_format
 
 NIVEAUX = ["6ème", "5ème", "4ème", "3ème", "2nde", "1ère", "Tle"]
 TYPES_SEC = ("CEG", "LYC", "ETP")
-EXAMENS = ("BEPC", "BAC")
+EXAMENS = ("BEPC", "BAC", "BAC technique", "BEP", "CAP", "BT", "DT", "BTS")
 CHAMPS_EXAM = ("inscrits_g", "inscrits_f", "presents_g", "presents_f", "admis_g", "admis_f")
 
 # --------------------------------------------------------------------------- vocabulaire
@@ -365,7 +365,7 @@ def enregistrer(app, H):
                                                    "" if l[x]["taux"] is None else l[x]["taux"])] for l in lignes]
             tot = ["TOTAL", "", ""] + [v for x in EXAMENS for v in (res[x]["presents_g"] + res[x]["presents_f"],
                                                                       res[x]["admis_g"] + res[x]["admis_f"], "" if res[x]["taux"] is None else res[x]["taux"])]
-            return "RÉSULTATS AUX EXAMENS (BEPC, BAC)", cols, rows, tot
+            return "RÉSULTATS AUX EXAMENS (GÉNÉRAUX ET TECHNIQUES)", cols, rows, tot
         if vue == "personnel":
             lignes = vue_personnel(a)
             cols = ["Établissement", "Type", zone, "Enseignants", "dont F", "Administration", "Soutien", "Total"]

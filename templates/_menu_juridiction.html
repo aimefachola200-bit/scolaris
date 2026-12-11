@@ -9,7 +9,7 @@
 {{ lien('jur_synoptique', 'Tableau synoptique de la ' ~ ('CS' if CS_ else 'DDEMP'), ep.startswith('jur_synoptique'), 'tableau') }}
 {% if SECONDAIRE %}{% call groupe('jsec', 'Secondaire (supervision)', ep.startswith('sec_'), 'graphique') %}
   {{ lien('sec_tableau', 'Effectifs : élèves, classes, enseignants', ep=='sec_tableau') }}
-  {{ lien('sec_examens', 'Résultats BEPC et baccalauréat', ep=='sec_examens') }}
+  {{ lien('sec_examens', 'Résultats aux examens (BEPC, BAC, techniques)', ep=='sec_examens') }}
   {{ lien('sec_personnel', 'Personnel des établissements', ep=='sec_personnel') }}
 {% endcall %}{% endif %}
 {% if ep_existe('liaison_boite') and peut('notes_service') %}{% call groupe('jliaison', 'Communication et alertes', ep.startswith('liaison_') or (ep.startswith('reg_') and request.view_args and request.view_args.get('gcle') == 'communication'), 'annonce') %}

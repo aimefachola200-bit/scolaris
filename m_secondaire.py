@@ -34,7 +34,7 @@ SERIES = ["Tronc commun", "A1", "A2", "B", "C", "D", "E", "F1", "F2", "F3", "F4"
 CYCLES = {"6ème": "1er cycle", "5ème": "1er cycle", "4ème": "1er cycle", "3ème": "1er cycle",
           "2nde": "2nd cycle", "1ère": "2nd cycle", "Tle": "2nd cycle"}
 JOURS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"]
-EXAMENS = ["BEPC", "BAC général", "BAC technique", "CAP", "BT", "DT", "Autre"]
+EXAMENS = ["BEPC", "BAC général", "BAC technique", "BEP", "CAP", "BT", "DT", "BTS", "Autre"]
 DECISIONS = ["Admis", "Second tour", "Ajourné", "Absent", "Éliminé (fraude)"]
 STATUTS_PROF = ["Agent permanent de l'État (APE)", "Agent contractuel de l'État (ACE)", "Vacataire", "Enseignant de l'établissement (privé)", "Autre"]
 NATURES = ["Retard", "Absence non justifiée", "Tenue non conforme", "Insolence / indiscipline", "Bavardage / perturbation", "Téléphone en classe",
