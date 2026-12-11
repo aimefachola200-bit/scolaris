@@ -63,13 +63,15 @@ class TestFigures(unittest.TestCase):
 class TestMathsComplets(unittest.TestCase):
     def test_support_tache_figures(self):
         L = [e for e in AP.EPREUVES if e.get("periode") and e["matiere"] == "Mathématiques"]
-        self.assertEqual(len(L), 18)
+        # 2969 : plusieurs epreuves par periode possibles ; on exige 18 periodes couvertes
+        self.assertEqual(len({(e["niveau"], e["periode"]) for e in L}), 18)
         for e in L:
             self.assertTrue(e["support"].strip(), (e["niveau"], e["periode"]))
             self.assertTrue(e["tache"].strip())
-            self.assertGreaterEqual(len(e["figures"]), 1, (e["niveau"], e["periode"]))
-            for nom, p, leg in e["figures"]:
+            for nom, p, leg in e.get("figures") or []:
                 MD.parseString(F.svg(nom, **p))
+        for cle in {(e["niveau"], e["periode"]) for e in L}:
+            self.assertTrue(any(e.get("figures") for e in L if (e["niveau"], e["periode"]) == cle), cle)
 
     def test_toutes_les_epreuves_ont_tache_et_situation(self):
         for e in AP.EPREUVES:
