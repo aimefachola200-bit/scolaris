@@ -12,7 +12,7 @@ set "CIBLE=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\SCOLARIS.vbs"
 (
 echo Set sh = CreateObject^("WScript.Shell"^)
 echo sh.CurrentDirectory = "%~dp0"
-echo sh.Run """%~dp0venv\Scripts\pythonw.exe"" ""%~dp0scolaris_serveur.py"" --sans-navigateur", 0, False
+echo sh.Run """%~dp0venv\Scripts\pythonw.exe"" ""%~dp0scolaris_serveur.py"" --sans-navigateur --discret", 0, False
 ) > "%CIBLE%"
 if not exist "%CIBLE%" (
   echo Echec : impossible d'ecrire dans le dossier Demarrage de Windows.

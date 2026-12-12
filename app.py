@@ -1814,7 +1814,7 @@ def servir(host="0.0.0.0", port=5100):
     """Serveur de production (waitress) si disponible, sinon serveur Flask intégré."""
     try:
         from waitress import serve
-        serve(app, host=host, port=port, threads=8)
+        serve(app, host=host, port=port, threads=16, connection_limit=200, channel_timeout=300, backlog=256)
     except ImportError:
         app.run(host=host, port=port, threaded=True)
 

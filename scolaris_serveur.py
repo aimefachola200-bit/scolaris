@@ -64,7 +64,7 @@ def main():
 
     # Déjà lancé ? On ouvre simplement le navigateur.
     if port_occupe(PORT):
-        webbrowser.open(f"http://localhost:{PORT}")
+        webbrowser.open(f"http://127.0.0.1:{PORT}")
         return
 
     try:                       # v2.4.9 : code mis à jour automatiquement (prioritaire sur celui de l'installation)
@@ -144,7 +144,7 @@ def main():
     boutons.pack(fill="x")
 
     def ouvrir():
-        webbrowser.open(url_locale)
+        webbrowser.open(f"http://127.0.0.1:{PORT}")
 
     def copier():
         fen.clipboard_clear()
@@ -174,11 +174,15 @@ def main():
     tk.Button(boutons, text="Arrêter", command=quitter, bg="white", fg=ROUGE, **style).pack(side="right")
     etat_copie = tk.Label(fen, text="", bg=FOND, fg=VERT, font=("Segoe UI", 9))
     etat_copie.pack(anchor="w", padx=18)
-    tk.Label(fen, text="Laissez cette fenêtre ouverte (vous pouvez la réduire) : la fermer arrête SCOLARIS.",
+    tk.Label(fen, text="Vous pouvez réduire ou fermer (✕) cette fenêtre : SCOLARIS continue de fonctionner. Seul « Arrêter » l'éteint.",
              bg=FOND, fg=GRIS, font=("Segoe UI", 8), padx=18, pady=6).pack(anchor="w")
     tk.Label(fen, text=f"Conception : {config.CONCEPTEUR}", bg=FOND, fg=GRIS,
              font=("Segoe UI", 8, "italic"), pady=4).pack()
-    fen.protocol("WM_DELETE_WINDOW", quitter)
+    def reduire():
+        """La croix (X) reduit la fenetre : le serveur continue de tourner. Seul « Arreter » l'eteint."""
+        fen.iconify()
+
+    fen.protocol("WM_DELETE_WINDOW", reduire)
 
     debut = time.time()
     ouvert = {"fait": False}
@@ -198,6 +202,14 @@ def main():
             etat.config(text="● Le serveur ne répond pas (voir scolaris_serveur.log)", fg=ROUGE)
         fen.after(1500, surveiller)
 
+    # Le PC ne se met pas en veille tant que le serveur tourne (sinon les tablettes n'arrivent plus a se connecter).
+    try:
+        import ctypes
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)  # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+    except Exception:  # noqa: BLE001 - hors Windows : sans effet
+        pass
+    if "--discret" in sys.argv:
+        fen.iconify()
     fen.after(800, surveiller)
     fen.mainloop()
 
