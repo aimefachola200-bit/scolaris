@@ -206,6 +206,7 @@
     {% endcall %}{% endif %}
     {% if peut('cantine') %}
     {% call groupe('cant', 'Cantine', ep.startswith('cantine') or ep.startswith('stock'), 'cantine') %}
+      {% if ep_existe('cantine_hub') %}{{ lien('cantine_hub', 'Espace cantine (gestion)', ep.startswith('cantine_hub')) }}{% endif %}
       {{ lien('cantine_accueil', 'Paiements de cantine', ep in ('cantine_accueil','cantine_classe')) }}
       {{ lien('cantine_recap', 'Récapitulatifs', ep=='cantine_recap') }}
       {% if ENS and PUBLIQUE %}{{ lien('cantine_impayes', 'Impayés de cantine', ep=='cantine_impayes') }}{% endif %}

@@ -1,0 +1,343 @@
+{% extends "base.html" %}{% block titre %}Cantine scolaire{% endblock %}
+{% block contenu %}
+<style>
+.ch-onglets{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 16px;border-bottom:2px solid var(--bord,#d9e2dc)}
+.ch-onglets a{padding:8px 11px;border-radius:8px 8px 0 0;text-decoration:none;font-size:13.5px;color:inherit;background:rgba(127,127,127,.08)}
+.ch-onglets a.actif{background:var(--vert,#0b5d3b);color:#fff;font-weight:600}
+.ch-sous{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.ch-sous a{padding:5px 10px;border:1px solid var(--bord,#c9d3cc);border-radius:16px;font-size:13px;text-decoration:none;color:inherit}
+.ch-sous a.actif{background:var(--vert,#0b5d3b);color:#fff;border-color:transparent}
+.ch-alerte{background:#FFF4F3;border:1px solid #f1b9b3;border-radius:8px;padding:8px 12px;margin:8px 0}
+.ch-info{background:#FFF8E5;border:1px solid #f0d58a;border-radius:8px;padding:8px 12px;margin:8px 0}
+.ch-form{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.ch-form label{display:flex;flex-direction:column;font-size:13px;gap:3px}
+.ch-gros{font-size:17px;padding:12px 18px}
+tr.rouge td{background:#FFF4F3!important}
+.ch-miniatures{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.ch-miniatures figure{margin:0;width:110px;text-align:center;font-size:11px}
+.ch-miniatures img{width:110px;height:140px;object-fit:cover;border:1px solid #aaa;border-radius:4px}
+</style>
+<div class="entete">
+  <div><h1>Cantine scolaire</h1>
+  <p class="sous">Espace de gestion : effectifs, stock, registre, dépenses, trésorerie, menus, jardin et documents scannés</p></div>
+  <div class="actions">
+    <a class="btn sec petit" href="{{ url_for('cantine_accueil') }}">Paiements des élèves</a>
+    {% if ep_existe('stock_accueil') %}<a class="btn sec petit" href="{{ url_for('stock_accueil') }}">Vivres et stock (détail)</a>{% endif %}
+    <a class="btn sec petit" href="{{ url_for('cantine_hub_scans') }}">{{ icone('photo') }} Documents scannés</a>
+  </div>
+</div>
+<nav class="ch-onglets" aria-label="Espace cantine">
+  {% for cle, lib, ep_nom in ONGLETS %}<a class="{{ 'actif' if vue == cle or (cle == 'parametres' and vue in ('scans', 'scan_nouveau')) }}" href="{{ url_for(ep_nom) }}">{{ lib }}</a>{% endfor %}
+</nav>
+
+{% if vue == 'tableau' %}
+  {% if total == 0 %}<div class="ch-info"><b>Compléter les effectifs :</b> aucun élève n'est compté. <a href="{{ url_for('cantine_hub_effectifs') }}">Saisir les effectifs des classes</a>.</div>{% endif %}
+  {% if conge %}<div class="ch-info">Aujourd'hui est un jour de congé : {{ conge }}.</div>{% endif %}
+  <div class="grille indicateurs">
+    <div class="kpi"><div class="l">Effectif total</div><div class="v">{{ total }}</div><div class="d">filles + garçons</div></div>
+    <div class="kpi"><div class="l">Menu du jour</div><div class="v" style="font-size:16px">{{ menu.nom if menu else '— non choisi —' }}</div><div class="d"><a href="{{ url_for('cantine_hub_registre') }}">ouvrir le registre</a></div></div>
+    <div class="kpi"><div class="l">Repas à préparer</div><div class="v">{{ repas }}</div><div class="d">effectif réel, sinon effectif total</div></div>
+    <div class="kpi"><div class="l">Stocks bas</div><div class="v" style="color:{{ 'var(--rouge,#b42318)' if bas else 'inherit' }}">{{ bas|length }}</div><div class="d">au seuil d'alerte ou en dessous</div></div>
+    <div class="kpi"><div class="l">Solde de la cantine</div><div class="v">{{ milliers(solde) }}</div><div class="d">FCFA · repas à {{ p.prix_repas }} F</div></div>
+  </div>
+  {% if bas %}<div class="ch-alerte"><b>Stock bas :</b> {% for n, s, u in bas %}{{ n }} ({{ s }} {{ u }}){{ ', ' if not loop.last }}{% endfor %}.</div>{% endif %}
+  {% if sans_prix %}<div class="ch-info"><b>Prix à compléter</b> pour {{ sans_prix|length }} vivre(s) : le coût estimé n'est pas calculé pour eux.</div>{% endif %}
+  {% if nb_vivres == 0 or nb_menus == 0 %}<div class="ch-info">Pour démarrer : {% if nb_vivres == 0 %}<form method="post" action="{{ url_for('cantine_hub_vivres_type') }}" style="display:inline"><button class="btn petit">charger la liste des vivres</button></form>{% endif %}
+    {% if nb_menus == 0 %}<form method="post" action="{{ url_for('cantine_hub_menus_types') }}" style="display:inline"><button class="btn petit">charger les 8 menus types</button></form>{% endif %}</div>{% endif %}
+  <p class="actions" style="margin-top:14px">
+    <a class="btn vert ch-gros" href="{{ url_for('cantine_hub_registre') }}">Saisir le registre du jour</a>
+    <a class="btn sec ch-gros" href="{{ url_for('cantine_hub_scan_nouveau') }}">{{ icone('photo') }} Caméra / Scanner</a>
+    <a class="btn sec ch-gros" href="{{ url_for('cantine_hub_stock') }}">Nouvelle dotation</a>
+    <a class="btn sec ch-gros" href="{{ url_for('cantine_hub_depenses') }}">Nouvelle dépense</a>
+  </p>
+
+{% elif vue == 'registre' %}
+  <form method="get" class="ch-form"><label>Date<input type="date" name="date" value="{{ d.isoformat() }}"></label><button class="btn">Changer de jour</button></form>
+  <h3 style="margin-top:14px">Registre du {{ d.strftime('%d/%m/%Y') }}{% if reg and reg.valide %} <span class="badge ok">validé par {{ reg.valide_par }}</span>{% elif reg %} <span class="badge att">non validé</span>{% endif %}</h3>
+  {% if conge %}<div class="ch-alerte">Jour de congé ({{ conge }}) : aucune saisie possible.</div>
+  {% else %}
+  {% if not menus %}<div class="ch-info">Aucun menu : <a href="{{ url_for('cantine_hub_menus') }}">créez ou chargez les menus types</a>.</div>{% endif %}
+  <form method="post" class="carte f"><input type="hidden" name="date" value="{{ d.isoformat() }}">
+    <div class="ch-form">
+      <label>Menu du jour<select name="menu_id" required>{% for m in menus if m.actif or (reg and reg.menu_id == m.id) %}<option value="{{ m.id }}" {{ 'selected' if reg and reg.menu_id == m.id }}>{{ m.nom }}</option>{% endfor %}</select></label>
+      <label>Effectif réel (repas servis)<input name="effectif_reel" inputmode="numeric" value="{{ eff }}" style="max-width:130px"></label>
+      <label>Observations<input name="observations" maxlength="300" value="{{ reg.observations if reg and reg.observations else '' }}"></label>
+    </div>
+    {% if peut_e and not (reg and reg.valide and not est_dir) %}
+    <p class="actions" style="margin-top:12px"><button class="btn" name="action" value="enregistrer">{{ icone('enregistrer') }} Enregistrer</button>
+      <button class="btn vert" name="action" value="valider">{{ icone('valider-cercle') }} Valider (retire les vivres du stock)</button>
+      {% if reg and reg.valide and est_dir %}<button class="btn danger" name="action" value="deverrouiller">Déverrouiller</button>{% endif %}</p>
+    {% else %}<p class="aide">Jour validé : verrouillé (seul le Directeur peut le modifier).</p>{% endif %}
+  </form>
+  {% if conso %}
+  <h4>Consommations calculées</h4>
+  <div class="tw"><table class="t compact"><thead><tr><th>Vivre</th><th>Catégorie</th><th class="c">Quantité</th><th>Unité</th><th class="c">Stock</th><th>Alerte</th></tr></thead><tbody>
+  {% for c in conso %}<tr class="{{ 'rouge' if c.alerte }}"><td><b>{{ c.vivre }}</b></td><td>{{ c.cat }}</td><td class="c">{{ qte(c.qte) }}</td><td>{{ c.unite }}</td><td class="c">{{ qte(c.stock) }}</td><td>{{ 'Stock bas' if c.alerte }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <p class="aide">Quantité = repas × ration du menu (ou de la catégorie) ÷ 1000. Une alerte rouge n'empêche jamais la saisie.</p>
+  {% endif %}{% endif %}
+  <h4>Derniers jours</h4>
+  <div class="tw"><table class="t compact"><thead><tr><th>Date</th><th>Menu</th><th class="c">Repas</th><th>État</th></tr></thead><tbody>
+  {% for r in recents %}<tr><td><a href="{{ url_for('cantine_hub_registre', date=r.date) }}">{{ r.date }}</a></td><td>{{ r.menu or '' }}</td><td class="c">{{ r.repas_servis or '' }}</td><td>{{ 'validé' if r.valide else 'non validé' }}</td></tr>
+  {% else %}<tr><td colspan="4" class="aide">Aucun jour enregistré.</td></tr>{% endfor %}</tbody></table></div>
+
+{% elif vue == 'effectifs' %}
+  <div class="tw"><table class="t compact"><thead><tr><th>Classe</th><th class="c">Filles</th><th class="c">Garçons</th><th class="c">Total</th><th>Origine</th><th></th></tr></thead><tbody>
+  {% for c, f, gg, o in lignes %}<tr><td><b>{{ c }}</b></td><td class="c">{{ f }}</td><td class="c">{{ gg }}</td><td class="c">{{ f + gg }}</td><td>{{ o }}</td>
+    <td>{% if o == 'saisie manuelle' and peut_e %}<form method="post" action="{{ url_for('cantine_hub_effectif_supprimer') }}"><input type="hidden" name="classe" value="{{ c }}"><button class="btn danger petit">Retirer</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="aide">Aucune classe. Les élèves inscrits sont comptés automatiquement ; sinon saisissez les effectifs ci-dessous.</td></tr>{% endfor %}
+  <tr><td><b>TOTAL</b></td><td class="c"><b>{{ tf }}</b></td><td class="c"><b>{{ tg }}</b></td><td class="c"><b>{{ tf + tg }}</b></td><td colspan="2"></td></tr></tbody></table></div>
+  {% if peut_e %}<form method="post" class="carte f"><h4>Saisir l'effectif d'une classe</h4><div class="ch-form">
+    <label>Classe<input name="classe" placeholder="CP, CE1, CM2…" required></label><label>Filles<input name="f" inputmode="numeric" required style="max-width:90px"></label>
+    <label>Garçons<input name="g" inputmode="numeric" required style="max-width:90px"></label><button class="btn vert">Enregistrer</button></div>
+    <p class="aide">Les classes qui ont des élèves inscrits dans l'application sont comptées automatiquement.</p></form>{% endif %}
+
+{% elif vue == 'stock' %}
+  <div class="tw"><table class="t compact"><thead><tr><th>Vivre</th><th class="c">Initial</th><th class="c">Entrées</th><th class="c">Sorties</th><th class="c">Disponible</th><th class="c">Seuil</th><th>Alerte</th></tr></thead><tbody>
+  {% for l in lignes %}<tr class="{{ 'rouge' if l.alerte }}"><td><b>{{ l.vivre }}</b> <span class="aide">({{ l.unite }})</span></td><td class="c">{{ qte(l.initial) }}</td><td class="c">{{ qte(l.entrees) }}</td><td class="c">{{ qte(l.sorties) }}</td><td class="c"><b>{{ qte(l.stock) }}</b></td><td class="c">{{ qte(l.seuil) if l.seuil is not none else '' }}</td><td>{{ 'Stock bas' if l.alerte }}</td></tr>
+  {% else %}<tr><td colspan="7" class="aide">Aucun vivre. {% if peut_e %}<form method="post" action="{{ url_for('cantine_hub_vivres_type') }}" style="display:inline"><button class="btn petit">Charger la liste des vivres</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+  {% if peut_e and vivres %}<form method="post" class="carte f"><h4>Nouvelle dotation</h4><div class="ch-form">
+    <label>Date<input type="date" name="date" value="{{ aujourdhui }}" required></label>
+    <label>Vivre<select name="vivre_id">{% for v in vivres %}<option value="{{ v.id }}">{{ v.nom }} ({{ v.unite }})</option>{% endfor %}</select></label>
+    <label>Quantité<input name="quantite" inputmode="decimal" required style="max-width:110px"></label>
+    <label>Source<select name="source">{% for s in SOURCES %}<option>{{ s }}</option>{% endfor %}</select></label>
+    <label>Valeur (FCFA, facultatif)<input name="valeur" inputmode="numeric" style="max-width:130px"></label>
+    <button class="btn vert">Enregistrer</button></div><p class="aide">La valeur sert à calculer le prix unitaire (valeur ÷ quantité) ; sans valeur, le dernier prix connu est repris. Détail complet : « Vivres et stock ».</p></form>{% endif %}
+  <h4>Dernières dotations de l'année</h4>
+  <div class="tw"><table class="t compact"><thead><tr><th>Date</th><th>Vivre</th><th class="c">Quantité</th><th>Source</th><th class="c">Valeur (FCFA)</th></tr></thead><tbody>
+  {% for m in dotations %}<tr><td>{{ m.date }}</td><td>{{ m.vivre_nom }}</td><td class="c">{{ qte(m.quantite) }} {{ m.unite }}</td><td>{{ m.origine or '' }}</td><td class="c">{{ milliers(m.quantite * m.prix_unitaire) if m.prix_unitaire else 'Prix à compléter' }}</td></tr>
+  {% else %}<tr><td colspan="5" class="aide">Aucune dotation cette année.</td></tr>{% endfor %}</tbody></table></div>
+
+{% elif vue == 'depenses' %}
+  <div class="grille indicateurs"><div class="kpi"><div class="l">Total des dépenses</div><div class="v">{{ milliers(total) }}</div><div class="d">FCFA (validées)</div></div>
+    <div class="kpi"><div class="l">Solde de la cantine</div><div class="v">{{ milliers(solde) }}</div><div class="d">FCFA</div></div></div>
+  {% if attente %}<div class="ch-info">{{ attente|length }} dépense(s) avec preuve photo attendent la validation du Directeur (<a href="{{ url_for('cantine_hub_scans') }}">documents scannés</a>) : elles ne sont pas encore comptées.</div>{% endif %}
+  {% if peut_e %}<form method="post" class="carte f"><h4>Nouvelle dépense</h4><div class="ch-form">
+    <label>Date<input type="date" name="date" value="{{ aujourdhui }}" required></label>
+    <label>Nature<select name="nature">{% for n in NATURES %}<option>{{ n }}</option>{% endfor %}</select></label>
+    <label>Montant (FCFA)<input name="montant" inputmode="numeric" required style="max-width:130px"></label>
+    <label>Justificatif<input name="justificatif" maxlength="200" placeholder="facture n°, reçu…"></label>
+    <button class="btn vert">Enregistrer</button> <a class="btn sec" href="{{ url_for('cantine_hub_scan_nouveau', type='Dépense') }}">{{ icone('photo') }} Scanner le justificatif</a></div></form>{% endif %}
+  <div class="tw"><table class="t compact"><thead><tr><th>Date</th><th>Nature</th><th class="c">Montant</th><th>Justificatif</th><th></th></tr></thead><tbody>
+  {% for d in deps %}<tr><td>{{ d.date }}</td><td>{{ d.nature }}</td><td class="c">{{ milliers(d.montant) }}</td><td>{{ d.justificatif or '' }}</td>
+    <td>{% if peut_e %}<form method="post" action="{{ url_for('cantine_hub_depense_supprimer', did=d.id) }}"><button class="btn danger petit">Supprimer</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5" class="aide">Aucune dépense.</td></tr>{% endfor %}</tbody></table></div>
+
+{% elif vue == 'tresorerie' %}
+  <div class="grille indicateurs"><div class="kpi"><div class="l">Solde initial</div><div class="v">{{ milliers(p.solde_initial) }}</div></div>
+    <div class="kpi"><div class="l">Recettes</div><div class="v">{{ milliers(tr) }}</div></div><div class="kpi"><div class="l">Dépenses</div><div class="v">{{ milliers(td) }}</div></div>
+    <div class="kpi"><div class="l">Solde</div><div class="v">{{ milliers(solde) }}</div><div class="d">FCFA</div></div></div>
+  <div class="tw"><table class="t compact"><thead><tr><th>Date</th><th>Libellé</th><th class="c">Recette</th><th class="c">Dépense</th><th class="c">Solde</th></tr></thead><tbody>
+  <tr><td></td><td><i>Solde initial</i></td><td></td><td></td><td class="c">{{ milliers(p.solde_initial) }}</td></tr>
+  {% for l in lignes %}<tr><td>{{ l.date }}</td><td>{{ l.lib }}</td><td class="c">{{ milliers(l.recette) if l.recette else '' }}</td><td class="c">{{ milliers(l.depense) if l.depense else '' }}</td><td class="c"><b>{{ milliers(l.solde) }}</b></td></tr>
+  {% else %}<tr><td colspan="5" class="aide">Aucune opération.</td></tr>{% endfor %}</tbody></table></div>
+  {% if peut_e %}<form method="post" class="carte f"><h4>Autre recette (don, subvention, vente…)</h4><div class="ch-form">
+    <label>Date<input type="date" name="date" value="{{ aujourdhui }}" required></label><label>Source<input name="source" required maxlength="60" placeholder="Don, APE, vente jardin…"></label>
+    <label>Montant (FCFA)<input name="montant" inputmode="numeric" required style="max-width:130px"></label><label>Observations<input name="observations" maxlength="200"></label>
+    <button class="btn vert">Enregistrer</button></div><p class="aide">Les paiements des élèves (module Paiements de cantine) sont comptés automatiquement.</p></form>{% endif %}
+
+{% elif vue == 'menus' %}
+  {% if peut_e %}<p><form method="post" action="{{ url_for('cantine_hub_menus_types') }}" style="display:inline"><button class="btn sec">Charger les 8 menus types</button></form>
+    <form method="post" action="{{ url_for('cantine_hub_vivres_type') }}" style="display:inline"><button class="btn sec">Charger la liste des vivres</button></form></p>{% endif %}
+  <div class="tw"><table class="t compact"><thead><tr><th>Menu</th>{% for c, l, r in CATS %}<th>{{ l }}</th>{% endfor %}<th></th></tr></thead><tbody>
+  {% for m in menus %}<tr class="{{ '' if m.actif else 'rouge' }}"><td><b>{{ m.nom }}</b>{{ '' if m.actif else ' (désactivé)' }}</td>
+    {% for c, l, r in CATS %}<td>{% set vid = m.comp.get(c) %}{% for v in vivres if v.id == vid %}{{ v.nom }}{% endfor %}{% if m.rat.get(c) is defined %}<br><span class="aide">{{ qte(m.rat[c]) }} g</span>{% endif %}</td>{% endfor %}
+    <td>{% if peut_e %}<a class="btn sec petit" href="{{ url_for('cantine_hub_menus', modifier=m.id) }}">Modifier</a>
+      <form method="post" action="{{ url_for('cantine_hub_menu_supprimer', mid=m.id) }}" style="display:inline"><button class="btn danger petit">Supprimer</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="8" class="aide">Aucun menu.</td></tr>{% endfor %}</tbody></table></div>
+  {% if peut_e %}<form method="post" class="carte f"><h4>{{ 'Modifier le menu' if edit else 'Nouveau menu' }}</h4>
+    {% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+    <label>Nom du menu<input name="nom" required maxlength="80" value="{{ edit.nom if edit else '' }}" style="width:100%"></label>
+    <div class="tw"><table class="t compact"><thead><tr><th>Catégorie</th><th>Vivre utilisé</th><th>Ration du menu (g)</th><th>Ration standard</th></tr></thead><tbody>
+    {% for c, l, r in CATS %}<tr><td>{{ l }}</td>
+      <td><select name="c_{{ c }}"><option value="">—</option>{% for v in vivres %}<option value="{{ v.id }}" {{ 'selected' if edit and edit.comp.get(c) == v.id }}>{{ v.nom }}</option>{% endfor %}</select></td>
+      <td><input name="r_{{ c }}" inputmode="decimal" style="max-width:90px" placeholder="standard" value="{{ edit.rat[c] if edit and edit.rat.get(c) is defined else '' }}"></td><td>{{ qte(p.rations[c]) }} g</td></tr>{% endfor %}</tbody></table></div>
+    <p><button class="btn vert">Enregistrer le menu</button> {% if edit %}<a class="btn sec" href="{{ url_for('cantine_hub_menus') }}">Annuler</a>{% endif %}</p>
+    <p class="aide">Si la ration du menu est vide, la ration standard de la catégorie est utilisée (réglable dans Paramètres). Une ration à 0 signifie « non servi ».</p></form>{% endif %}
+
+{% elif vue == 'simulateur' %}
+  <form method="get" class="carte f"><div class="ch-form">
+    <label>Effectif<input name="effectif" inputmode="numeric" value="{{ eff }}" style="max-width:110px"></label>
+    <label>Nombre de jours<input name="jours" inputmode="numeric" value="{{ jours }}" style="max-width:90px"></label>
+    <button class="btn vert">Simuler</button></div>
+    <p><b>Menus servis</b> (les jours sont partagés à parts égales) :</p>
+    {% for m in menus %}<label style="display:block"><input type="checkbox" name="menu" value="{{ m.id }}" {{ 'checked' if m.id in ids }}> {{ m.nom }}</label>{% else %}<p class="aide">Aucun menu : créez-en dans « Gestion des menus ».</p>{% endfor %}</form>
+  {% if lignes %}
+  <div class="tw"><table class="t compact"><thead><tr><th>Vivre</th><th class="c">Besoin</th><th class="c">Stock</th><th class="c">À acheter</th><th class="c">Prix unitaire</th><th class="c">Coût estimé</th></tr></thead><tbody>
+  {% for l in lignes %}<tr class="{{ 'rouge' if l.manque > 0 }}"><td><b>{{ l.vivre }}</b> <span class="aide">({{ l.unite }})</span></td><td class="c">{{ qte(l.besoin) }}</td><td class="c">{{ qte(l.stock) }}</td><td class="c">{{ qte(l.manque) }}</td>
+    <td class="c">{{ milliers(l.pu) if l.pu else 'Prix à compléter' }}</td><td class="c">{{ milliers(l.cout) if l.pu else '' }}</td></tr>{% endfor %}
+  <tr><td colspan="5"><b>Coût estimé des vivres à acheter</b></td><td class="c"><b>{{ milliers(cout) }} FCFA</b></td></tr></tbody></table></div>
+  {% if sans_prix %}<div class="ch-info">Prix à compléter (coût non compté) : {{ sans_prix|join(', ') }}.</div>{% endif %}
+  {% elif ids %}<div class="ch-info">Les menus choisis n'ont pas de vivres ou de rations renseignés.</div>{% endif %}
+
+{% elif vue == 'rapport' %}
+  <form method="get" class="ch-form"><label>Du<input type="date" name="du" value="{{ a.isoformat() }}"></label><label>Au<input type="date" name="au" value="{{ b.isoformat() }}"></label><button class="btn">Afficher</button>
+    <a class="btn sec" href="{{ url_for('cantine_hub_rapport_pdf', du=a.isoformat(), au=b.isoformat()) }}" target="_blank">{{ icone('document') }} PDF</a>
+    <a class="btn sec" href="{{ url_for('cantine_hub_rapport_xlsx', du=a.isoformat(), au=b.isoformat()) }}">{{ icone('telecharger') }} Excel</a></form>
+  <div class="grille indicateurs" style="margin-top:12px"><div class="kpi"><div class="l">Jours de cantine</div><div class="v">{{ r.jours }}</div></div><div class="kpi"><div class="l">Repas servis</div><div class="v">{{ milliers(r.repas) }}</div></div>
+    <div class="kpi"><div class="l">Recettes</div><div class="v">{{ milliers(r.recettes) }}</div></div><div class="kpi"><div class="l">Dépenses</div><div class="v">{{ milliers(r.depenses) }}</div></div>
+    <div class="kpi"><div class="l">Solde</div><div class="v">{{ milliers(r.solde) }}</div><div class="d">FCFA</div></div></div>
+  <div class="tw"><table class="t compact"><thead><tr><th>Vivre consommé</th><th class="c">Quantité</th><th>Unité</th></tr></thead><tbody>
+  {% for vid, qt in r.conso.items() %}<tr><td>{{ r.vd[vid].nom }}</td><td class="c">{{ qte(qt) }}</td><td>{{ r.vd[vid].unite }}</td></tr>{% else %}<tr><td colspan="3" class="aide">Aucune consommation validée sur la période.</td></tr>{% endfor %}</tbody></table></div>
+
+{% elif vue == 'jardin' %}
+  <div class="ch-sous">
+    {% for k, l in (('dotations', 'Dotations jardin'), ('production', 'Production jardin'), ('conseiller', 'Conseiller maraîcher'), ('rapport', 'Rapport jardin')) %}<a class="{{ 'actif' if sous == k }}" href="{{ url_for('cantine_hub_jardin', onglet=k) }}">{{ l }}</a>{% endfor %}</div>
+  {% if sous == 'dotations' %}
+    {% for cat, lib in LIB_ARTICLES.items() %}<h4>{{ lib }}</h4>
+    <div class="tw"><table class="t compact"><thead><tr><th>Article</th><th class="c">Reçu</th><th class="c">Sorti</th><th class="c">En stock</th>{% if peut_e %}<th>Mouvement</th>{% endif %}</tr></thead><tbody>
+    {% for a in arts[cat] %}<tr><td>{{ a.nom }}</td><td class="c">{{ qte(a.recu) }}</td><td class="c">{{ qte(a.sorti) }}</td><td class="c"><b>{{ qte(a.recu - a.sorti) }}</b></td>
+      {% if peut_e %}<td><form method="post" class="ch-form"><input type="hidden" name="action" value="article"><input type="hidden" name="id" value="{{ a.id }}"><input name="quantite" inputmode="decimal" style="max-width:70px" placeholder="qté">
+        <select name="sens"><option value="recu">Reçu +</option><option value="sorti">Sorti +</option></select><button class="btn petit">OK</button></form></td>{% endif %}</tr>{% endfor %}</tbody></table></div>{% endfor %}
+    {% if peut_e %}<form method="post" class="carte f"><input type="hidden" name="action" value="article_nouveau"><div class="ch-form"><label>Nouvel article<input name="nom" required maxlength="60"></label>
+      <label>Rubrique<select name="categorie">{% for k, l in LIB_ARTICLES.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></label><button class="btn">Ajouter</button></div></form>{% endif %}
+  {% elif sous == 'production' %}
+    {% if peut_e %}<form method="post" class="carte f"><input type="hidden" name="action" value="recolte"><h4>Nouvelle récolte</h4><div class="ch-form">
+      <label>Date<input type="date" name="date" value="{{ aujourdhui }}" required></label><label>Culture<input name="culture" required list="cult" maxlength="60"></label>
+      <datalist id="cult">{% for c in CULTURES %}<option value="{{ c }}">{% endfor %}</datalist>
+      <label>Quantité (kg)<input name="quantite" inputmode="decimal" required style="max-width:100px"></label><label>Pesée (peson)<input name="pesee" maxlength="40" style="max-width:110px"></label></div>
+      <div class="ch-form" style="margin-top:8px">{% for k, l in (('u_cantine', 'Cantine'), ('u_vente', 'Vente'), ('u_don', 'Don'), ('u_perte', 'Perte')) %}<label>{{ l }} (kg)<input name="{{ k }}" inputmode="decimal" style="max-width:90px"></label>{% endfor %}
+      <label>Vivre de la cantine alimenté<select name="vivre_id"><option value="">automatique (légumes)</option>{% for v in vivres %}<option value="{{ v.id }}">{{ v.nom }}</option>{% endfor %}</select></label></div>
+      <p><button class="btn vert">Enregistrer la récolte</button> <a class="btn sec" href="{{ url_for('cantine_hub_scan_nouveau', type='Récolte') }}">{{ icone('photo') }} Scanner la fiche de récolte</a></p>
+      <p class="aide">Restant = récolte − utilisé. Ce qui va à la cantine est ajouté au stock des vivres (traçabilité : date + culture).</p></form>{% endif %}
+    <div class="tw"><table class="t compact"><thead><tr><th>Date</th><th>Culture</th><th class="c">Récolte</th><th class="c">Cantine</th><th class="c">Vente</th><th class="c">Don</th><th class="c">Perte</th><th class="c">Restant</th><th></th></tr></thead><tbody>
+    {% for x in recoltes %}<tr><td>{{ x.date }}</td><td>{{ x.culture }}</td><td class="c">{{ qte(x.quantite) }}</td><td class="c">{{ qte(x.u_cantine) }}</td><td class="c">{{ qte(x.u_vente) }}</td><td class="c">{{ qte(x.u_don) }}</td><td class="c">{{ qte(x.u_perte) }}</td>
+      <td class="c"><b>{{ qte(x.quantite - x.u_cantine - x.u_vente - x.u_don - x.u_perte) }}</b></td>
+      <td>{% if peut_e %}<form method="post"><input type="hidden" name="action" value="recolte_supprimer"><input type="hidden" name="id" value="{{ x.id }}"><button class="btn danger petit">Supprimer</button></form>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="9" class="aide">Aucune production enregistrée.</td></tr>{% endfor %}</tbody></table></div>
+  {% elif sous == 'conseiller' %}
+    <h3>Conseiller maraîcher</h3><p class="sous">Quoi faire, quand et comment, jour après jour.</p>
+    <p class="aide">Contenu de référence pour le sud du Bénin, à faire valider par l'agent agricole de la circonscription.</p>
+    <div class="ch-sous">{% for k, l in (('aujourdhui', "Aujourd'hui"), ('cultures', 'Mes cultures'), ('calendrier', 'Calendrier'), ('fiches', 'Fiches culture'), ('etapes', 'Étapes de production'), ('traitements', 'Traitements'), ('arrosage', 'Arrosage'), ('techniques', 'Techniques')) %}<a class="{{ 'actif' if csous == k }}" href="{{ url_for('cantine_hub_jardin', onglet='conseiller', c=k) }}">{{ l }}</a>{% endfor %}</div>
+    {% if csous == 'aujourdhui' %}<div class="ch-info"><b>{{ saison }}</b> · {{ aujourdhui }}</div>
+      {% for c, j, a in actions %}<div class="carte"><b>{{ c }}</b> — jour {{ j }} : {{ a }}</div>{% else %}<div class="carte">Aucune action prévue aujourd'hui.{% if not cultures %} <a href="{{ url_for('cantine_hub_jardin', onglet='conseiller', c='cultures') }}">Ajoutez une culture</a>.{% endif %}</div>{% endfor %}
+    {% elif csous == 'cultures' %}
+      {% if not cultures %}<div class="carte"><b>Aucune culture</b><br>Ajoutez une culture suivie pour obtenir ses dates de repiquage et de récolte.</div>{% endif %}
+      <div class="tw"><table class="t compact"><thead><tr><th>Culture</th><th>Semis</th><th>Surface</th><th>Classe</th><th>Repiquage</th><th>1re récolte</th><th></th></tr></thead><tbody>
+      {% for c in cultures %}<tr><td><b>{{ c.culture }}</b></td><td>{{ c.date_semis }}</td><td>{{ c.surface or '' }}</td><td>{{ c.classe or '' }}</td><td>{{ c.repiquage.strftime('%d/%m/%Y') if c.repiquage else 'semis direct' }}</td><td>{{ c.recolte.strftime('%d/%m/%Y') if c.recolte }}</td>
+        <td>{% if peut_e %}<form method="post"><input type="hidden" name="action" value="culture_supprimer"><input type="hidden" name="id" value="{{ c.id }}"><button class="btn danger petit">Retirer</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+      {% if peut_e %}<form method="post" class="carte f"><input type="hidden" name="action" value="culture"><div class="ch-form"><label>Culture<select name="culture">{% for c in CULTURES %}<option>{{ c }}</option>{% endfor %}</select></label>
+        <label>Date de semis<input type="date" name="date_semis" value="{{ aujourdhui }}" required></label><label>Surface<input name="surface" maxlength="30" style="max-width:100px"></label><label>Classe responsable<input name="classe" maxlength="30" style="max-width:110px"></label><button class="btn vert">Ajouter</button></div></form>{% endif %}
+    {% elif csous == 'calendrier' %}<div class="tw"><table class="t compact"><thead><tr><th>Période</th><th>À faire</th></tr></thead><tbody>{% for p, t in CALENDRIER %}<tr><td><b>{{ p }}</b></td><td>{{ t }}</td></tr>{% endfor %}</tbody></table></div>
+    {% elif csous == 'fiches' %}{% for c, f in FICHES.items() %}<div class="carte"><h4>{{ c }}</h4>{% for k, v in f.items() %}<p><b>{{ k|capitalize }} :</b> {{ v }}</p>{% endfor %}</div>{% endfor %}
+    {% elif csous == 'etapes' %}{% for c, v in CULTURES.items() %}<div class="carte"><h4>{{ c }} <span class="aide">(repiquage : {{ ('J+' ~ v[0]) if v[0] else 'semis direct' }} · 1re récolte : J+{{ v[1] }})</span></h4>
+      <ul>{% for j, a in v[2] %}<li><b>J{{ j }}</b> — {{ a }}</li>{% endfor %}</ul></div>{% endfor %}
+    {% elif csous == 'traitements' %}<div class="carte"><ul>{% for t in TRAITEMENTS %}<li>{{ t }}</li>{% endfor %}</ul></div>
+    {% elif csous == 'arrosage' %}<div class="carte"><ul>{% for t in ARROSAGE %}<li>{{ t }}</li>{% endfor %}</ul></div>
+    {% elif csous == 'techniques' %}<div class="carte"><ul>{% for t in TECHNIQUES %}<li>{{ t }}</li>{% endfor %}</ul></div>{% endif %}
+  {% else %}
+    <form method="get" action="{{ url_for('cantine_hub_jardin_pdf') }}" class="ch-form"><label>Du<input type="date" name="du" value="{{ periode[0].isoformat() }}"></label><label>Au<input type="date" name="au" value="{{ periode[1].isoformat() }}"></label>
+      <button class="btn sec">{{ icone('document') }} Rapport jardin (PDF)</button></form>
+    <p class="aide">Le rapport reprend le matériel, les intrants, les semences et la production de la période ; mention « Aucune production enregistrée » si vide.</p>
+  {% endif %}
+
+{% elif vue == 'parametres' %}
+  <form method="post" class="carte f"><h4>Paramètres de la cantine</h4><div class="ch-form">
+    <label>Prix du repas (FCFA)<input name="prix_repas" inputmode="numeric" value="{{ p.prix_repas }}" style="max-width:110px"></label>
+    <label>Solde initial (FCFA)<input name="solde_initial" inputmode="numeric" value="{{ p.solde_initial }}" style="max-width:140px"></label></div>
+    <h4>Rations standard (g par élève et par repas)</h4><div class="ch-form">{% for c, l, r in CATS %}<label>{{ l }}<input name="r_{{ c }}" inputmode="decimal" value="{{ qte(p.rations[c]) }}" style="max-width:90px"></label>{% endfor %}</div>
+    {% if peut_e %}<p><button class="btn vert">Enregistrer</button></p>{% endif %}</form>
+  <div class="carte"><h4>Congés (pas de registre ces jours-là)</h4>
+    {% for c in p.conges %}<form method="post" style="display:flex;gap:8px;align-items:center"><input type="hidden" name="action" value="conge_supprimer"><input type="hidden" name="i" value="{{ loop.index0 }}">{{ c.libelle }} : {{ c.debut }} → {{ c.fin }}{% if peut_e %} <button class="btn danger petit">Retirer</button>{% endif %}</form>{% else %}<p class="aide">Aucun congé enregistré.</p>{% endfor %}
+    {% if peut_e %}<form method="post" class="ch-form" style="margin-top:8px"><input type="hidden" name="action" value="conge"><label>Libellé<input name="libelle" required maxlength="60"></label><label>Début<input type="date" name="debut" required></label><label>Fin<input type="date" name="fin" required></label><button class="btn">Ajouter</button></form>{% endif %}</div>
+  <div class="carte"><h4>{{ icone('photo') }} Caméra / Scanner</h4><p>Photographier un document écrit à la main (bon de livraison, facture, journal, fiche de récolte…) et le transformer en PDF + Excel. {{ nb_scans }} document(s) enregistré(s).</p>
+    <p><a class="btn vert" href="{{ url_for('cantine_hub_scan_nouveau') }}">{{ icone('photo') }} Scanner un document</a> <a class="btn sec" href="{{ url_for('cantine_hub_scans') }}">Voir les documents</a> <a class="btn sec" href="{{ url_for('cantine_hub_scans_xlsx') }}">{{ icone('telecharger') }} Excel de tous les documents</a></p></div>
+
+{% elif vue == 'scans' %}
+  <p><a class="btn vert" href="{{ url_for('cantine_hub_scan_nouveau') }}">{{ icone('photo') }} Scanner un document</a> <a class="btn sec" href="{{ url_for('cantine_hub_scans_xlsx') }}">{{ icone('telecharger') }} Exporter tout (Excel)</a></p>
+  <div class="tw"><table class="t compact"><thead><tr><th>Date</th><th>Type</th><th>Titre</th><th class="c">Pages</th><th>Saisi par</th><th>État</th><th></th></tr></thead><tbody>
+  {% for s in liste %}<tr><td>{{ s.date_doc }}</td><td>{{ s.type }}</td><td>{{ s.titre }}</td><td class="c">{{ s.nb_pages or '' }}</td><td>{{ s.saisi_par }}</td><td>{{ 'validé' if s.valide else 'à valider' }}</td>
+    <td><a class="btn sec petit" href="{{ url_for('cantine_hub_scan_fichier', sid=s.id) }}" target="_blank">Voir</a>
+      {% if est_dir and not s.valide %}<form method="post" action="{{ url_for('cantine_hub_scan_valider', sid=s.id) }}" style="display:inline"><button class="btn vert petit">Valider</button></form>{% endif %}
+      {% if peut_e %}<form method="post" action="{{ url_for('cantine_hub_scan_supprimer', sid=s.id) }}" style="display:inline"><button class="btn danger petit">Supprimer</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7" class="aide">Aucun document scanné.</td></tr>{% endfor %}</tbody></table></div>
+  {% if peut_e %}<form method="post" action="{{ url_for('cantine_hub_scan_televerser') }}" enctype="multipart/form-data" class="carte f"><h4>Téléverser un fichier PDF ou Excel existant</h4><div class="ch-form">
+    <label>Fichier<input type="file" name="fichier" accept=".pdf,.xlsx,.xls,.csv" required></label>
+    <label>Type<select name="type">{% for t in ['Dotation', 'Journal', 'Dépense', 'Récolte', 'Dotation jardin', 'Autre'] %}<option>{{ t }}</option>{% endfor %}</select></label><button class="btn">Téléverser</button></div></form>{% endif %}
+
+{% elif vue == 'scan_nouveau' %}
+<div class="ch-alerte"><b>Vérifiez avant d'enregistrer.</b> Aucune lecture automatique ne valide quoi que ce soit : les informations ci-dessous sont saisies par vous et la photo reste jointe comme preuve.</div>
+<div class="carte f" id="sc">
+  <div class="ch-form">
+    <button type="button" class="btn vert ch-gros" id="sc-photo">{{ icone('photo') }} Prendre une photo</button>
+    <label class="btn sec ch-gros" style="cursor:pointer;flex-direction:row">Galerie<input type="file" id="sc-galerie" accept="image/*" multiple hidden></label>
+    <label>Filtre<select id="sc-filtre"><option value="couleur">Couleur</option><option value="nb">Noir et blanc</option><option value="ecriture">Renforcer l'écriture</option></select></label>
+  </div>
+  <p class="aide">Caméra arrière par défaut ; de 1 à 10 pages ; l'image est réduite sans perdre la lisibilité de l'écriture.</p>
+  <div class="ch-miniatures" id="sc-pages"></div>
+  <div class="ch-form">
+    <label>Type<select id="sc-type">{% for t in TYPES %}<option {{ 'selected' if request.args.get('type') == t }}>{{ t }}</option>{% endfor %}</select></label>
+    <label>Date du document<input type="date" id="sc-date" value="{{ aujourdhui }}"></label>
+    <label>Item / culture<input id="sc-item" list="sc-items" maxlength="80"></label><datalist id="sc-items">{% for v in vivres %}<option value="{{ v.nom }}">{% endfor %}</datalist>
+    <label>Quantité<input id="sc-qte" inputmode="decimal" style="max-width:90px"></label><label>Unité<input id="sc-unite" maxlength="20" style="max-width:80px"></label>
+    <label>Montant (FCFA)<input id="sc-montant" inputmode="numeric" style="max-width:120px"></label>
+    <label>Nature (dépense)<select id="sc-nature">{% for n in NATURES %}<option>{{ n }}</option>{% endfor %}</select></label>
+  </div>
+  <p><button type="button" class="btn vert ch-gros" id="sc-enreg" disabled>{{ icone('enregistrer') }} Enregistrer : PDF + Excel</button> <span id="sc-msg" class="aide"></span></p>
+</div>
+<div id="sc-cam" hidden style="position:fixed;inset:0;background:#000;z-index:9999;display:none;flex-direction:column">
+  <video id="sc-video" autoplay playsinline muted style="flex:1;min-height:0;width:100%;object-fit:contain"></video>
+  <div style="display:flex;gap:12px;justify-content:center;padding:14px"><button type="button" class="btn vert ch-gros" id="sc-declencher">Capturer</button><button type="button" class="btn sec ch-gros" id="sc-fermer">Fermer</button></div>
+</div>
+<script>
+(function () {
+  var pages = [], flux = null, MAX = 10;
+  var el = function (i) { return document.getElementById(i); };
+  function filtrer(canvas, mode) {
+    if (mode === 'couleur') return;
+    var c = canvas.getContext('2d'), d = c.getImageData(0, 0, canvas.width, canvas.height), p = d.data, i, g, min = 255, max = 0;
+    for (i = 0; i < p.length; i += 4) { g = 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]; p[i] = p[i + 1] = p[i + 2] = g; if (g < min) min = g; if (g > max) max = g; }
+    var k = max > min ? 255 / (max - min) : 1;
+    for (i = 0; i < p.length; i += 4) {
+      g = (p[i] - min) * k;
+      if (mode === 'ecriture') g = g < 150 ? g * 0.55 : Math.min(255, g * 1.15 + 20);
+      else g = g < 125 ? g * 0.7 : 255;
+      p[i] = p[i + 1] = p[i + 2] = g;
+    }
+    c.putImageData(d, 0, 0);
+  }
+  function ajouter(source, w, h) {
+    if (pages.length >= MAX) { el('sc-msg').textContent = 'Maximum 10 pages.'; return; }
+    var k = Math.min(1, 1600 / Math.max(w, h)), cv = document.createElement('canvas');
+    cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+    cv.getContext('2d').drawImage(source, 0, 0, cv.width, cv.height);
+    filtrer(cv, el('sc-filtre').value);
+    pages.push(cv.toDataURL('image/jpeg', 0.74)); dessiner();
+  }
+  function dessiner() {
+    var z = el('sc-pages'); z.innerHTML = '';
+    pages.forEach(function (u, i) {
+      var f = document.createElement('figure'), im = new Image(); im.src = u; f.appendChild(im);
+      var b = document.createElement('div'); b.innerHTML = '<b>Page ' + (i + 1) + '</b><br>';
+      [['↑', -1], ['↓', 1], ['✕', 0]].forEach(function (a) { var x = document.createElement('button'); x.type = 'button'; x.className = 'btn petit sec'; x.textContent = a[0];
+        x.onclick = function () { if (a[1] === 0) pages.splice(i, 1); else { var j = i + a[1]; if (j >= 0 && j < pages.length) { var t = pages[i]; pages[i] = pages[j]; pages[j] = t; } } dessiner(); }; b.appendChild(x); });
+      f.appendChild(b); z.appendChild(f);
+    });
+    el('sc-enreg').disabled = !pages.length;
+  }
+  function arreter() { if (flux) { flux.getTracks().forEach(function (t) { t.stop(); }); flux = null; } el('sc-cam').style.display = 'none'; }
+  el('sc-photo').onclick = function () {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { el('sc-msg').textContent = 'Caméra indisponible : utilisez « Galerie ».'; return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).then(function (s) {
+      flux = s; el('sc-video').srcObject = s; el('sc-cam').hidden = false; el('sc-cam').style.display = 'flex';
+    }).catch(function () { el('sc-msg').textContent = 'Accès à la caméra refusé : utilisez « Galerie ».'; });
+  };
+  el('sc-declencher').onclick = function () { var v = el('sc-video'); if (v.videoWidth) ajouter(v, v.videoWidth, v.videoHeight); };
+  el('sc-fermer').onclick = arreter;
+  el('sc-galerie').onchange = function (e) {
+    [].forEach.call(e.target.files, function (f) { var im = new Image(); im.onload = function () { ajouter(im, im.naturalWidth, im.naturalHeight); URL.revokeObjectURL(im.src); }; im.src = URL.createObjectURL(f); });
+    e.target.value = '';
+  };
+  el('sc-enreg').onclick = function () {
+    var b = el('sc-enreg'); b.disabled = true; el('sc-msg').textContent = 'Enregistrement…';
+    fetch('{{ url_for("cantine_hub_scan_enregistrer") }}', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+      type: el('sc-type').value, date: el('sc-date').value, item: el('sc-item').value, quantite: el('sc-qte').value, unite: el('sc-unite').value,
+      montant: el('sc-montant').value, nature: el('sc-nature').value, pages: pages }) })
+      .then(function (r) { return r.json(); }).then(function (j) {
+        if (j.ok) { window.location = '{{ url_for("cantine_hub_scans") }}'; } else { el('sc-msg').textContent = j.erreur || 'Erreur.'; b.disabled = false; }
+      }).catch(function () { el('sc-msg').textContent = 'Erreur réseau : réessayez.'; b.disabled = false; });
+  };
+})();
+</script>
+{% endif %}
+{% endblock %}
