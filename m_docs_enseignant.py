@@ -49,6 +49,7 @@ FAMILLES = [
      "administrative, objectifs, résultats, notes par critère avec total et classe de performance calculés."),
     ("cert_agent", "Certificats et attestations du personnel", "Modèles « Les différents certificats » : "
      "présence au poste, direction, travail, prise de service, prise en charge."),
+    ("exam_pro", "Examens professionnels (CEAP / CAP)", "Dossier du candidat : fiche d'inscription, fiche d'ancienneté, état signalétique des services faits, bordereau de transmission des procès-verbaux. Une page par document."),
     ("cert_eleve", "Certificats des élèves", "Certificat de scolarité (nouveau format 2023, en couleur) avec QR "
      "de vérification."),
 ]
@@ -87,6 +88,18 @@ DOCS = {
     "prise_en_charge": dict(famille="cert_agent", cible="agent", qr=True,
                             titre="Certificat de prise en charge (hospitalisation)",
                             desc="Admission des fonctionnaires et assimilés : indice, budget, catégorie."),
+    "exam_inscription": dict(famille="exam_pro", cible="agent", qr=False,
+                             titre="Fiche d'inscription au CEAP / CAP",
+                             desc="Session, examen, option (EP/EM), statut (FE, ACE, privé), centre d'examen, école de provenance."),
+    "exam_anciennete": dict(famille="exam_pro", cible="agent", qr=False,
+                            titre="Fiche de renseignements et d'ancienneté du candidat",
+                            desc="Diplôme, décision d'admission au CEAP, formation, postes successivement occupés, ancienneté générale."),
+    "exam_etat_signaletique": dict(famille="exam_pro", cible="agent", qr=False,
+                                   titre="État signalétique des services faits",
+                                   desc="Recrutement, grade, reclassement, postes successivement occupés, ancienneté, années d'exercice."),
+    "exam_bordereau": dict(famille="exam_pro", cible="agent", qr=False,
+                           titre="Bordereau de transmission des procès-verbaux (épreuves pratiques et orales)",
+                           desc="Bordereau de la circonscription scolaire vers la DDEMP : sommaire, liste des candidats, nombre de pièces."),
     "certificat_scolarite": dict(famille="cert_eleve", cible="eleve", qr=True,
                                  titre="Certificat de scolarité (format 2023)",
                                  desc="Identité, matricule EducMaster, fréquentation, cours, assiduité, conduite, "
@@ -248,6 +261,28 @@ CHAMPS = {
     "conduite": ("CONDUITE", "t"),
     "travail": ("TRAVAIL", "t"),
     "observations": ("OBSERVATIONS PARTICULIÈRES", "z"),
+    "exam_session": ("Session de (année)", "t"),
+    "exam_examen": ("Examen (CEAP ou CAP)", "t"),
+    "exam_option": ("Option (EP ou EM)", "t"),
+    "exam_statut": ("Statut (FE, ACE ou Privé)", "t"),
+    "exam_centre": ("Centre d'examen choisi (celui de son département de service)", "t"),
+    "ecole_provenance": ("École de provenance", "t"),
+    "annee_ceap": ("Année d'obtention du CEAP (candidats au CAP)", "t"),
+    "annee_diplome": ("Année d'obtention du diplôme", "t"),
+    "exam_decision": ("Décision d'admission définitive au CEAP N° … du …", "t"),
+    "annee_formation": ("Année de formation professionnelle", "t"),
+    "eni": ("ENI (École Normale d'Instituteurs)", "t"),
+    "postes": ("Postes successivement occupés (une ligne par poste : année | poste | fonction)", "z"),
+    "anciennete": ("Ancienneté générale au 31 décembre de l'année en cours", "t"),
+    "annees_exercice": ("Nombre d'années d'exercice d'activités pédagogiques", "t"),
+    "date_recrutement": ("Date de recrutement (1ère prise de service)", "date"),
+    "ref_recrutement": ("Référence de l'acte de recrutement", "t"),
+    "ref_grade": ("Référence de l'acte du grade actuel", "t"),
+    "date_reclassement": ("Date de reclassement éventuel", "date"),
+    "ref_reclassement": ("Référence de l'acte de reclassement", "t"),
+    "bord_objet": ("Objet du bordereau (sommaire)", "z"),
+    "bord_liste": ("Liste des candidats (une ligne par candidat : nom, prénoms, école)", "z"),
+    "bord_nb": ("Nombre de pièces (ex. 05 x 5)", "t"),
 }
 
 _ID_ACE = ["nip", "nom_prenoms", "lieu_naissance", "date_naissance", "telephone", "email", "situation_famille",
@@ -312,6 +347,25 @@ SECTIONS = {
                              ("Signature", ["fait_a", "fait_le", "directeur_nom"])],
 }
 SECTIONS["eval_directeur"] = SECTIONS["eval_ace"]
+
+SECTIONS["exam_inscription"] = [("Examen", ["exam_session", "exam_examen", "exam_option", "exam_statut", "exam_centre"]),
+                                ("Candidat", ["nom_prenoms", "nip", "matricule", "date_naissance", "lieu_naissance",
+                                              "ecole_provenance", "cs", "annee_ceap", "date_prise_service"]),
+                                ("Signature", ["fait_a", "fait_le"])]
+SECTIONS["exam_anciennete"] = [("Candidat", ["nom_prenoms", "nip", "matricule", "date_naissance", "lieu_naissance", "grade",
+                                             "ecole_provenance", "diplome_recrutement", "annee_diplome", "exam_decision",
+                                             "date_prise_service", "fonction", "annee_formation", "eni"]),
+                               ("Postes et ancienneté", ["postes", "anciennete"]),
+                               ("Signatures", ["ecole", "directeur_titre", "directeur_nom", "ccs_nom", "fait_a", "fait_le"])]
+SECTIONS["exam_etat_signaletique"] = [("En-tête", ["departement", "cs"]),
+                                      ("Agent", ["nom_prenoms", "nip", "matricule", "date_naissance", "lieu_naissance",
+                                                 "date_recrutement", "ref_recrutement", "grade", "ref_grade",
+                                                 "date_reclassement", "ref_reclassement"]),
+                                      ("Postes et ancienneté", ["postes", "anciennete", "annees_exercice"]),
+                                      ("Signature", ["ccs_nom", "fait_a", "fait_le"])]
+SECTIONS["exam_bordereau"] = [("En-tête", ["departement", "cs"]),
+                              ("Contenu", ["bord_objet", "bord_liste", "bord_nb"]),
+                              ("Signature", ["ccs_nom", "fait_a", "fait_le"])]
 
 
 def cles_doc(doc):
@@ -1418,6 +1472,213 @@ def preparer(doc, v):
     return v
 
 
+# ------------------------------------------------------------------------------------------------ examens professionnels (2991)
+def _case(c, x, y, libelle, coche, fam, size):
+    """Case à cocher dessinée (carré + croix) suivie de son libellé ; retourne la largeur occupée."""
+    c.saveState()
+    c.setLineWidth(0.9)
+    c.rect(x, y - 1.5, 10, 10)
+    if coche:
+        c.setLineWidth(1.6)
+        c.line(x + 2, y + 0.5, x + 8, y + 6.5)
+        c.line(x + 2, y + 6.5, x + 8, y + 0.5)
+    c.restoreState()
+    c.setFont(fam["n"], size)
+    c.drawString(x + 15, y, libelle)
+    return 15 + sw(c, libelle, fam["n"], size) + 16
+
+
+def _rangee_cases(c, x, y, titre, options, valeur, fam, size):
+    c.setFont(fam["b"], size)
+    c.drawString(x, y, titre)
+    x += sw(c, titre, fam["b"], size) + 10
+    val = (valeur or "").upper()
+    for lib in options:
+        x += _case(c, x, y, lib, bool(val) and lib.upper() == val.strip(), fam, size)
+
+
+def _tableau_postes(c, x1, x2, y_haut, v, lignes, fam):
+    """Tableau « Postes successivement occupés » : N° | Année | Postes | Fonction (une ligne de saisie par poste)."""
+    cols = [x1, x1 + 30, x1 + 100, x1 + 330, x2]
+    haut = 18
+    c.saveState()
+    c.setLineWidth(0.7)
+    c.setFont(fam["b"], 10.5)
+    for i, t in enumerate(["N°", "ANNÉE", "POSTES", "FONCTION"]):
+        c.drawCentredString((cols[i] + cols[i + 1]) / 2, y_haut - 12.5, t)
+    saisies = [ln.split("|") for ln in str(v.get("postes") or "").splitlines() if ln.strip()]
+    for r in range(lignes + 1):
+        c.line(x1, y_haut - r * haut, x2, y_haut - r * haut)
+    for xx in cols:
+        c.line(xx, y_haut, xx, y_haut - (lignes) * haut)
+    c.setFont(fam["n"], 10.5)
+    for r in range(1, lignes):
+        y = y_haut - r * haut - 12.5
+        c.drawCentredString((cols[0] + cols[1]) / 2, y, str(r))
+        if r - 1 < len(saisies):
+            cel = [s.strip() for s in saisies[r - 1]] + ["", "", ""]
+            for i in range(3):
+                texte_ajuste(c, cols[i + 1] + 3, y, cols[i + 2] - cols[i + 1] - 6, cel[i], fam["b"], 10.5)
+    c.restoreState()
+    return y_haut - lignes * haut
+
+
+def _bas_page_exam(c, v, opt, y, doc, signataires):
+    signer = opt.get("signer") and not opt.get("vierge")
+    for qui, cx in signataires:
+        if qui == "ccs":
+            sig_ccs(c, v, cx, y, opt, signer)
+        elif qui == "dir":
+            sig_dir(c, v, cx, y, opt, signer)
+        else:
+            c.setFont("Times-Bold", 12.5)
+            c.drawCentredString(cx, y, qui)
+            if not v.get("nom_prenoms") or opt.get("vierge"):
+                pointilles(c, cx - 70, cx + 70, y - 60, "Times-Roman", 12)
+            else:
+                c.setFont("Times-Bold", 12)
+                c.drawCentredString(cx, y - 60, v["nom_prenoms"][:34])
+    barre_drapeau(c, 108, 30, 378, 6, "moitie")
+
+
+EXAM_TITRES = {
+    "exam_inscription": "FICHE D'INSCRIPTION",
+    "exam_anciennete": "FICHE DE RENSEIGNEMENTS",
+    "exam_etat_signaletique": "ÉTAT SIGNALÉTIQUE DES SERVICES FAITS",
+    "exam_bordereau": "BORDEREAU DE TRANSMISSION",
+}
+
+
+def dessiner_exam_pro(c, doc, v, opt):
+    """Documents du dossier du candidat aux examens professionnels (CEAP / CAP) : une page chacun."""
+    fam, size = TIMES, 12.5
+    x1, x2 = 48, 548
+    barre_drapeau(c, 195, H_PAGE - 22, 204, 6, "moitie")
+    bandeau_memp(c, H_PAGE - 33, "mempmatprim@gmail.com", marge_g=40, marge_d=556, hauteur=50)
+    cadre_titre(c, EXAM_TITRES[doc], "epais", H_PAGE - 112, 88, 507, hauteur=42, size=15 if len(EXAM_TITRES[doc]) < 30 else 13)
+    y = H_PAGE - 180
+    c.setFont("Times-Italic", 10.5)
+    if doc == "exam_inscription":
+        c.drawCentredString(W / 2, y, "DIRECTION DES EXAMENS ET CONCOURS — Examens professionnels du personnel enseignant")
+        y -= 24
+        ligne(c, x1, y, x2, [T("SESSION DE  "), V("exam_session", 0.4), T("  Statut :  "), V("exam_statut", 0.6)], v, fam, size)
+        y -= 28
+        _rangee_cases(c, x1, y, "EXAMEN :", ["CEAP", "CAP"], v.get("exam_examen"), fam, size)
+        y -= 22
+        _rangee_cases(c, x1, y, "OPTION :", ["EP", "EM"], v.get("exam_option"), fam, size)
+        y -= 22
+        _rangee_cases(c, x1, y, "STATUT :", ["FE", "ACE", "PRIVE"], (v.get("exam_statut") or "").replace("Privé", "PRIVE"), fam, size)
+        y -= 30
+        lignes = [[T("Nom et prénoms : "), V("nom_prenoms")], [T("NIP : "), V("nip", 0.7), T(" Matricule : "), V("matricule", 0.7)],
+                  [T("Né(e) le "), D("date_naissance", 0.6), T(" à "), V("lieu_naissance", 0.8)],
+                  [T("Centre d'examen choisi : "), V("exam_centre")],
+                  ("note", "(obligatoirement celui de son département de service)"),
+                  [T("École de provenance : "), V("ecole_provenance")],
+                  [T("Circonscription scolaire : "), V("cs")],
+                  [T("Année d'obtention du CEAP (candidats au CAP) : "), V("annee_ceap", 0.5)],
+                  [T("Date de première prise de service (1) : "), D("date_prise_service", 0.6)],
+                  ("note", "(1) Date de prise de service en tant que FE, ACE ou enseignant d'établissement privé autorisé.")]
+        for ln in lignes:
+            if isinstance(ln, tuple):
+                c.setFont("Times-Italic", 10)
+                c.drawString(x1 + 12, y + 4, ln[1])
+                y -= 14
+            else:
+                ligne(c, x1, y, x2, ln, v, fam, size)
+                y -= 30
+        y -= 6
+        c.setFont("Times-Roman", 12)
+        c.drawString(x1, y, "Je certifie exacts les renseignements ci-dessus fournis.")
+        y -= 28
+        ligne(c, x1, y, x2, [T("Fait à "), S("fait_a", 90), T(", le "), S("fait_le", 110)], v, fam, size, align="r")
+        _bas_page_exam(c, v, opt, y - 36, doc, [("Signature du candidat", 440)])
+    elif doc == "exam_anciennete":
+        c.drawCentredString(W / 2, y, "DIRECTION DES EXAMENS ET CONCOURS")
+        y -= 28
+        lignes = [[T("NOM ET PRÉNOMS : "), V("nom_prenoms")], [T("NIP : "), V("nip", 0.6), T(" Matricule : "), V("matricule", 0.6)],
+                  [T("DATE ET LIEU DE NAISSANCE : "), D("date_naissance", 0.5), T(" à "), V("lieu_naissance", 0.8)],
+                  [T("GRADE ACTUEL : "), V("grade")], [T("ÉCOLE DE PROVENANCE : "), V("ecole_provenance")],
+                  [T("DIPLÔME : "), V("diplome_recrutement", 1), T(" ANNÉE D'OBTENTION : "), V("annee_diplome", 0.45)],
+                  [T("DÉCISION D'ADMISSION DÉFINITIVE AU CEAP N° : "), V("exam_decision")],
+                  [T("DATE DE PREMIÈRE PRISE DE SERVICE : "), D("date_prise_service", 0.6), T(" EN QUALITÉ DE : "), V("fonction", 0.7)],
+                  [T("ANNÉE DE FORMATION PROFESSIONNELLE : "), V("annee_formation", 0.5), T(" ENI : "), V("eni", 0.6)]]
+        for ln in lignes:
+            ligne(c, x1, y, x2, ln, v, fam, 11.5)
+            y -= 22.5
+        y -= 4
+        c.setFont("Times-Bold", 12)
+        c.drawString(x1, y, "POSTES SUCCESSIVEMENT OCCUPÉS")
+        y = _tableau_postes(c, x1, x2, y - 8, v, 8, fam) - 20
+        ligne(c, x1, y, x2, [T("ANCIENNETÉ GÉNÉRALE AU 31 DÉCEMBRE DE L'ANNÉE EN COURS : "), V("anciennete")], v, fam, 11.5)
+        y -= 24
+        c.setFont("Times-Roman", 11.5)
+        c.drawString(x1, y, "Je certifie exacts les renseignements ci-dessus fournis.")
+        y -= 22
+        ligne(c, x1, y, x2, [T("Fait à "), S("fait_a", 90), T(", le "), S("fait_le", 110)], v, fam, 11.5, align="r")
+        c.setFont("Times-Bold", 11)
+        c.drawString(x1, y - 22, "VU ET CERTIFIÉ EXACT")
+        _bas_page_exam(c, v, opt, y - 38, doc, [("Le candidat", 100), ("dir", 285), ("ccs", 452)])
+    elif doc == "exam_etat_signaletique":
+        c.setFont("Times-Bold", 10.5)
+        dep = (v.get("departement") or "").upper()
+        c.drawString(x1, y, "DIRECTION DÉPARTEMENTALE DES ENSEIGNEMENTS MATERNEL ET PRIMAIRE" + (f" DU {dep}" if dep else ""))
+        y -= 15
+        cs = (v.get("cs") or "").upper()
+        c.drawString(x1, y, "CIRCONSCRIPTION SCOLAIRE DE : " + cs)
+        y -= 28
+        lignes = [[T("NOM : "), V("nom_prenoms")], [T("NIP : "), V("nip", 0.6), T(" Matricule : "), V("matricule", 0.6)],
+                  [T("DATE ET LIEU DE NAISSANCE : "), D("date_naissance", 0.5), T(" à "), V("lieu_naissance", 0.8)],
+                  [T("DATE DE RECRUTEMENT (1ère prise de service) : "), D("date_recrutement", 0.5)],
+                  [T("RÉFÉRENCE DE L'ACTE : "), V("ref_recrutement")], [T("GRADE ACTUEL : "), V("grade")],
+                  [T("RÉFÉRENCE DE L'ACTE : "), V("ref_grade")],
+                  [T("DATE DE RECLASSEMENT ÉVENTUEL : "), D("date_reclassement", 0.5)],
+                  [T("RÉFÉRENCE DE L'ACTE : "), V("ref_reclassement")]]
+        for ln in lignes:
+            ligne(c, x1, y, x2, ln, v, fam, 11.5)
+            y -= 22
+        y -= 2
+        c.setFont("Times-Bold", 12)
+        c.drawCentredString(W / 2, y, "POSTES SUCCESSIVEMENT OCCUPÉS")
+        y = _tableau_postes(c, x1, x2, y - 8, v, 8, fam) - 20
+        ligne(c, x1, y, x2, [T("ANCIENNETÉ GÉNÉRALE AU 31 DÉCEMBRE : "), V("anciennete")], v, fam, 11.5)
+        y -= 22
+        ligne(c, x1, y, x2, [T("NOMBRE D'ANNÉES D'EXERCICE D'ACTIVITÉS PÉDAGOGIQUES : "), V("annees_exercice", 0.5)], v, fam, 11.5)
+        y -= 24
+        c.setFont("Times-Roman", 11.5)
+        c.drawString(x1, y, "Je certifie les renseignements ci-dessus fournis.")
+        y -= 22
+        ligne(c, x1, y, x2, [T("Fait à "), S("fait_a", 90), T(", le "), S("fait_le", 110)], v, fam, 11.5, align="r")
+        c.setFont("Times-Bold", 11)
+        c.drawString(x1, y - 22, "VU ET CERTIFIÉ EXACT")
+        _bas_page_exam(c, v, opt, y - 38, doc, [("ccs", 150), ("L'intéressé(e)", 455)])
+    else:  # exam_bordereau
+        ligne(c, x1, y, x2, [T("DDEMP : "), V("departement")], v, fam, size)
+        y -= 26
+        ligne(c, x1, y, x2, [T("CIRCONSCRIPTION SCOLAIRE : "), V("cs")], v, fam, size)
+        y -= 26
+        ligne(c, x1, y, x2, [T("Nombre de pièces : "), V("bord_nb", 0.3)], v, fam, size)
+        y -= 30
+        liste = [ln.strip() for ln in str(v.get("bord_liste") or "").splitlines() if ln.strip()]
+        sommaire = (v.get("bord_objet") or "") + ("<br/>" + "<br/>".join(f"{i}- {t}" for i, t in enumerate(liste, 1)) if liste else "")
+        st = ParagraphStyle("bd", fontName="Times-Roman", fontSize=11.5, leading=15)
+        cel = Table([[Paragraph("N° d'ordre", ParagraphStyle("bdh", parent=st, fontName="Times-Bold", alignment=TA_CENTER)),
+                      Paragraph("Nombre de pièces", ParagraphStyle("bdh2", parent=st, fontName="Times-Bold", alignment=TA_CENTER)),
+                      Paragraph("S O M M A I R E", ParagraphStyle("bdh3", parent=st, fontName="Times-Bold", alignment=TA_CENTER)),
+                      Paragraph("Observation", ParagraphStyle("bdh4", parent=st, fontName="Times-Bold", alignment=TA_CENTER))],
+                     [Paragraph("01", st), Paragraph(v.get("bord_nb") or "", st), Paragraph(sommaire or "&nbsp;", st),
+                      Paragraph("Pour attribution à la DDEMP", st)]],
+                    colWidths=[50, 70, 270, 110], rowHeights=[None, 300])
+        cel.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.8, colors.black), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                                 ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eeeeee"))]))
+        _w, h = cel.wrap(x2 - x1, 400)
+        cel.drawOn(c, x1, y - h)
+        y -= h + 28
+        ligne(c, x1, y, x2, [T("Fait à "), S("fait_a", 90), T(", le "), S("fait_le", 110)], v, fam, size, align="r")
+        _bas_page_exam(c, v, opt, y - 26, doc, [("ccs", 420)])
+    c.showPage()
+
+
+
 def construire_pdf(doc, lots, titre):
     """lots = [(valeurs, options)] -> bytes PDF (une ou plusieurs personnes)."""
     import io
@@ -1430,6 +1691,8 @@ def construire_pdf(doc, lots, titre):
         fam = DOCS[doc]["famille"]
         if fam == "eval":
             dessiner_eval(c, doc, v, opt)
+        elif fam == "exam_pro":
+            dessiner_exam_pro(c, doc, v, opt)
         elif doc == "certificat_scolarite":
             dessiner_certificat_scolarite(c, v, opt)
         else:
@@ -1757,6 +2020,15 @@ def enregistrer(app, H):
             else:
                 v.update(sup_titre="Le supérieur hiérarchique", sup_nom="", resp_titre="Le Chef d'établissement",
                          resp_nom=ea["directeur_nom"], ddes=ea["departement"].upper(), etablissement=ea["ecole"])
+            return v
+        if DOCS[doc]["famille"] == "exam_pro":
+            an = date.today().year
+            v.update(exam_session=str(an), exam_examen="CEAP", exam_option="EP", exam_centre=ea["departement"],
+                     ecole_provenance=ea["ecole"], annee_ceap="", annee_diplome="", exam_decision="", annee_formation="",
+                     eni="", postes="", anciennete="", annees_exercice="", date_recrutement=v.get("date_prise_service", ""),
+                     ref_recrutement="", ref_grade="", date_reclassement="", ref_reclassement="", bord_liste="",
+                     bord_nb="", bord_objet=f"Transmission des procès-verbaux d'épreuves pratiques et orales des candidats "
+                                            f"au CEAP — option école primaire, session {an}")
             return v
         # certificats du personnel
         prise_ecole = v.pop("_prise_ecole", "")

@@ -124,11 +124,11 @@
   function dessiner() {
     var box = etat.ov.firstChild; box.innerHTML = '';
     var tete = el('div', 'padding:12px 16px;border-bottom:1px solid #e4e7ec;display:flex;justify-content:space-between;align-items:center;gap:8px', '<b style="font-size:16px">' + xml(conf.titre) + '</b>');
-    var x = el('button', 'border:0;background:none;font-size:20px;cursor:pointer;color:#1d2939', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Fermer');
+    var x = el('button', 'border:0;background:none;font-size:20px;cursor:pointer;color:#1d2939', 'X'); x.type = 'button'; x.setAttribute('aria-label', 'Fermer');
     x.onclick = function () { if (!etat.pages.length && !etat.lignes.some(function (l) { return l.some(Boolean); }) || confirm('Fermer le scanner ? Les photos et la liste non exportées seront perdues.')) fermer(); };
     tete.appendChild(x); box.appendChild(tete);
     var tabs = el('div', 'display:flex;gap:6px;padding:8px 16px;border-bottom:1px solid #e4e7ec');
-    [['photos', '📷 Photos (' + etat.pages.length + ')'], ['liste', '📝 Liste des noms']].forEach(function (t) {
+    [['photos', 'Photos (' + etat.pages.length + ')'], ['liste', 'Liste des noms']].forEach(function (t) {
       var b = el('button', (t[0] === etat.onglet ? bp : bs), t[1]); b.type = 'button'; b.setAttribute('data-onglet', t[0]);
       b.onclick = function () { lireListe(); etat.onglet = t[0]; if (t[0] !== 'photos') arreterCamera(); dessiner(); }; tabs.appendChild(b);
     });
@@ -141,10 +141,10 @@
     var video = el('video', 'width:100%;max-height:46vh;background:#000;border-radius:8px;object-fit:contain;display:none'); video.setAttribute('playsinline', ''); video.muted = true;
     var msg = el('div', 'color:#667085;font-size:13px;margin:4px 0', 'Placez le document bien à plat, dans une bonne lumière, puis appuyez sur « Prendre la photo » (jusqu’à ' + MAX_PAGES + ' pages).');
     var barre = el('div', 'display:flex;flex-wrap:wrap;gap:8px;margin:8px 0');
-    var bCam = el('button', bp, '📷 Ouvrir la caméra'), bPhoto = el('button', bp, '● Prendre la photo'), bChg = el('button', bs, '🔄 Changer de caméra');
+    var bCam = el('button', bp, 'Ouvrir la caméra'), bPhoto = el('button', bp, 'Prendre la photo'), bChg = el('button', bs, 'Changer de caméra');
     var fi = el('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.multiple = true; fi.style.display = 'none'; fi.setAttribute('capture', 'environment');
     var fi2 = el('input'); fi2.type = 'file'; fi2.accept = 'image/*'; fi2.multiple = true; fi2.style.display = 'none';
-    var bFich = el('button', bs, '🖼 Choisir des images'); [bCam, bPhoto, bChg, bFich].forEach(function (b) { b.type = 'button'; });
+    var bFich = el('button', bs, 'Choisir des images'); [bCam, bPhoto, bChg, bFich].forEach(function (b) { b.type = 'button'; });
     bPhoto.style.display = bChg.style.display = 'none';
     barre.appendChild(bCam); barre.appendChild(bPhoto); barre.appendChild(bChg); barre.appendChild(bFich); barre.appendChild(fi); barre.appendChild(fi2);
     corps.appendChild(msg); corps.appendChild(barre); corps.appendChild(video);
@@ -176,7 +176,7 @@
     // pages, filtres, actions
     var zone = el('div'); corps.appendChild(zone);
     function majVignettes() { zone.innerHTML = ''; rendrePages(zone, function () { majVignettes(); majTete(); }); }
-    function majTete() { var b = etat.ov.querySelector('[data-onglet="photos"]'); if (b) b.textContent = '📷 Photos (' + etat.pages.length + ')'; }
+    function majTete() { var b = etat.ov.querySelector('[data-onglet="photos"]'); if (b) b.textContent = 'Photos (' + etat.pages.length + ')'; }
     majVignettes();
     if (etat.flux === null && etat.pages.length === 0) { /* la caméra s'ouvre à la demande (autorisation du navigateur) */ }
   }
@@ -196,7 +196,7 @@
     });
     zone.appendChild(mini);
     var act = el('div', 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center');
-    var bSup = el('button', bs, '🗑 Supprimer cette page'), bPdf = el('button', bp, '⬇ Télécharger le PDF (' + etat.pages.length + ' page' + (etat.pages.length > 1 ? 's' : '') + ')'); bSup.type = bPdf.type = 'button'; bPdf.setAttribute('data-act', 'pdf');
+    var bSup = el('button', bs, 'Supprimer cette page'), bPdf = el('button', bp, 'Télécharger le PDF (' + etat.pages.length + ' page' + (etat.pages.length > 1 ? 's' : '') + ')'); bSup.type = bPdf.type = 'button'; bPdf.setAttribute('data-act', 'pdf');
     bSup.onclick = function () { etat.pages.splice(etat.cur, 1); etat.cur = Math.max(0, etat.cur - 1); rafraichir(); };
     bPdf.onclick = function () { exporterPdf(); };
     act.appendChild(bSup); act.appendChild(bPdf); zone.appendChild(act);
@@ -217,7 +217,7 @@
     }
     corps.appendChild(el('div', 'color:#667085;font-size:13px;margin:4px 0', 'Tapez les noms en regardant la photo. Vous pouvez aussi <b>coller une liste</b> (un élève par ligne, colonnes séparées par une tabulation ou un point-virgule).'));
     var coller = el('textarea', 'width:100%;box-sizing:border-box;min-height:54px;border:1px solid #98a2b3;border-radius:8px;padding:6px;font:inherit'); coller.placeholder = 'Coller ici une liste…'; coller.setAttribute('data-coller', '1');
-    var bAj = el('button', bs, '➕ Ajouter la liste collée'); bAj.type = 'button';
+    var bAj = el('button', bs, '+ Ajouter la liste collée'); bAj.type = 'button';
     bAj.onclick = function () {
       lireListe(); var vides = etat.lignes.filter(function (l) { return l.some(Boolean); });
       coller.value.split(/\r?\n/).forEach(function (ln) { if (!ln.trim()) return; var p = ln.split(/\t|;/).map(function (s) { return s.trim(); }); vides.push(conf.colonnes.map(function (_, i) { return p[i] || ''; })); });
@@ -234,14 +234,14 @@
     });
     t.appendChild(tb); tw.appendChild(t); corps.appendChild(tw);
     var act = el('div', 'display:flex;gap:8px;flex-wrap:wrap');
-    var b10 = el('button', bs, '➕ 10 lignes'), bX = el('button', bp, '⬇ Excel (.xlsx)'), bC = el('button', bs, '⬇ CSV'); b10.type = bX.type = bC.type = 'button'; bX.setAttribute('data-act', 'xlsx');
+    var b10 = el('button', bs, '+ 10 lignes'), bX = el('button', bp, 'Excel (.xlsx)'), bC = el('button', bs, 'CSV'); b10.type = bX.type = bC.type = 'button'; bX.setAttribute('data-act', 'xlsx');
     b10.onclick = function () { lireListe(); for (var i = 0; i < 10; i++) etat.lignes.push(conf.colonnes.map(function () { return ''; })); dessiner(); };
     function pleines() { lireListe(); return etat.lignes.filter(function (l) { return l.some(Boolean); }); }
     bX.onclick = function () { var p = pleines(); if (!p.length) { alert('La liste est vide.'); return; } telecharger(xlsx(conf.colonnes, p), 'liste-' + dateIso() + '.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); };
     bC.onclick = function () { var p = pleines(); if (!p.length) { alert('La liste est vide.'); return; } var q = function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }; telecharger(enc.encode('﻿' + [conf.colonnes].concat(p).map(function (r) { return r.map(q).join(';'); }).join('\r\n')), 'liste-' + dateIso() + '.csv', 'text/csv;charset=utf-8'); };
     act.appendChild(b10); act.appendChild(bX); act.appendChild(bC);
     if (typeof conf.onImporter === 'function') {
-      var bI = el('button', 'padding:8px 12px;border:0;border-radius:8px;background:#1B7F3B;color:#fff;cursor:pointer;font-size:14px', '✔ ' + xml(conf.libelleImport)); bI.type = 'button'; bI.setAttribute('data-act', 'importer');
+      var bI = el('button', 'padding:8px 12px;border:0;border-radius:8px;background:#1B7F3B;color:#fff;cursor:pointer;font-size:14px', '' + xml(conf.libelleImport)); bI.type = 'button'; bI.setAttribute('data-act', 'importer');
       bI.onclick = function () { var p = pleines(); if (!p.length) { alert('La liste est vide.'); return; } if (!confirm('Importer ' + p.length + ' ligne(s) ?')) return; try { conf.onImporter(p.map(function (l) { var o = {}; conf.colonnes.forEach(function (c, i) { o[c] = l[i]; }); return o; })); fermer(); } catch (e) { alert('Import impossible : ' + e.message); } };
       act.appendChild(bI);
     }
@@ -253,7 +253,7 @@
     if (document.getElementById('scandoc-fab')) return;
     var st = document.createElement('style'); st.textContent = '@media print{#scandoc-fab{display:none!important}}'; document.head.appendChild(st);
     var b = document.createElement('button'); b.id = 'scandoc-fab'; b.type = 'button'; b.title = 'Scanner un document (appareil photo)'; b.setAttribute('aria-label', 'Scanner un document');
-    b.textContent = '📷'; b.style.cssText = 'position:fixed;right:14px;bottom:76px;z-index:9999;width:48px;height:48px;border-radius:50%;border:0;background:#1F4E79;color:#fff;font-size:22px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)';
+    b.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'; b.style.cssText = 'position:fixed;right:14px;bottom:76px;z-index:9999;width:48px;height:48px;border-radius:50%;border:0;background:#1F4E79;color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)';
     b.onclick = function () { ouvrir(); }; document.body.appendChild(b);
   }
   global.ScanDoc = { ouvrir: ouvrir, configurer: function (o) { Object.keys(o || {}).forEach(function (k) { conf[k] = o[k]; }); }, xlsx: xlsx, pdf: pdf, fermer: fermer };
