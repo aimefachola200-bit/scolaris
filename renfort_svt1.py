@@ -1,0 +1,111 @@
+# -*- coding: utf-8 -*-
+"""v2.9.52 : renfort SVT, classe de 1ere (15 epreuves APC)."""
+NIV = "1ère"
+MAT = "SVT"
+COMP = "Traiter une situation en mobilisant les savoirs et les démarches des sciences de la vie et de la Terre."
+DUREE = "2 h"
+P = (5, 5, 5, 3)
+
+
+def _e(ctx, sup, tache, qs):
+    return dict(ctx=ctx, sup=sup, tache=tache, items=[(q, P[i], r) for i, (q, r) in enumerate(qs)])
+
+
+T = "Tu es invité(e) à répondre aux consignes ci-après."
+DATA = [
+_e("Un étudiant en médecine explique la contraction musculaire à des élèves de 1ère.",
+   "Le muscle strié squelettique se contracte quand il reçoit un message nerveux. L'énergie vient de l'hydrolyse de l'ATP.", T,
+   [("Définis : ATP et unité motrice.", "ATP : molécule qui fournit l'énergie aux cellules ; unité motrice : un motoneurone et les fibres musculaires qu'il commande."),
+    ("Décris les étapes de la contraction musculaire.", "Message nerveux, libération d'un médiateur, glissement des filaments d'actine et de myosine, raccourcissement du muscle."),
+    ("Explique l'origine de la fatigue musculaire.", "Épuisement des réserves, accumulation d'acide lactique, manque d'oxygène."),
+    ("Prolongement : dis quelle précaution prendre avant un effort intense.", "Échauffement progressif et hydratation.")]),
+_e("Un infirmier présente le rôle du système nerveux dans la douleur et le réflexe.",
+   "Un influx nerveux se propage le long de l'axone d'un neurone puis passe à un autre neurone par la synapse grâce à un neurotransmetteur.", T,
+   [("Définis : neurone, synapse et influx nerveux.", "Neurone : cellule nerveuse ; synapse : zone de contact entre deux neurones ; influx : signal électrique transmis le long du neurone."),
+    ("Décris la transmission synaptique.", "L'influx libère un neurotransmetteur qui traverse la fente synaptique et stimule le neurone suivant."),
+    ("Explique l'effet d'une drogue sur la synapse.", "Elle perturbe les neurotransmetteurs, modifiant sensations et comportement."),
+    ("Prolongement : dis pourquoi l'alcool est interdit aux conducteurs.", "Il retarde la transmission nerveuse et allonge le temps de réaction.")]),
+_e("Une étude porte sur le fonctionnement du rein.",
+   "Le rein filtre environ 180 litres de plasma par jour et produit environ 1,5 litre d'urine.", T,
+   [("Définis : néphron et filtration glomérulaire.", "Néphron : unité fonctionnelle du rein ; filtration : passage du plasma du sang dans la capsule du néphron."),
+    ("Dis comment est élaborée l'urine définitive.", "Filtration puis réabsorption (eau, glucose, sels) et sécrétion."),
+    ("Explique pourquoi la présence de glucose dans l'urine est anormale.", "Normalement tout le glucose est réabsorbé ; sa présence révèle un diabète ou un défaut du rein."),
+    ("Prolongement : propose deux gestes pour protéger les reins.", "Boire de l'eau, limiter le sel et les médicaments sans avis médical (deux au choix).")]),
+_e("Un exposé aborde la régulation de la glycémie.",
+   "Après un repas, la glycémie monte ; le pancréas sécrète de l'insuline. À jeun, le glucagon libère du glucose stocké.", T,
+   [("Dis quel est le rôle de l'insuline et du glucagon.", "Insuline : baisse la glycémie ; glucagon : l'augmente."),
+    ("Explique la notion de régulation.", "Mécanisme qui ramène une grandeur à sa valeur normale (rétroaction)."),
+    ("Dis quelles sont les différences entre diabète de type 1 et de type 2.", "Type 1 : manque d'insuline (auto-immun) ; type 2 : résistance à l'insuline, lié au mode de vie."),
+    ("Prolongement : dis comment prévenir le diabète de type 2.", "Alimentation équilibrée, activité physique, poids contrôlé.")]),
+_e("Une sage-femme explique la contraception hormonale.",
+   "La pilule contient des hormones qui bloquent l'ovulation en agissant sur le cerveau et les ovaires.", T,
+   [("Définis : ovulation et rétrocontrôle.", "Ovulation : libération de l'ovule ; rétrocontrôle : action d'une hormone sur la glande qui a déclenché sa production."),
+    ("Explique comment la pilule empêche la grossesse.", "Elle maintient un taux hormonal qui bloque la libération des hormones hypophysaires et donc l'ovulation."),
+    ("Cite deux autres méthodes contraceptives et leur principe.", "Préservatif : barrière ; stérilet : empêche la nidation ; implant : hormone (deux au choix)."),
+    ("Prolongement : dis pourquoi le préservatif reste conseillé même avec une autre contraception.", "Il protège aussi contre les IST.")]),
+_e("Un laboratoire analyse la transmission d'une maladie génétique.",
+   "La drépanocytose est autosomique récessive. Deux parents sains hétérozygotes ont un enfant malade.", T,
+   [("Définis : allèle, génotype et phénotype.", "Allèle : forme d'un gène ; génotype : ensemble des allèles ; phénotype : caractère observable."),
+    ("Dis pourquoi des parents sains peuvent avoir un enfant malade.", "Ils portent chacun un allèle récessif ; l'enfant peut recevoir les deux."),
+    ("Calcule le risque pour chaque enfant d'être malade.", "1 sur 4 (25 %)."),
+    ("Prolongement : dis quelle attitude adopter face à une famille touchée.", "Conseil génétique, soutien, absence de discrimination.")]),
+_e("Un cours de génétique présente les croisements de Mendel.",
+   "Mendel croise des pois à graines lisses (dominant L) et à graines ridées (récessif r).", T,
+   [("Énonce la loi d'uniformité de la F1.", "Le croisement de deux lignées pures donne en F1 des individus tous identiques."),
+    ("Détermine le résultat de LL × rr, puis de Lr × Lr.", "F1 : 100 % Lr lisses ; F2 : 3/4 lisses, 1/4 ridées."),
+    ("Explique ce qu'est un test-cross.", "Croisement avec un individu récessif pour connaître le génotype d'un individu dominant."),
+    ("Prolongement : dis pourquoi Mendel a réussi grâce au choix du pois.", "Caractères tranchés, cycle court, fécondation contrôlable.")]),
+_e("Un chercheur explique comment l'ADN commande la fabrication des protéines.",
+   "Le gène est transcrit en ARN messager, qui est traduit en protéine dans le cytoplasme.", T,
+   [("Définis : transcription et traduction.", "Transcription : copie d'un gène en ARNm ; traduction : fabrication d'une protéine d'après l'ARNm."),
+    ("Dis où se déroulent ces deux étapes.", "Transcription dans le noyau ; traduction dans le cytoplasme (ribosomes)."),
+    ("Explique l'effet d'une mutation.", "Une modification de l'ADN peut changer la protéine et provoquer une maladie ou un nouveau caractère."),
+    ("Prolongement : cite deux facteurs mutagènes.", "Rayons X, UV, substances chimiques (deux au choix).")]),
+_e("Une équipe étudie l'immunité acquise.",
+   "Lors d'une infection, les lymphocytes B produisent des anticorps spécifiques ; les lymphocytes T détruisent les cellules infectées.", T,
+   [("Distingue immunité innée et acquise.", "Innée : défenses immédiates non spécifiques ; acquise : réponse spécifique avec mémoire."),
+    ("Dis le rôle des lymphocytes B et T.", "B : anticorps ; T : destruction des cellules infectées et coordination."),
+    ("Explique pourquoi le vaccin donne une immunité durable.", "Il crée des cellules mémoire."),
+    ("Prolongement : dis pourquoi les rappels de vaccin sont nécessaires.", "Pour maintenir un niveau de protection suffisant.")]),
+_e("Un exposé aborde la sélection naturelle.",
+   "Des moustiques exposés à un insecticide sont d'abord tués ; au fil des années, des moustiques résistants dominent.", T,
+   [("Définis : sélection naturelle.", "Survie et reproduction préférentielles des individus les mieux adaptés au milieu."),
+    ("Explique l'apparition de la résistance.", "Quelques moustiques portaient déjà une mutation de résistance ; ils survivent, se reproduisent et la transmettent."),
+    ("Dis pourquoi la résistance aux antibiotiques est un problème de santé publique.", "Certaines bactéries deviennent insensibles aux traitements."),
+    ("Prolongement : propose deux règles pour bien utiliser les antibiotiques.", "Prescription médicale, traitement complet, pas d'automédication (deux au choix).")]),
+_e("Une classe réfléchit à l'origine de l'homme.",
+   "Des fossiles d'hominidés ont été découverts en Afrique de l'Est : Australopithèques, Homo habilis, Homo erectus.", T,
+   [("Classe ces espèces de la plus ancienne à la plus récente.", "Australopithèque, Homo habilis, Homo erectus, Homo sapiens."),
+    ("Cite deux caractères de l'évolution du genre Homo.", "Augmentation du volume du crâne, bipédie, usage d'outils, langage (deux au choix)."),
+    ("Dis pourquoi l'Afrique est le berceau de l'humanité.", "Les plus anciens fossiles d'hominidés y ont été trouvés."),
+    ("Prolongement : explique pourquoi les hommes ne descendent pas du singe actuel.", "Hommes et singes actuels ont un ancêtre commun ancien.")]),
+_e("Un géologue explique la formation des roches magmatiques et métamorphiques.",
+   "Le granite se forme par refroidissement lent d'un magma en profondeur ; le basalte par refroidissement rapide en surface.", T,
+   [("Définis : roche magmatique et roche métamorphique.", "Magmatique : issue du refroidissement du magma ; métamorphique : roche transformée par la pression et la température."),
+    ("Explique la différence de texture entre granite et basalte.", "Granite : gros cristaux (refroidissement lent) ; basalte : cristaux fins (refroidissement rapide)."),
+    ("Cite un exemple de roche métamorphique et sa roche d'origine.", "Marbre issu du calcaire ; gneiss issu du granite (un au choix)."),
+    ("Prolongement : cite une utilisation du granite.", "Construction, pavés, monuments.")]),
+_e("Une étude sur le climat de la Terre à travers les âges.",
+   "Les teneurs en gaz carbonique ont varié ; depuis la révolution industrielle, elles augmentent rapidement.", T,
+   [("Définis : changement climatique.", "Modification durable du climat moyen de la planète."),
+    ("Dis quelle est l'origine humaine du réchauffement récent.", "Émissions de gaz à effet de serre par combustibles fossiles, déforestation, agriculture."),
+    ("Cite deux conséquences pour l'Afrique de l'Ouest.", "Sécheresses, inondations, élévation du niveau de la mer, baisse des rendements (deux au choix)."),
+    ("Prolongement : propose deux actions d'adaptation.", "Cultures résistantes, reboisement, digues, alertes météo (deux au choix).")]),
+_e("Un projet de ta commune vise la gestion durable des déchets.",
+   "Les déchets organiques peuvent être compostés ; les plastiques recyclés ; certains déchets dangereux doivent être traités.", T,
+   [("Classe les déchets : épluchures, sachets, piles, verre.", "Organiques : épluchures ; plastique : sachets ; dangereux : piles ; recyclable : verre."),
+    ("Explique le principe du compostage.", "Décomposition de matières organiques par des micro-organismes en un engrais naturel."),
+    ("Cite deux risques sanitaires d'une décharge non contrôlée.", "Pollution de l'eau, maladies, moustiques, rats, fumées (deux au choix)."),
+    ("Prolongement : propose un projet de valorisation des déchets.", "Compost, recyclage artisanal, collecte organisée.")]),
+_e("Un agriculteur observe que les tiges de ses plants poussent vers la lumière.",
+   "Les plantes réagissent à la lumière (phototropisme) et à la gravité (géotropisme) grâce à des hormones végétales, les auxines.", T,
+   [("Définis : phototropisme et auxine.", "Phototropisme : croissance orientée vers la lumière ; auxine : hormone végétale de croissance."),
+    ("Explique pourquoi la tige se courbe vers la lumière.", "Les auxines se concentrent du côté ombragé et y font allonger les cellules davantage."),
+    ("Cite deux usages agricoles des hormones végétales.", "Bouturage, maturation des fruits, désherbants sélectifs (deux au choix)."),
+    ("Prolongement : dis pourquoi on place les plantes d'intérieur près d'une fenêtre.", "Pour qu'elles reçoivent la lumière nécessaire à la photosynthèse.")]),
+
+]
+
+
+def epreuves(E):
+    return [E(MAT, NIV, DUREE, COMP, d["ctx"], d["sup"], d["tache"], d["items"]) for d in DATA]

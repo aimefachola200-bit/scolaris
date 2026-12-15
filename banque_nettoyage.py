@@ -193,6 +193,137 @@ def classe_annoncee(texte):
     return ""
 
 
+# ---- v2.9.51 : reparation des epreuves melangees ou incompletes (ex. Francais 4e suivi de PCT et de Maths) ----
+_RESTE = re.compile(r"^\s*(archidioc[eè]se.*|direction dioc[eé]saine.*|enseignement catholique|(?:1\s*)?er\s+cycle|ab|mestfp|g[eé]n[eé]ral de .*|general de .*|20\d\d\s*[-–/]\s*(?:20)?\d\d|"
+                    r"(?:1er|2e|2nd|premier|second)?\s*semestre|0|\d{1,2})\s*$", re.I)
+_BANDEAU = re.compile(r"^\s*(premi[eè]re?|deuxi[eè]me|second|troisi[eè]me|1er|2e|3e)\s+(devoir|production)\b.*$", re.I | re.M)
+_PCT_A = re.compile(r"^\s*(Comp[ée]tences?\s+disciplinaires?\s+[ée]valu[ée]es?\b|A\s*[-–]\s*CHIMIE)", re.I)
+_PCT_B = re.compile(r"^\s*B\s*[-–]\s*PHYSIQUE", re.I)
+PCT_NOM = "Physique-Chimie-Technologie"
+
+
+def _purger(t):
+    """Retire les restes d'en-tete et de pied de page (Archidiocese, ER CYCLE, 0 isole, bandeaux) et les blancs superflus."""
+    L = [l for l in t.split("\n") if not re.match(r"^\s*(archidioc[eè]se|direction dioc[eé]saine)", l, re.I)]
+    while L and (not L[0].strip() or _RESTE.match(L[0]) or _BANDEAU.match(L[0])):
+        L.pop(0)
+    while L and (not L[-1].strip() or _RESTE.match(L[-1]) or _BANDEAU.match(L[-1])):
+        L.pop()
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(L)).strip()
+
+
+def _sans_doublon(t):
+    """Supprime une 'Situation d'evaluation' repetee."""
+    out, vus = [], set()
+    for p in re.split(r"(?m)^(?=\s*Situation\s+d.\s*[ée]valuation)", t):
+        cle = re.sub(r"\W+", "", p.lower())[:200]
+        if cle and cle in vus and len(p.split()) > 20:
+            continue
+        vus.add(cle)
+        out.append(p)
+    return "".join(out).strip()
+
+
+def _matiere_section(s, defaut):
+    if _PCT_A.match(s) or _PCT_B.match(s) or re.search(r"(?i)comp[ée]tences? disciplinaires? [ée]valu|CHIMIE ET TECHNOLOGIE|PHYSIQUE ET TECHNOLOGIE", s[:600]):
+        return PCT_NOM
+    sc = {m: len(re.findall(r, s, re.I)) for m, r in _MOTS.items()}
+    haut = max(sc, key=sc.get)
+    if haut != defaut and sc[haut] >= 6 and sc[haut] >= 2 * max(1, sc.get(defaut, 0)):
+        return haut
+    return defaut
+
+
+def _debut_valide(t):
+    """Une epreuve de francais composable commence par sa situation / son texte, pas par des questions orphelines."""
+    L = [l for l in t.split("\n") if l.strip()]
+    if not L:
+        return False
+    p = L[0].strip()
+    if p[:1].islower() or re.match(r"^[a-h]\s*[-–)]|^\d{1,2}\s*[-–.)]|^C\s?[1-4]\b", p):
+        return False
+    if re.match(r"(?i)^consignes?\b", p) and not re.search(r"(?i)situation", t[:400]):
+        return False
+    return True
+
+
+def _reparer_groupe(ep):
+    """Apres nettoyage : coupe aux bandeaux de page, range chaque morceau dans sa matiere (Francais / PCT / Maths),
+    reconstitue la PCT (partie A puis partie B), purge les restes d'en-tete, elimine les doublons et ecarte les fragments sans debut."""
+    morceaux = []
+    for n in ep:
+        parts, last = [], 0
+        for m in _BANDEAU.finditer(n["texte"]):
+            parts.append(n["texte"][last:m.start()])
+            last = m.end()
+        parts.append(n["texte"][last:])
+        parts = [p for p in parts if p.strip()]
+        if len(parts) >= 2 and all(len(p.split()) >= 40 for p in parts):
+            prec = None
+            for p in parts:
+                mat = _matiere_section(p.strip(), n.get("matiere", ""))
+                if prec is not None and prec["matiere"] == mat:
+                    prec["texte"] += "\n\n" + p        # bandeau = simple en-tete de page : on recolle
+                else:
+                    prec = dict(n, texte=p, matiere=mat)
+                    morceaux.append(prec)
+        else:
+            morceaux.append(dict(n))
+    # reconstitution de la PCT : A puis B d'un meme niveau
+    res, A, B = [], {}, {}
+    for n in morceaux:
+        t = _purger(n["texte"])
+        n = dict(n, texte=t)
+        if n.get("matiere") == PCT_NOM and _PCT_A.match(t):
+            A.setdefault(n.get("niveau"), []).append(n)
+            continue
+        if n.get("matiere") == PCT_NOM and _PCT_B.match(t):
+            B.setdefault(n.get("niveau"), []).append(n)
+            continue
+        res.append(n)
+    utilises = set()
+    for niv, lb in B.items():
+        la = A.get(niv, [])
+        for k, b in enumerate(lb):
+            a = la[min(k, len(la) - 1)] if la else None
+            if a is not None and re.sub(r"\W+", "", a["texte"])[:80] not in re.sub(r"\W+", "", b["texte"]):
+                b = dict(b, texte=a["texte"] + "\n\n" + b["texte"])
+                utilises.add(id(a))
+            res.append(b)
+    for niv, la in A.items():
+        for a in la:
+            if id(a) not in utilises:
+                res.append(a)
+    # purge finale, doublons internes, fragments, doublons entre epreuves
+    final, vus = [], set()
+    for n in res:
+        t = _purger(n["texte"])
+        if n.get("matiere") == "Français":
+            t = _sans_doublon(t)
+        if n.get("matiere") == "Français" and not _debut_valide(t):
+            m = re.search(r"(?m)^\s*Situation\s+d.\s*[ée]valuation", t)
+            if m and m.start() > 0:
+                t = t[m.start():].strip()
+            else:
+                continue
+        if len(t.split()) < 40 or n.get("matiere") == "Mathématiques":
+            continue   # les maths 4e existent deja en entier dans la banque
+        cle = re.sub(r"\W+", "", t.lower())
+        if cle in vus:
+            continue
+        vus.add(cle)
+        final.append(dict(n, texte=t, items=decouper_items(t)))
+    return final
+
+
+def reparer_banque(ep):
+    """Ne touche que les epreuves de 4e en Francais / PCT / Mathematiques (sujets importes en un seul PDF) ; les autres restent intactes."""
+    cible = [n for n in ep if n.get("niveau") == "4e" and n.get("matiere") in ("Français", PCT_NOM)]
+    reste = [n for n in ep if not (n.get("niveau") == "4e" and n.get("matiere") in ("Français", PCT_NOM))]
+    return reste + _reparer_groupe(cible)
+
+
+
 def nettoyer_banque(ep):
     """Liste d'epreuves brutes -> liste nettoyee, scindee, normalisee et triee."""
     out, nid = [], 1
@@ -215,6 +346,7 @@ def nettoyer_banque(ep):
             n["id"] = nid
             nid += 1
             out.append(n)
+    out = reparer_banque(out)
     ordre = {c: i for i, c in enumerate(CLASSES)}
     out.sort(key=lambda x: (ordre.get(x.get("niveau"), 99), x.get("matiere", ""), x.get("periode", "")))
     for i, x in enumerate(out, 1):

@@ -1127,6 +1127,10 @@ L.extend(_S2.epreuves(E))
 import epreuves_maths_periodes as _MP
 L.extend(_MP.epreuves(E))
 
+# v2.9.52 : renfort des matieres faibles
+import epreuves_renfort as _RF
+L.extend(_RF.epreuves(E))
+
 # v2.9.50 : chaque epreuve porte un CONTEXTE, un SUPPORT et une TACHE distincts (maquette APC)
 import re as _re
 
