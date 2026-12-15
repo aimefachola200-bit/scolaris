@@ -2,6 +2,7 @@
 {% block contenu %}
 <div class="entete"><div><h1>Ressources du secondaire</h1><p class="aide">Épreuves nettoyées et sans doublon, thèmes d'exposés de la 4ᵉ à la terminale, fiches de révision. Chaque page se télécharge en PDF ou en Word modifiable.</p></div></div>
 <nav class="onglets">
+  <a href="{{ url_for('ress_sec_recueils') }}">Recueils PDF</a>
   <a class="{{ 'actif' if vue=='epreuves' }}" href="?vue=epreuves">Épreuves ({{ nb.epreuves }})</a>
   <a class="{{ 'actif' if vue=='exposes' }}" href="?vue=exposes">Thèmes d'exposés ({{ nb.exposes }})</a>
   <a class="{{ 'actif' if vue=='apc' }}" href="?vue=apc">Épreuves APC, interrogations et devoirs ({{ nb.apc }})</a>

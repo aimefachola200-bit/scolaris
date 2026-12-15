@@ -193,6 +193,34 @@ def enregistrer(app, H):
         return render_template("ress_sec_revision.html", r=R.REVISIONS[i])
 
 
+    # ------------------------------------------------------------------------- recueils par matiere et par classe (v2.9.82)
+    @app.route("/ressources-secondaire/recueils")
+    @H.connexion_requise("epreuves")
+    def ress_sec_recueils():
+        garde()
+        import recueils as RC
+        c = RC.comptes(AP.EPREUVES, banque())
+        mats = sorted({k[0] for k in c})
+        nivs = [n for n in RC.NIVEAUX if any(k[1] == n for k in c)]
+        return render_template("ress_sec_recueils.html", c=c, mats=mats, nivs=nivs)
+
+    @app.route("/ressources-secondaire/recueil.pdf")
+    @H.connexion_requise("epreuves")
+    def ress_sec_recueil_pdf():
+        garde()
+        import re
+        import recueils as RC
+        from flask import Response
+        mat, niv = request.args.get("matiere", ""), request.args.get("niveau", "")
+        a, b = RC.selection(mat, niv, AP.EPREUVES, banque())
+        if not a and not b:
+            abort(404)
+        ident = H.identification() or {}
+        pdf = RC.construire_pdf(mat, niv, AP.EPREUVES, banque(), ecole=ident.get("ecole") or "", corriges=request.args.get("corriges", "1") != "0")
+        nom = "recueil_%s_%s.pdf" % (re.sub(r"[^A-Za-z0-9]+", "_", mat).strip("_"), re.sub(r"[^A-Za-z0-9]+", "_", niv).strip("_"))
+        return Response(pdf, mimetype="application/pdf", headers={"Content-Disposition": "attachment; filename=" + nom})
+
+
 _ORDRE = ["4e", "3e", "2nde", "1ère", "Tle"]
 
 

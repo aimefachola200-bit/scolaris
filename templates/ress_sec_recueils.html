@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block titre %}Recueils d'épreuves{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Recueils d'épreuves par matière et par classe</h1>
+  <p class="aide">Un PDF par matière et par classe : épreuves APC avec corrigés, puis épreuves de devoirs surveillés. Chaque case indique le nombre d'épreuves APC + banque. Téléchargez le PDF pour l'imprimer ou le garder hors de l'application.</p></div>
+  <a class="btn sec" href="{{ url_for('ress_sec') }}">Retour aux ressources</a></div>
+<div class="tw"><table class="t compact"><tr><th>Matière</th>{% for n in nivs %}<th class="c">{{ n }}</th>{% endfor %}</tr>
+{% for m in mats %}<tr><td><b>{{ m }}</b></td>{% for n in nivs %}{% set k = c.get((m, n)) %}<td class="c">{% if k %}<a class="btn sec petit" href="{{ url_for('ress_sec_recueil_pdf', matiere=m, niveau=n) }}" title="Télécharger le recueil">{{ k[0] }} + {{ k[1] }}</a>{% else %}<span class="aide">-</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+</table></div>
+{% endblock %}
