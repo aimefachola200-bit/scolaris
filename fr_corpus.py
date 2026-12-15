@@ -17,7 +17,7 @@ def construire(E, mat, niv, comp, duree, themes):
             ("Sujet 1 - Contraction de texte (Texte A, environ %d mots). I. Résumez le texte au quart de son volume, soit environ %d mots (marge de 10 %%), et indiquez le nombre de mots. "
              "II. Expliquez selon le contexte les mots ou expressions marqués d'un astérisque. III. Discussion : %s"
              % (nb, quart, th["discussion"]),
-             "Résumé modèle (environ %d mots) : %s Vocabulaire : %s Discussion : %s" % (quart, th["resume"], th["vocab"], th["discussion_c"])),
+             "Résumé modèle (%d mots) : %s Vocabulaire : %s Discussion : %s" % (len(th["resume"].split()), th["resume"], th["vocab"], th["discussion_c"])),
             ("Sujet 2 - Commentaire composé (Texte B). %s" % th["comment_consigne"],
              "Axes possibles : %s" % th["comment_axes"]),
             ("Sujet 3 - Dissertation (en vous appuyant sur le Texte C et sur vos lectures). %s" % th["dissert"],
