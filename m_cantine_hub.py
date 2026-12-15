@@ -889,6 +889,82 @@ def enregistrer(app, H):
             notes_bas=["JARDIN SCOLAIRE JAY APP"])
         return H.pdf_reponse(pdf, f"rapport_jardin_{b.isoformat()}.pdf")
 
+    # ------------------------------------------------------------------------- sauvegarde / restauration JSON (v2.9.80)
+    TABLES_SAUVEGARDE = ["cantine_vivres", "cantine_menus", "cantine_registre", "jardin_recoltes", "cantine_stock_mouvements",
+                         "cantine_depenses", "cantine_recettes", "cantine_effectifs_manuels", "jardin_articles", "jardin_cultures"]
+
+    def colonnes(table):
+        return [r["name"] for r in q(f"PRAGMA table_info({table})")]
+
+    @app.route("/cantine/espace/sauvegarde.json")
+    @H.connexion_requise("cantine")
+    def cantine_hub_sauvegarde():
+        """Export JSON de toute la cantine et du jardin de l'école (documents scannés exclus) : copie de sécurité du vendredi."""
+        tables = {}
+        for t in TABLES_SAUVEGARDE:
+            lignes = []
+            for r in q(f"SELECT * FROM {t} WHERE ecole_id=?", (H.eco(),)):
+                lignes.append({k: r[k] for k in r.keys() if k != "ecole_id"})
+            tables[t] = lignes
+        corps = {"format": "scolaris-cantine", "version": 1, "exporte_le": datetime.now().isoformat(timespec="seconds"),
+                 "parametres": params(), "tables": tables}
+        return Response(json.dumps(corps, ensure_ascii=False, indent=1), mimetype="application/json",
+                        headers={"Content-Disposition": f"attachment; filename=sauvegarde_cantine_{date.today().isoformat()}.json"})
+
+    @app.route("/cantine/espace/sauvegarde/importer", methods=["POST"])
+    @H.connexion_requise("cantine")
+    def cantine_hub_sauvegarde_importer():
+        if not est_directeur():
+            abort(403)
+        if not request.form.get("confirmer"):
+            flash("Cochez la case de confirmation : la restauration remplace les données actuelles de la cantine et du jardin.", "danger")
+            return redirect(url_for("cantine_hub_parametres"))
+        fic = request.files.get("fichier")
+        try:
+            doc = json.loads(fic.read().decode("utf-8")) if fic else None
+        except (ValueError, UnicodeDecodeError):
+            doc = None
+        if (not isinstance(doc, dict) or doc.get("format") != "scolaris-cantine" or doc.get("version") != 1
+                or not isinstance(doc.get("tables"), dict)):
+            flash("Fichier invalide : choisissez une sauvegarde JSON exportée depuis l'espace cantine.", "danger")
+            return redirect(url_for("cantine_hub_parametres"))
+        tabs = doc["tables"]
+        for t in TABLES_SAUVEGARDE:
+            if t in tabs and not (isinstance(tabs[t], list) and all(isinstance(x, dict) for x in tabs[t])):
+                flash("Fichier invalide : tableau « %s » illisible." % t, "danger")
+                return redirect(url_for("cantine_hub_parametres"))
+        eco = H.eco()
+        for t in reversed(TABLES_SAUVEGARDE):
+            ex(f"DELETE FROM {t} WHERE ecole_id=?", (eco,))
+        cartes = {"cantine_vivres": {}, "cantine_menus": {}, "jardin_recoltes": {}}
+        nb = 0
+        for t in TABLES_SAUVEGARDE:
+            cols = [c for c in colonnes(t) if c not in ("id", "ecole_id")]
+            for lg in tabs.get(t) or []:
+                v = {c: lg.get(c) for c in cols if c in lg}
+                if "menu_id" in v:
+                    v["menu_id"] = cartes["cantine_menus"].get(lg.get("menu_id"))
+                if "vivre_id" in v:
+                    v["vivre_id"] = cartes["cantine_vivres"].get(lg.get("vivre_id"))
+                    if v["vivre_id"] is None and t == "cantine_stock_mouvements":
+                        continue
+                for c in ("depense_id", "scan_id", "cree_par"):
+                    if c in v:
+                        v[c] = None
+                if t == "cantine_stock_mouvements" and str(v.get("bon_numero") or "").startswith("JARDIN:"):
+                    nv = cartes["jardin_recoltes"].get(int(str(v["bon_numero"]).split(":")[1] or 0)) if str(v["bon_numero"]).split(":")[1].isdigit() else None
+                    v["bon_numero"] = f"JARDIN:{nv}" if nv else None
+                noms = ["ecole_id"] + list(v.keys())
+                nid = ex(f"INSERT INTO {t} ({', '.join(noms)}) VALUES ({', '.join('?' * len(noms))})", [eco] + [v[c] for c in v])
+                if t in cartes and lg.get("id") is not None:
+                    cartes[t][lg["id"]] = nid
+                nb += 1
+        p = doc.get("parametres")
+        if isinstance(p, dict):
+            H.doc_ecrire(cle_params(), {k: p[k] for k in ("prix_repas", "solde_initial", "rations", "conges", "annee") if k in p})
+        flash(f"Restauration terminée : {nb} enregistrements rétablis.", "success")
+        return redirect(url_for("cantine_hub_parametres"))
+
     # ------------------------------------------------------------------------- paramètres
     @app.route("/cantine/espace/parametres", methods=["GET", "POST"])
     @H.connexion_requise("cantine")
@@ -923,7 +999,7 @@ def enregistrer(app, H):
                 flash("Paramètres enregistrés.", "success")
             H.doc_ecrire(cle_params(), {k: p[k] for k in ("prix_repas", "solde_initial", "rations", "conges", "annee")})
             return redirect(url_for("cantine_hub_parametres"))
-        return render_template("cantine_hub.html", **ctx("parametres", p=p, CATS=CATEGORIES_RATION, nb_scans=q(
+        return render_template("cantine_hub.html", **ctx("parametres", est_dir=est_directeur(), p=p, CATS=CATEGORIES_RATION, nb_scans=q(
             "SELECT COUNT(*) n FROM cantine_scans WHERE ecole_id=? AND supprime=0", (H.eco(),), un=True)["n"]))
 
     # ------------------------------------------------------------------------- caméra / scan

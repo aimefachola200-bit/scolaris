@@ -240,6 +240,13 @@ tr.rouge td{background:#FFF4F3!important}
   <div class="carte"><h4>Congés (pas de registre ces jours-là)</h4>
     {% for c in p.conges %}<form method="post" style="display:flex;gap:8px;align-items:center"><input type="hidden" name="action" value="conge_supprimer"><input type="hidden" name="i" value="{{ loop.index0 }}">{{ c.libelle }} : {{ c.debut }} → {{ c.fin }}{% if peut_e %} <button class="btn danger petit">Retirer</button>{% endif %}</form>{% else %}<p class="aide">Aucun congé enregistré.</p>{% endfor %}
     {% if peut_e %}<form method="post" class="ch-form" style="margin-top:8px"><input type="hidden" name="action" value="conge"><label>Libellé<input name="libelle" required maxlength="60"></label><label>Début<input type="date" name="debut" required></label><label>Fin<input type="date" name="fin" required></label><button class="btn">Ajouter</button></form>{% endif %}</div>
+  <div class="carte"><h4>{{ icone('telecharger') }} Sauvegarde et restauration (JSON)</h4>
+    <p>Exportez chaque vendredi une copie de sécurité de la cantine et du jardin (effectifs, stock, registre, dépenses, trésorerie, jardin, paramètres). Les documents scannés ne sont pas inclus.</p>
+    <p><a class="btn vert" href="{{ url_for('cantine_hub_sauvegarde') }}">{{ icone('telecharger') }} Exporter la sauvegarde (JSON)</a></p>
+    {% if est_dir %}<form method="post" action="{{ url_for('cantine_hub_sauvegarde_importer') }}" enctype="multipart/form-data" class="ch-form" style="margin-top:8px">
+      <label>Restaurer une sauvegarde<input type="file" name="fichier" accept=".json,application/json" required></label>
+      <label><input type="checkbox" name="confirmer" value="1"> Je confirme : les données actuelles seront remplacées</label>
+      <button class="btn danger">Restaurer</button></form>{% endif %}</div>
   <div class="carte"><h4>{{ icone('photo') }} Caméra / Scanner</h4><p>Photographier un document écrit à la main (bon de livraison, facture, journal, fiche de récolte…) et le transformer en PDF + Excel. {{ nb_scans }} document(s) enregistré(s).</p>
     <p><a class="btn vert" href="{{ url_for('cantine_hub_scan_nouveau') }}">{{ icone('photo') }} Scanner un document</a> <a class="btn sec" href="{{ url_for('cantine_hub_scans') }}">Voir les documents</a> <a class="btn sec" href="{{ url_for('cantine_hub_scans_xlsx') }}">{{ icone('telecharger') }} Excel de tous les documents</a></p></div>
 
