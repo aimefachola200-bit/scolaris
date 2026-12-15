@@ -31,6 +31,13 @@ def banque():
                 _BANQUE = _BANQUE + json.load(f2)["epreuves"]
         except (OSError, ValueError, KeyError):
             pass
+        # v2.9.77 : epreuves supplementaires 3 (devoirs surveilles 2018-2022), fichier facultatif
+        try:
+            p3 = pdfs.fichier_static("banque_secondaire_3.json") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "banque_secondaire_3.json")
+            with open(p3, encoding="utf-8") as f3:
+                _BANQUE = _BANQUE + json.load(f3)["epreuves"]
+        except (OSError, ValueError, KeyError):
+            pass
         import banque_nettoyage as BN
         _BANQUE = BN.nettoyer_banque(_BANQUE)     # v2.9.48 : sans noms d'établissements, scindée par matière et par classe, rangée
     return _BANQUE
