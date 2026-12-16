@@ -91,8 +91,8 @@ def ecrire_edition():
     edition = ""
     if "--edition" in sys.argv:
         edition = sys.argv[sys.argv.index("--edition") + 1].lower()
-        if edition not in ("privee", "publique", "cs", "ddemp", "enseignant", "sec_privee", "sec_publique", "sec_cs", "sec_ddestfp"):
-            raise SystemExit("--edition : privee, publique, cs, ddemp, enseignant, sec_privee, sec_publique, sec_cs ou sec_ddestfp")
+        if edition not in ("privee", "publique", "cs", "ddemp", "enseignant", "sec_privee", "sec_publique", "sec_cs", "sec_ddestfp", "sec_enseignant"):
+            raise SystemExit("--edition : privee, publique, cs, ddemp, enseignant, sec_privee, sec_publique, sec_cs, sec_ddestfp ou sec_enseignant")
     with open(os.path.join(PY, "scolaris_edition.py"), "w", encoding="utf-8") as f:
         f.write(f'# Écrit par preparer.py\nEDITION = "{edition}"\n')
     if edition in MARQUES:
@@ -104,7 +104,8 @@ def ecrire_edition():
 MARQUES = {"publique": ("P", (0, 135, 81, 255)), "cs": ("C", (191, 90, 0, 255)), "ddemp": ("D", (122, 31, 162, 255)),
            "enseignant": ("E", (0, 121, 107, 255)),
            "sec_privee": ("S", (21, 71, 160, 255)), "sec_publique": ("S", (0, 105, 92, 255)),
-           "sec_cs": ("I", (106, 27, 154, 255)), "sec_ddestfp": ("D", (183, 28, 28, 255))}
+           "sec_cs": ("I", (106, 27, 154, 255)), "sec_ddestfp": ("D", (183, 28, 28, 255)),
+           "sec_enseignant": ("E", (2, 119, 189, 255))}
 
 
 def marquer_icones(lettre="P", couleur=(0, 135, 81, 255)):
@@ -132,11 +133,32 @@ def marquer_icones(lettre="P", couleur=(0, 135, 81, 255)):
         im.save(f)
 
 
+def alleger(edition):
+    """v2.9.86 : retire des fichiers web ce dont l'edition ne se sert pas (banque et documents du secondaire pour le primaire, etc.)."""
+    groupe = "sec" if edition.startswith("sec_") else ("" if edition == "enseignant" else "prim")
+    if not groupe:
+        return
+    sys.path.insert(0, os.path.join(RACINE, "packaging"))
+    import fabriquer_maj as FM
+    cycles = FM.cycles_fichiers()
+    base = os.path.join(WEB, "static")
+    n = 0
+    for dos, _, fs in os.walk(base):
+        for f in fs:
+            p = os.path.join(dos, f)
+            if FM.exclu(groupe, os.path.relpath(p, base).replace(os.sep, "/"), cycles):
+                os.remove(p)
+                n += 1
+    print("Allegement :", n, "fichiers retires (groupe " + groupe + ")")
+
+
 def main():
     os.makedirs(PY, exist_ok=True)
     nettoyer()
     copier_scolaris()
-    print("Édition :", ecrire_edition() or "au choix (Paramètres)")
+    _ed = ecrire_edition()
+    print("Édition :", _ed or "au choix (Paramètres)")
+    alleger(_ed)
     if "--local" in sys.argv:
         copier_local()
     else:

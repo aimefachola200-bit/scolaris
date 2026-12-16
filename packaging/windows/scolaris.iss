@@ -1,6 +1,6 @@
 ﻿; Inno Setup : fabrique SCOLARIS-Installation-x.y.z.exe à partir de dist\SCOLARIS
 ; Compiler depuis la racine du projet :  iscc /DVersion=1.3.0 packaging\windows\scolaris.iss
-; Applications jumelles :  iscc /DVersion=2.9.4 /DEdition=publique|cs|ddemp|enseignant|sec_privee|sec_publique|sec_cs|sec_ddestfp packaging\windows\scolaris.iss
+; Applications jumelles :  iscc /DVersion=2.9.4 /DEdition=publique|cs|ddemp|enseignant|sec_privee|sec_publique|sec_cs|sec_ddestfp|sec_enseignant packaging\windows\scolaris.iss
 ;   -> SCOLARIS-Public-Installation-x.y.z.exe (dossier, données, port 5101 et raccourcis séparés)
 
 #ifndef Version
@@ -57,6 +57,12 @@
   #define Donnees "SCOLARIS_DDESTFP"
   #define Port "5108"
   #define Id "{{6FA06D5A-B6EF-540E-8C80-70F2261F2790}"
+#elif Edition == "sec_enseignant"
+  #define Nom "SCOLARIS Enseignant Secondaire"
+  #define Fichier "SCOLARIS-Enseignant-Secondaire-Installation-"
+  #define Donnees "SCOLARIS_Enseignant_Secondaire"
+  #define Port "5109"
+  #define Id "{{95CD5F51-372E-51C3-A6F1-2889F919578C}"
 #else
   #define Nom "SCOLARIS"
   #define Fichier "SCOLARIS-Installation-"

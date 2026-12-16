@@ -66,7 +66,7 @@ jobs:
           if (-not (Test-Path $iscc)) { $iscc = "${env:ProgramFiles}\Inno Setup 6\ISCC.exe" }
           & $iscc "/DVersion=${env:VERSION}" packaging\windows\scolaris.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup a échoué (SCOLARIS)" }
-          foreach ($ed in @("publique", "cs", "ddemp", "enseignant", "sec_privee", "sec_publique", "sec_cs", "sec_ddestfp")) {
+          foreach ($ed in @("publique", "cs", "ddemp", "enseignant", "sec_privee", "sec_publique", "sec_cs", "sec_ddestfp", "sec_enseignant")) {
             & $iscc "/DVersion=${env:VERSION}" "/DEdition=$ed" packaging\windows\scolaris.iss
             if ($LASTEXITCODE -ne 0) { throw "Inno Setup a échoué ($ed)" }
           }
@@ -167,6 +167,10 @@ jobs:
             id: bj.scolaris.ddestfp
             nom: SCOLARIS DDESTFP
             fichier: SCOLARIS-DDESTFP
+          - edition: sec_enseignant
+            id: bj.scolaris.enseignant.secondaire
+            nom: SCOLARIS Enseignant Secondaire
+            fichier: SCOLARIS-Enseignant-Secondaire
     steps:
       - uses: actions/checkout@v4
       - name: Décompresser le code source (scolaris_source.zip)
@@ -269,6 +273,8 @@ jobs:
           cp SCOLARIS-DDESTFP-[0-9]*.apk SCOLARIS-DDESTFP.apk
           cp SCOLARIS-Inspection-Secondaire-Installation-*.exe SCOLARIS-Inspection-Secondaire-Installation.exe
           cp SCOLARIS-DDESTFP-Installation-*.exe SCOLARIS-DDESTFP-Installation.exe
+          cp SCOLARIS-Enseignant-Secondaire-[0-9]*.apk SCOLARIS-Enseignant-Secondaire.apk
+          cp SCOLARIS-Enseignant-Secondaire-Installation-*.exe SCOLARIS-Enseignant-Secondaire-Installation.exe
           ls -l
       - uses: softprops/action-gh-release@v2
         with:
@@ -288,6 +294,7 @@ jobs:
             **SCOLARIS Secondaire Public** (collèges, lycées publics) : SCOLARIS-Secondaire-Public.apk et SCOLARIS-Secondaire-Public-Installation.exe.
             **SCOLARIS Inspection Secondaire** (supervision des collèges et lycées) : SCOLARIS-Inspection-Secondaire.apk et SCOLARIS-Inspection-Secondaire-Installation.exe.
             **SCOLARIS DDESTFP** (direction départementale du secondaire) : SCOLARIS-DDESTFP.apk et SCOLARIS-DDESTFP-Installation.exe.
+            **SCOLARIS Enseignant Secondaire** (professeurs des collèges et lycées) : SCOLARIS-Enseignant-Secondaire.apk et SCOLARIS-Enseignant-Secondaire-Installation.exe.
             **Android connecté** : SCOLARIS.apk se connecte au serveur de l'école ou à la version en ligne.
             **Windows** : SCOLARIS-Installation.exe installe SCOLARIS sur un PC.
 

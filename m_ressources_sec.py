@@ -30,7 +30,7 @@ def _lire_banque(nom):
         return json.load(f)
 
 
-def banque():
+def _banque_brute():
     global _BANQUE
     if _BANQUE is None:
         import pdfs
@@ -63,6 +63,81 @@ def banque():
     return _BANQUE
 
 
+import glob
+import gzip
+import hashlib
+import threading
+
+_VERROU_B = threading.Lock()
+_NOMS_BANQUE = ["banque_secondaire", "banque_secondaire_2", "banque_secondaire_3", "banque_secondaire_4", "banque_secondaire_5"]
+
+
+def _chemin_cache():
+    """v2.9.86 : la banque nettoyee est gardee dans le dossier de donnees : le nettoyage (une dizaine de secondes) n'est fait qu'une fois."""
+    import banque_nettoyage as BN
+    import pdfs
+    h = hashlib.sha1()
+    for n in _NOMS_BANQUE:
+        p = pdfs.fichier_static(n + ".json.gz") or pdfs.fichier_static(n + ".json")
+        if p:
+            h.update(("%s:%d;" % (n, os.path.getsize(p))).encode())
+    try:
+        h.update(("%d;" % os.path.getsize(BN.__file__)).encode())
+    except OSError:
+        pass
+    return os.path.join(config.INSTANCE_DIR, "cache_banque_" + h.hexdigest()[:16] + ".json.gz")
+
+
+def _lire_cache():
+    try:
+        with gzip.open(_chemin_cache(), "rt", encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, list) and d else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _ecrire_cache(b):
+    try:
+        p = _chemin_cache()
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        tmp = p + "." + str(os.getpid()) + ".tmp"
+        with gzip.open(tmp, "wt", encoding="utf-8", compresslevel=3) as f:
+            json.dump(b, f, ensure_ascii=False)
+        os.replace(tmp, p)
+        for ancien in glob.glob(os.path.join(os.path.dirname(p), "cache_banque_*.json.gz")):
+            if ancien != p:
+                os.remove(ancien)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def banque():
+    global _BANQUE
+    if _BANQUE is not None:
+        return _BANQUE
+    with _VERROU_B:
+        if _BANQUE is not None:
+            return _BANQUE
+        c = _lire_cache()
+        if c is not None:
+            _BANQUE = c
+            return _BANQUE
+        try:
+            r = _banque_brute()
+        except OSError:          # edition sans banque (fichiers non embarques) : liste vide, pas d'erreur
+            return []
+        _ecrire_cache(r)
+        return r
+
+
+def _prechauffer():
+    try:
+        banque()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 _ORDRE_CLASSES = {"6e": 0, "5e": 1, "4e": 2, "3e": 3, "2nde": 4, "1ère": 5, "Tle": 6, "BEPC": 7, "BAC": 8}
 
 
@@ -72,6 +147,10 @@ def _rang(e):
 
 
 def enregistrer(app, H):
+    if config.AUTONOME or getattr(__import__("sys"), "frozen", False):     # application installee : chauffe la banque en arriere-plan
+        _t = threading.Timer(45, _prechauffer)
+        _t.daemon = True
+        _t.start()
     import epreuve_forme as EF
     app.template_filter("blocs_epreuve")(EF.blocs_epreuve)
     app.template_filter("texte_complet_ep")(EF.texte_complet)

@@ -136,7 +136,7 @@ def _sha(p):
     return h.hexdigest()
 
 
-def _telecharger(zf, sha):
+def _telecharger(zf, sha, nom="MAJ-CODE.zip"):
     """Archive complète (secours) vers zf : jusqu'à 4 essais ; le début déjà reçu est gardé et complété (même après un
     redémarrage) ; départ à zéro si l'empreinte ne correspond pas (fichier abîmé en route)."""
     derniere = ValueError("téléchargement impossible")
@@ -147,7 +147,7 @@ def _telecharger(zf, sha):
         pause = 0
         try:
             n0 = os.path.getsize(zf) if os.path.isfile(zf) else 0
-            rep = _http(_url("MAJ-CODE.zip"), 60, {"Range": "bytes=%d-" % n0}) if n0 else _http(_url("MAJ-CODE.zip"), 60)
+            rep = _http(_url(nom), 60, {"Range": "bytes=%d-" % n0}) if n0 else _http(_url(nom), 60)
             with rep:
                 if n0 and getattr(rep, "status", 200) != 206:
                     n0 = 0                                              # le serveur n'a pas accepté la reprise
@@ -219,7 +219,7 @@ def _differentiel(r, v, info, dest):
     m = str(info.get("manifeste", "")).lower()
     if not m:
         raise _PasDiff("pas de liste de fichiers")
-    brut = _http(_url("MAJ-MANIFESTE.json"), 30).read(3000000)
+    brut = _http(_url(_nom_sur(info.get("manifeste_nom"), "MAJ-MANIFESTE.json")), 30).read(3000000)
     if hashlib.sha256(brut).hexdigest() != m:
         raise _PasDiff("liste de fichiers différente de celle annoncée")
     man = json.loads(brut.decode("utf-8"))
@@ -272,6 +272,32 @@ def _differentiel(r, v, info, dest):
         shutil.copyfile(src, cible)
 
 
+def _suffixe():
+    """v2.9.86 : paquet de mise a jour propre au groupe d'editions (secondaire, primaire) ; l'enseignant du primaire prend tout."""
+    if config.SECONDAIRE:
+        return "-sec"
+    if config.EDITION == "enseignant":
+        return ""
+    return "-prim"
+
+
+def _nom_sur(nom, defaut):
+    import re as _re
+    n = str(nom or "")
+    return n if _re.fullmatch(r"MAJ-[A-Za-z0-9._-]{1,40}", n) else defaut
+
+
+def _lire_info():
+    """MAJ-CODE-<groupe>.json, ou a defaut MAJ-CODE.json (versions publiees avant la separation des editions)."""
+    derniere = None
+    for nom in ("MAJ-CODE" + _suffixe() + ".json", "MAJ-CODE.json"):
+        try:
+            return json.loads(_http(_url(nom)).read(100000).decode("utf-8"))
+        except Exception as e:  # noqa: BLE001
+            derniere = e
+    raise derniere
+
+
 def verifier(attendre=0):
     """Une vérification complète. Retourne un texte d'état (utile pour les tests et le bouton « Vérifier »)."""
     if not _verrou.acquire(blocking=attendre > 0, timeout=attendre if attendre > 0 else -1):
@@ -280,7 +306,7 @@ def verifier(attendre=0):
     try:
         _avance("vérification", 0, 0)
         r = racine()
-        info = json.loads(_http(_url("MAJ-CODE.json")).read(100000).decode("utf-8"))
+        info = _lire_info()
         v = str(info["version"])
         _noter(r, verifie=time.time())
         if not amorcage.plus_recente(v, config.VERSION):
@@ -304,7 +330,7 @@ def verifier(attendre=0):
                 sha = str(info.get("sha256", "")).lower()
                 zf = os.path.join(r, "partiel-" + sha[:16] + ".zip")
                 _avance("téléchargement complet", 0, int(info.get("taille") or 0))
-                _telecharger(zf, sha)
+                _telecharger(zf, sha, _nom_sur(info.get("zip_nom"), "MAJ-CODE.zip"))
                 with zipfile.ZipFile(zf) as z:
                     for m in z.namelist():
                         p = os.path.normpath(m)

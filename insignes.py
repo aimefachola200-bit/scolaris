@@ -13,6 +13,7 @@ INSIGNES = {
     "sec_publique": ("S", (0, 105, 92), "carre", "Secondaire public"),
     "sec_cs": ("I", (106, 27, 154), "carre", "Secondaire : circonscription"),
     "sec_ddestfp": ("D", (183, 28, 28), "carre", "Secondaire : direction départementale"),
+    "sec_enseignant": ("E", (2, 119, 189), "carre", "Secondaire : enseignant"),
 }
 TAILLES = {"icon-192": 192, "icon-512": 512, "apple-touch-icon": 180, "favicon-32": 32}
 
@@ -59,5 +60,5 @@ def cle_courante():
     """Insigne de l'application en cours (selon l'édition installée)."""
     import config
     if config.secondaire():
-        return {"privee": "sec_privee", "publique": "sec_publique", "cs": "sec_cs", "ddemp": "sec_ddestfp"}.get(config.EDITION, "sec_privee")
+        return {"privee": "sec_privee", "publique": "sec_publique", "cs": "sec_cs", "ddemp": "sec_ddestfp", "enseignant": "sec_enseignant"}.get(config.EDITION, "sec_privee")
     return insigne_de(config.EDITION)

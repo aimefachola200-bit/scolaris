@@ -6,7 +6,7 @@ import os
 
 import sys
 
-VERSION = "2.9.86"
+VERSION = "2.9.87"
 # v1.8 : vérification des nouvelles versions (page « Releases » du dépôt GitHub) et fichiers à proposer par édition
 DEPOT_MAJ = os.environ.get("SCOLARIS_DEPOT_MAJ", "aimefachola200-bit/scolaris")
 FICHIERS_MAJ = {"privee": ("SCOLARIS-Installation.exe", "SCOLARIS-Autonome.apk"),
@@ -46,7 +46,7 @@ def _edition_fichier():
 EDITION_IMPOSEE = (os.environ.get("SCOLARIS_EDITION") or _edition_fichier() or "").lower()
 # v2.4.8 : applications jumelles du secondaire (collèges, lycées, ETP) : éditions « sec_privee » et « sec_publique ».
 # Le secteur (privé / public) reste « privee » / « publique » pour tout le code existant ; SECONDAIRE ajoute le périmètre.
-_SEC_ALIAS = {"sec_privee": "privee", "sec_publique": "publique", "sec_cs": "cs", "sec_ddestfp": "ddemp"}
+_SEC_ALIAS = {"sec_privee": "privee", "sec_publique": "publique", "sec_cs": "cs", "sec_ddestfp": "ddemp", "sec_enseignant": "enseignant"}
 SECONDAIRE = EDITION_IMPOSEE in _SEC_ALIAS
 if SECONDAIRE:
     EDITION_IMPOSEE = _SEC_ALIAS[EDITION_IMPOSEE]
@@ -66,7 +66,8 @@ PORTS = {"privee": 5100, "publique": 5101, "cs": 5102, "ddemp": 5103, "enseignan
 if SECONDAIRE:   # nom, dossier de données, port et fichiers de mise à jour propres : s'installe à côté de l'application de base
     _marque = NOMS_APPLI["privee"]
     _suffixe, _decal = {"privee": (" Secondaire", 5), "publique": (" Secondaire Public", 6),
-                        "cs": (" Inspection Secondaire", 7), "ddemp": (" DDESTFP", 8)}[EDITION_IMPOSEE]
+                        "cs": (" Inspection Secondaire", 7), "ddemp": (" DDESTFP", 8),
+                        "enseignant": (" Enseignant Secondaire", 9)}[EDITION_IMPOSEE]
     NOMS_APPLI[EDITION] = _marque + _suffixe
     DOSSIERS[EDITION_IMPOSEE] = (_marque + _suffixe).replace(" ", "_")
     PORTS[EDITION_IMPOSEE] = PORTS["privee"] + _decal
