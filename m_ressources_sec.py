@@ -53,6 +53,11 @@ def banque():
             _BANQUE = _BANQUE + _lire_banque("banque_secondaire_4")["epreuves"]
         except (OSError, ValueError, KeyError):
             pass
+        # v2.9.86 : epreuves supplementaires 5 (devoirs surveilles 2018-2025), fichier facultatif
+        try:
+            _BANQUE = _BANQUE + _lire_banque("banque_secondaire_5")["epreuves"]
+        except (OSError, ValueError, KeyError):
+            pass
         import banque_nettoyage as BN
         _BANQUE = BN.nettoyer_banque(_BANQUE)     # v2.9.48 : sans noms d'établissements, scindée par matière et par classe, rangée
     return _BANQUE
