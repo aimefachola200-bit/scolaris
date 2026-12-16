@@ -60,6 +60,11 @@ def _banque_brute():
             pass
         import banque_nettoyage as BN
         _BANQUE = BN.nettoyer_banque(_BANQUE)     # v2.9.48 : sans noms d'établissements, scindée par matière et par classe, rangée
+        try:                                       # v2.9.88 : toilettage (en-tetes, ordre support/consignes, matiere, figures)
+            import banque_toilettage as BT
+            _BANQUE = BT.toiletter(_BANQUE)
+        except Exception:  # noqa: BLE001      # en cas de souci on garde la banque nettoyee telle quelle
+            pass
     return _BANQUE
 
 
@@ -81,10 +86,11 @@ def _chemin_cache():
         p = pdfs.fichier_static(n + ".json.gz") or pdfs.fichier_static(n + ".json")
         if p:
             h.update(("%s:%d;" % (n, os.path.getsize(p))).encode())
-    try:
-        h.update(("%d;" % os.path.getsize(BN.__file__)).encode())
-    except OSError:
-        pass
+    for _m in (BN, __import__("banque_toilettage"), __import__("figures_banque")):
+        try:
+            h.update(("%d;" % os.path.getsize(_m.__file__)).encode())
+        except OSError:
+            pass
     return os.path.join(config.INSTANCE_DIR, "cache_banque_" + h.hexdigest()[:16] + ".json.gz")
 
 
