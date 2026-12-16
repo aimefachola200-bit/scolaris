@@ -28,7 +28,7 @@ import zipfile
 import amorcage
 import config
 
-TAILLE_MAX = 80 * 1024 * 1024
+TAILLE_MAX = 200 * 1024 * 1024
 SEUIL_DIFF = 30 * 1024 * 1024        # au-delà, l'archive complète est plus raisonnable
 INTERVALLE = 6 * 3600
 REPRISE = 600                        # après un échec (réseau coupé…) : nouvel essai dans 10 minutes

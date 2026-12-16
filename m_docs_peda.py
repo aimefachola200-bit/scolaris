@@ -12,7 +12,7 @@ import config
 
 DOSSIER = "documents_pedagogiques"
 PRIM = ["CI", "CP", "CE1", "CE2", "CM1", "CM2"]
-SEC = ["4e", "3e", "Tle A", "Tle B"]
+SEC = ["4e", "3e", "Tle A", "Tle B", "Tle C", "Tle D"]
 
 FAM_APPR = "Cahier de l'apprenant"
 FAM_FICHIER = "Fichier de résumés, d'exercices et d'évaluations"
@@ -22,7 +22,9 @@ FAM_REV_COLL = "Fichier de révision (4e et 3e, préparation au BEPC)"
 FAM_REV_CEP = "Fiches de révision (CEP)"
 FAM_FICHES_EPS = "Fiches de préparation (EPS)"
 FAM_EXAMENS = "Guide des examens professionnels (enseignants)"
-FAMILLES = [FAM_APPR, FAM_FICHIER, FAM_ECRIT, FAM_FICHES_EPS, FAM_REV_CEP, FAM_REV_COLL, FAM_REV, FAM_EXAMENS]
+FAM_PREPABAC = "Prépabac (préparation au BAC)"
+FAM_CEAP = "Examens professionnels : CEAP / CAP (oral)"
+FAMILLES = [FAM_APPR, FAM_FICHIER, FAM_ECRIT, FAM_FICHES_EPS, FAM_REV_CEP, FAM_REV_COLL, FAM_REV, FAM_EXAMENS, FAM_PREPABAC, FAM_CEAP]
 
 # (fichier, titre, cycle, niveaux, matière, famille, pages, description)
 DOCS = [
@@ -66,6 +68,32 @@ DOCS = [
     ("revision_economie_tle_b.pdf", "Économie — Terminale B", "secondaire", ["Tle B"], "Économie", FAM_REV, 66, ""),
     ("examens_professionnels_methodes.pdf", "Réussir les examens professionnels de l'enseignement : méthodes et sujets corrigés", "tous", ["Enseignants"], "Examens professionnels", FAM_EXAMENS, 61,
      "CEAP, CAP, CAFCP, CAIP, CAPES, BAPES, CAPET, BABET : méthodes détaillées (dissertation, résumé, étude de cas, fiche de leçon, rapport, oral, épreuves techniques), 29 sujets rédigés avec corrigés types, citations d'auteurs, glossaire et 25 plans de corrigés."),
+    ("prepabac_d_maths.pdf", "Prépabac série D : Mathématiques", "secondaire", ["Tle D"], "Mathématiques", FAM_PREPABAC, 29,
+     "20 épreuves selon l'APC (analyse, probabilités, géométrie, statistiques) avec corrigés détaillés."),
+    ("prepabac_d_pct.pdf", "Prépabac série D : Physique-Chimie-Technologie", "secondaire", ["Tle D"], "PCT", FAM_PREPABAC, 30,
+     "20 épreuves selon l'APC avec corrigés détaillés."),
+    ("prepabac_d_svt.pdf", "Prépabac série D : SVT", "secondaire", ["Tle D"], "SVT", FAM_PREPABAC, 31,
+     "20 épreuves selon l'APC avec corrigés détaillés."),
+    ("prepabac_d_francais.pdf", "Prépabac série D : Français", "secondaire", ["Tle D"], "Français", FAM_PREPABAC, 31,
+     "20 épreuves selon l'APC : contraction, commentaire composé et dissertation, avec corrigés."),
+    ("prepabac_d_anglais.pdf", "Prépabac série D : Anglais", "secondaire", ["Tle D"], "Anglais", FAM_PREPABAC, 31,
+     "20 épreuves selon l'APC avec corrigés."),
+    ("prepabac_d_hg.pdf", "Prépabac série D : Histoire-Géographie", "secondaire", ["Tle D"], "Histoire-Géographie", FAM_PREPABAC, 31,
+     "20 épreuves selon l'APC avec corrigés."),
+    ("prepabac_d_philo.pdf", "Prépabac série D : Philosophie", "secondaire", ["Tle D"], "Philosophie", FAM_PREPABAC, 32,
+     "20 épreuves selon l'APC : analyse de sujet, auteurs, argumentation, avec corrigés."),
+    ("prepabac_c_maths.pdf", "Prépabac série C : Mathématiques", "secondaire", ["Tle C"], "Mathématiques", FAM_PREPABAC, 26,
+     "20 épreuves selon l'APC (analyse, algèbre, géométrie, arithmétique) avec corrigés détaillés."),
+    ("ceap_cap_oral_methodes_ped_ceap.pdf", "CEAP / CAP primaire : méthodes de l'oral et pédagogie pratique (CEAP/EP)", "tous", ["Enseignants"], "Examens professionnels", FAM_CEAP, 16,
+     "Les trois techniques de l'oral (étude critique de cahier, exposé, étude de cas), 20 sujets de pédagogie pratique avec corrigé type, conseils pour le jour de l'examen."),
+    ("ceap_legislation_primaire.pdf", "CEAP primaire : législation et morale professionnelle", "tous", ["Enseignants"], "Examens professionnels", FAM_CEAP, 18,
+     "20 sujets de législation et de morale professionnelle avec corrigé type et références."),
+    ("cap_legislation_administration.pdf", "CAP primaire : législation et administration scolaire", "tous", ["Enseignants"], "Examens professionnels", FAM_CEAP, 15,
+     "25 sujets de législation et d'administration scolaire avec corrigé type."),
+    ("cap_pedagogie_pratique_ep.pdf", "CAP primaire (EP) : pédagogie pratique", "tous", ["Enseignants"], "Examens professionnels", FAM_CEAP, 17,
+     "25 sujets de pédagogie pratique avec corrigé type."),
+    ("ceap_cap_pedagogie_maternelle.pdf", "CEAP / CAP maternelle : pédagogie appliquée à l'école maternelle", "tous", ["Enseignants"], "Examens professionnels", FAM_CEAP, 15,
+     "20 sujets avec corrigé type pour l'option école maternelle."),
 ]
 _DESC_REV = ("Résumé du cours chapitre par chapitre, l'essentiel à retenir, méthode, exemple corrigé, exercices et devoir surveillé type, "
              "selon les situations d'apprentissage (SA) du programme.")
