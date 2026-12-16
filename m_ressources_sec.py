@@ -16,6 +16,20 @@ _BANQUE = None
 AGRI.integrer()   # épreuves, fiches, exposés et révisions du lycée agricole ajoutés aux bibliothèques
 
 
+def _lire_banque(nom):
+    """v2.9.84 : lit static/<nom>.json.gz (compresse) ou, a defaut, static/<nom>.json."""
+    import gzip
+    import pdfs
+    ici = os.path.dirname(os.path.abspath(__file__))
+    p = pdfs.fichier_static(nom + ".json.gz")
+    if p:
+        with gzip.open(p, "rt", encoding="utf-8") as f:
+            return json.load(f)
+    p = pdfs.fichier_static(nom + ".json") or os.path.join(ici, "static", nom + ".json")
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
+
+
 def banque():
     global _BANQUE
     if _BANQUE is None:
@@ -26,23 +40,17 @@ def banque():
             _BANQUE = json.load(f)["epreuves"]
         # v2.9.52 : epreuves supplementaires (devoirs surveilles 2018-2022), fichier facultatif
         try:
-            p2 = pdfs.fichier_static("banque_secondaire_2.json") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "banque_secondaire_2.json")
-            with open(p2, encoding="utf-8") as f2:
-                _BANQUE = _BANQUE + json.load(f2)["epreuves"]
+            _BANQUE = _BANQUE + _lire_banque("banque_secondaire_2")["epreuves"]
         except (OSError, ValueError, KeyError):
             pass
         # v2.9.77 : epreuves supplementaires 3 (devoirs surveilles 2018-2022), fichier facultatif
         try:
-            p3 = pdfs.fichier_static("banque_secondaire_3.json") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "banque_secondaire_3.json")
-            with open(p3, encoding="utf-8") as f3:
-                _BANQUE = _BANQUE + json.load(f3)["epreuves"]
+            _BANQUE = _BANQUE + _lire_banque("banque_secondaire_3")["epreuves"]
         except (OSError, ValueError, KeyError):
             pass
         # v2.9.81 : epreuves supplementaires 4 (devoirs surveilles 2018-2022), fichier facultatif
         try:
-            p4 = pdfs.fichier_static("banque_secondaire_4.json") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "banque_secondaire_4.json")
-            with open(p4, encoding="utf-8") as f4:
-                _BANQUE = _BANQUE + json.load(f4)["epreuves"]
+            _BANQUE = _BANQUE + _lire_banque("banque_secondaire_4")["epreuves"]
         except (OSError, ValueError, KeyError):
             pass
         import banque_nettoyage as BN
