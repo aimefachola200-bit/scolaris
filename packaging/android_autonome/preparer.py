@@ -135,7 +135,7 @@ def marquer_icones(lettre="P", couleur=(0, 135, 81, 255)):
 
 def alleger(edition):
     """v2.9.86 : retire des fichiers web ce dont l'edition ne se sert pas (banque et documents du secondaire pour le primaire, etc.)."""
-    groupe = "sec" if edition.startswith("sec_") else ("" if edition == "enseignant" else "prim")
+    groupe = "sec" if edition.startswith("sec_") else "prim"
     if not groupe:
         return
     sys.path.insert(0, os.path.join(RACINE, "packaging"))

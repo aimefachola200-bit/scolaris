@@ -210,7 +210,12 @@ def enregistrer(app, H):
             lignes.sort(key=_rang)
             mats = sorted({e["matiere"] for e in ep})
             pers = sorted({e.get("periode", "") for e in ep} - {""})
-        return render_template("ress_sec.html", vue=vue, lignes=lignes, mats=mats, pers=pers, per=per, niveaux=["6e", "5e"] + R.NIVEAUX + ["BEPC", "BAC"], niv=niv, mat=mat, q=qs,
+        total = len(lignes)                                   # v3.0.1 : pages de 100 lignes (la liste de 4000 epreuves ralentissait le defilement)
+        pages = max(1, (total + 99) // 100)
+        pg = request.args.get("page", "1")
+        pg = min(max(int(pg) if pg.isdigit() else 1, 1), pages)
+        lignes = lignes[(pg - 1) * 100:pg * 100]
+        return render_template("ress_sec.html", pg=pg, pages=pages, total=total, vue=vue, lignes=lignes, mats=mats, pers=pers, per=per, niveaux=["6e", "5e"] + R.NIVEAUX + ["BEPC", "BAC"], niv=niv, mat=mat, q=qs,
                                nb=dict(epreuves=len(ep), exposes=len(R.EXPOSES), revisions=len(R.REVISIONS), fiches=len(FS.FICHES), apc=len(AP.EPREUVES), tp=len(AGRI.TP_LISTE)))
 
     @app.route("/ressources-secondaire/epreuve/<int:i>")

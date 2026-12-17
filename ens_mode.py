@@ -44,7 +44,13 @@ def mode(uid=None):
 def bibliotheque_ouverte():
     """La bibliothèque pédagogique du secondaire (épreuves, fiches, exposés, TP) est ouverte à tout enseignant de l'application
     personnelle et à toutes les éditions du secondaire ; les cours par classe et matière demandent le périmètre professeur."""
-    return config.secondaire() or (config.enseignant() and getattr(g, "user", None) is not None)
+    if config.secondaire():
+        return True
+    if not (config.enseignant() and getattr(g, "user", None) is not None):
+        return False
+    import os                                  # v3.0.1 : l'application Enseignant du primaire n'embarque plus la banque du secondaire
+    st = os.path.join(config.WEB_DIR, "static")
+    return any(os.path.exists(os.path.join(st, n)) for n in ("banque_secondaire.json", "banque_secondaire.json.gz"))
 
 
 def definir(uid, m):

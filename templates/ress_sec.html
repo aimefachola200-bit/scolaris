@@ -15,6 +15,8 @@
   <select name="matiere" aria-label="Matière"><option value="">Toutes les matières</option>{% for m in mats %}<option {{ 'selected' if m==mat }}>{{ m }}</option>{% endfor %}</select>
   {% if pers %}<select name="periode" aria-label="Période"><option value="">Toutes les périodes</option>{% for p in pers %}<option {{ 'selected' if p==per }}>{{ p }}</option>{% endfor %}</select>{% endif %}
   <input name="q" value="{{ q }}" placeholder="Rechercher…"><button class="btn">Filtrer</button></form>
+{% set pager %}{% if pages > 1 %}<p class="aide">{{ total }} résultats, page {{ pg }} sur {{ pages }} {% if pg > 1 %}<a class="btn sec petit" href="{{ url_for('ress_sec', **dict(request.args.to_dict(), page=pg-1)) }}">Précédent</a>{% endif %} {% if pg < pages %}<a class="btn sec petit" href="{{ url_for('ress_sec', **dict(request.args.to_dict(), page=pg+1)) }}">Suivant</a>{% endif %}</p>{% endif %}{% endset %}
+{{ pager }}
 <div class="tw"><table class="t">
 {% if vue=='epreuves' %}<tr><th>Classe</th><th>Matière</th><th>Période</th><th>Type</th><th>Série</th><th>Durée</th><th></th></tr>
  {% for e in lignes %}<tr><td>{{ e.niveau }}</td><td>{{ e.matiere }}</td><td>{{ e.periode }}</td><td>{{ e.type }}</td><td>{{ e.serie }}</td><td>{{ e.duree }}</td><td><a class="btn sec petit" href="{{ url_for('ress_sec_epreuve', i=e.id) }}">Ouvrir</a></td></tr>{% else %}<tr><td colspan="7">Aucune épreuve.</td></tr>{% endfor %}
@@ -29,4 +31,5 @@
 {% else %}<tr><th>Matière</th><th>Classe</th><th>Chapitre</th><th></th></tr>
  {% for i, r in lignes %}<tr><td>{{ r[0] }}</td><td>{{ r[1] }}</td><td>{{ r[2] }}</td><td><a class="btn sec petit" href="{{ url_for('ress_sec_revision', i=i) }}">Ouvrir</a></td></tr>{% else %}<tr><td colspan="4">Aucune fiche.</td></tr>{% endfor %}
 {% endif %}</table></div>
+{{ pager }}
 {% endblock %}

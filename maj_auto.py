@@ -276,9 +276,7 @@ def _suffixe():
     """v2.9.86 : paquet de mise a jour propre au groupe d'editions (secondaire, primaire) ; l'enseignant du primaire prend tout."""
     if config.SECONDAIRE:
         return "-sec"
-    if config.EDITION == "enseignant":
-        return ""
-    return "-prim"
+    return "-prim"          # v3.0.1 : l'enseignant du primaire prend aussi le paquet allege
 
 
 def _nom_sur(nom, defaut):
