@@ -48,6 +48,24 @@ def retirer_entetes(texte):
     return t.strip()
 
 
+
+# ---------------------------------------------------------------- 1b. coordonnees et noms d'etablissements dans le texte
+_CONTACT = re.compile(r"(?i)(e-?mail|courriel|@[\w.-]+\.\w{2,}|\bt[ée]l\.?\s*[:.]?\s*\d|\bcell\.?\s*:|\b\d{2}\s?BP\s?\d|\bBP\s?\d{2,}|\(?00229\)?\s?\d|^\s*DISCIPLINE\b.*TRAVAIL|^\s*UNION\b.*TRAVAIL|^\s*FRATERNIT[ÉE]\b.*TRAVAIL)")
+_ETAB = re.compile(r"\b(CEG|CEC|CEM|CES|CPEG|CSP|CEFA|CS|Lyc[ée]e|Coll[èe]ge|Complexe\s+Scolaire|Coll\.)\s+(?!(?:de|du|des|la|le|les|d|l|et|est|a|en|au|aux|agricole|technique|scientifique)\b)([A-ZÉÈ][\wÉÈéèêçô'’\-]*(?:[ \t]+[A-ZÉÈ][\wÉÈéèêçô'’\-]*){0,3}[ \t]?)")
+_CORRIGE = re.compile(r"(?i)cl[ée]s?\s+de\s+correction|corrig[ée]\s+(?:type|de\s+l|du\s+devoir)|bar[eè]me\s+de\s+correction|proposition\s+de\s+corrig")
+
+
+def anonymiser(texte):
+    """Retire les lignes de coordonnees (courriel, telephone, BP) et remplace « CEG ZONGO », « Lycee TOFFA » par « CEG », « Lycee »."""
+    lignes = [l for l in texte.split("\n") if not _CONTACT.search(l)]
+    t = "\n".join(lignes)
+    t = _ETAB.sub(lambda m: m.group(1) + (m.group(2)[-1] if m.group(2)[-1:].isspace() else ""), t)
+    return t
+
+
+def est_corrige(texte):
+    return bool(_CORRIGE.search(texte[:400]))
+
 # ---------------------------------------------------------------- 2. ordre pedagogique
 _H_SUP = re.compile(r"^\s*(?:[IVX]+\s*[-–.)]\s*|\d+\s*[-–.)]\s*)?(situation(?:\s+d['’]\s*[ée]valuation)?|contexte(?:\s+d['’]\s*[ée]valuation)?|support|texte|document\s*\d*|corpus|[ée]nonc[ée])\s*(?:[:.\-–]\s*(.*))?$", re.I)
 _H_TACHE = re.compile(r"^\s*(t[âa]ches?)\s*(?:[:.\-–]\s*(.*))?$", re.I)
@@ -180,9 +198,11 @@ def toiletter(ep):
     out = []
     for e in ep:
         n = dict(e)
-        t = retirer_entetes(e["texte"])
+        if est_corrige(e["texte"]):                              # cle de correction : pas un sujet
+            continue
+        t = retirer_entetes(anonymiser(e["texte"]))
         if len(_mots(t)) < 0.75 * len(_mots(e["texte"])):      # trop de texte retire : on ne touche pas aux en-tetes de cette epreuve
-            t = e["texte"].strip()
+            t = anonymiser(e["texte"]).strip()
         r = reordonner(t)
         if sorted(_mots(r)) == sorted(_mots(t)):                # le rangement ne doit jamais perdre ni ajouter un mot
             t = r

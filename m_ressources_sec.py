@@ -58,6 +58,11 @@ def _banque_brute():
             _BANQUE = _BANQUE + _lire_banque("banque_secondaire_5")["epreuves"]
         except (OSError, ValueError, KeyError):
             pass
+        # v2.9.97 : epreuves supplementaires 6 (devoirs surveilles 2018-2024), fichier facultatif
+        try:
+            _BANQUE = _BANQUE + _lire_banque("banque_secondaire_6")["epreuves"]
+        except (OSError, ValueError, KeyError):
+            pass
         import banque_nettoyage as BN
         _BANQUE = BN.nettoyer_banque(_BANQUE)     # v2.9.48 : sans noms d'établissements, scindée par matière et par classe, rangée
         try:                                       # v2.9.88 : toilettage (en-tetes, ordre support/consignes, matiere, figures)
@@ -74,7 +79,7 @@ import hashlib
 import threading
 
 _VERROU_B = threading.Lock()
-_NOMS_BANQUE = ["banque_secondaire", "banque_secondaire_2", "banque_secondaire_3", "banque_secondaire_4", "banque_secondaire_5"]
+_NOMS_BANQUE = ["banque_secondaire", "banque_secondaire_2", "banque_secondaire_3", "banque_secondaire_4", "banque_secondaire_5", "banque_secondaire_6"]
 
 
 def _chemin_cache():
