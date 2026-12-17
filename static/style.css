@@ -363,3 +363,20 @@ ul.arbre li{margin:4px 0}
 .apc-qn{margin:8px 0 0}
 
 .bib-q{width:100%;max-width:520px;padding:.6rem .8rem;margin:.5rem 0 1rem;border:1px solid #bbb;border-radius:8px;font-size:1rem}.bib-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.bib-carte{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid #d5d5d5;border-radius:10px;text-decoration:none;color:inherit;background:#fff}.bib-carte:hover{border-color:#2c6fbb}.bib-carte span{font-size:.85rem;color:#555}
+
+/* v2.9.99 : epreuves du secondaire : armoiries (1re page seulement) et mise en page a l'impression */
+.apc-tete{text-align:center;margin:0 0 6px}
+.apc-tete .apc-arm{height:68px;width:auto}
+@page{size:A4;margin:16mm 15mm 18mm 15mm}
+@media print{
+ .ep-forme{max-width:none!important;box-shadow:none!important;border:0!important;padding:0!important}
+ .ep-forme img,.ep-forme svg{max-width:100%;height:auto}
+ .ep-forme figure,.ep-forme img{break-inside:avoid;page-break-inside:avoid}
+ .fig-ligne img.fig-ped{width:68mm}
+ .ep-forme .ep-item,.ep-forme .ep-sub,.ep-forme .ep-pb,.fig-ligne figure{break-inside:avoid;page-break-inside:avoid}
+ .ep-forme .ep-h,.ep-forme .ep-pb,.ep-forme .ep-label{break-after:avoid;page-break-after:avoid}
+ .ep-forme p{orphans:3;widows:3}
+ .apc-entete{break-inside:avoid;page-break-inside:avoid}
+ .apc-tete{break-after:avoid;page-break-after:avoid}
+ .apc-tete .apc-arm{height:19mm}
+}

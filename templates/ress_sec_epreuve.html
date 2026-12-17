@@ -16,11 +16,10 @@
 @media print{.ep-forme .ep-rep{border-bottom:1px dotted #555}}
 </style>
 {% if ens_sec_actif() %}<form method="post" action="{{ url_for('ens_sec_copier', src='epreuve', i=e.id) }}" class="noprint" style="display:inline"><button class="btn">Copier dans mes documents et modifier</button></form>{% endif %}
-<div class="entete"><div><h1>{{ e.matiere }} – {{ e.niveau }}{% if e.serie %} (série {{ e.serie }}){% endif %}</h1>
-<p class="aide">{{ e.type }}{% if e.duree %} · Durée : {{ e.duree }}{% endif %}{% if e.periode %} · {{ e.periode }}{% endif %}</p></div>
-<a class="btn sec" href="{{ url_for('ress_sec') }}">← Ressources</a></div>
+<div class="entete noprint"><div class="actions"><a class="btn sec" href="{{ url_for('ress_sec') }}">← Ressources</a> <button type="button" class="btn" onclick="window.print()">Imprimer / PDF</button></div></div>
 <div class="carte ep-forme">
 {# v2.9.54 : en-tête officiel de l'épreuve (ministère, république, direction départementale, établissement, année, classe, série, durée, nom) #}
+<div class="apc-tete"><img class="apc-arm" src="{{ url_for('static', filename='docs_enseignant_armoiries.png') }}" alt="Armoiries de la République du Bénin"></div>
 <div class="apc-entete">
  <div class="apc-g">MINISTÈRE DES ENSEIGNEMENTS SECONDAIRE, TECHNIQUE ET DE LA FORMATION PROFESSIONNELLE</div>
  <div class="apc-c"><b>RÉPUBLIQUE DU BÉNIN</b><br>-------***-------</div>
@@ -36,13 +35,13 @@
 {% for b in bl %}
  {% if (b.k in ['probleme','comp','item'] or (b.k=='label' and b.lab in ['Consigne','Consignes'])) and not ns.cons %}
   {% set ns.cons = true %}
-  {% if not ns.fig %}{% set ns.fig = true %}{% if e.get('figures') %}<div class="fig-ligne">{% for n_, p_, l_ in e.figures %}{{ fig_html(n_, l_, p_) }}{% endfor %}</div>{% else %}{{ ((e.matiere or '') ~ ' ' ~ (e|texte_complet_ep))|fig_texte }}{% endif %}{% endif %}
+  {% if not ns.fig %}{% set ns.fig = true %}{% if e.get('figures') %}<p class="aide"><b>Figure d'aide</b> (tracée d'après les données de l'énoncé) :</p><div class="fig-ligne">{% for n_, p_, l_ in e.figures %}{{ fig_html(n_, l_, p_) }}{% endfor %}</div>{% else %}{{ ((e.matiere or '') ~ ' ' ~ (e|texte_complet_ep))|fig_texte }}{% endif %}{% endif %}
   {% if not ns.tache %}{% set ns.tache = true %}<p class="ep-label"><b>Tâche :</b> Tu es invité(e) à répondre aux consignes ci-après en t'appuyant sur la situation et le support.</p>{% endif %}
   {% if not (b.k=='label' and b.lab in ['Consigne','Consignes']) %}<h3 class="ep-h">Consignes</h3>{% endif %}
  {% endif %}
  {% if b.k=='situation' %}<h3 class="ep-h">Situation d'évaluation</h3>{% if b.t %}<p class="ep-texte">{{ b.t }}</p>{% endif %}
  {% elif b.k=='label' %}{% if b.lab in ['Consigne','Consignes'] %}<h3 class="ep-h">Consignes</h3>{% if b.t %}<p>{{ b.t }}</p>{% endif %}{% else %}<p class="ep-label"><b>{{ b.lab }} :</b> {{ b.t }}</p>{% endif %}
- {% elif b.k=='figure' %}{% if not ns.fig %}{% set ns.fig = true %}{% if e.get('figures') %}<div class="fig-ligne">{% for n_, p_, l_ in e.figures %}{{ fig_html(n_, l_, p_) }}{% endfor %}</div>{% else %}{{ ((e.matiere or '') ~ ' ' ~ (e|texte_complet_ep))|fig_texte }}{% endif %}{% endif %}
+ {% elif b.k=='figure' %}{% if not ns.fig %}{% set ns.fig = true %}{% if e.get('figures') %}<p class="aide"><b>Figure d'aide</b> (tracée d'après les données de l'énoncé) :</p><div class="fig-ligne">{% for n_, p_, l_ in e.figures %}{{ fig_html(n_, l_, p_) }}{% endfor %}</div>{% else %}{{ ((e.matiere or '') ~ ' ' ~ (e|texte_complet_ep))|fig_texte }}{% endif %}{% endif %}
  {% elif b.k=='probleme' %}<p class="ep-pb">{{ b.lab }}</p>{% if b.t %}<p class="ep-texte">{{ b.t }}</p>{% endif %}
  {% elif b.k=='comp' %}<p class="ep-pb">{{ b.t }}</p>
  {% elif b.k=='item' %}<p class="ep-item"><b>{{ b.n }} –</b> {{ b.t }}</p>
