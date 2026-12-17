@@ -48,6 +48,71 @@ def comptes(apc, banque):
     return c
 
 
+def _armoiries():
+    """Image des armoiries de la Republique du Benin (fichier de l'application) ou None."""
+    import os
+    try:
+        import pdfs
+        p = pdfs.fichier_static("docs_enseignant_armoiries.png") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "docs_enseignant_armoiries.png")
+        return p if os.path.exists(p) else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _epreuve_flowables(e, styles, largeur_fig):
+    """Epreuve de la banque mise en forme comme a l'ecran : situation, contexte, tache, puis consignes (items sur leur ligne), figures d'aide."""
+    from reportlab.lib.units import mm
+    from reportlab.platypus import Image, KeepTogether, Paragraph, Spacer
+    N, G, I, SUB = styles
+    out, fig_faite = [], False
+    try:
+        import epreuve_forme as EF
+        blocs = EF.blocs_epreuve(e)
+    except Exception:  # noqa: BLE001
+        blocs = []
+    if not blocs:
+        return [Paragraph(_par(_sans_bruit(e.get("texte", ""))), N)]
+
+    def figures():
+        res = []
+        try:
+            import figures as FG
+            import io as _io
+            for nom, prm, leg in (e.get("figures") or []):
+                im = Image(_io.BytesIO(FG.png(nom, **dict(prm))), width=largeur_fig, height=largeur_fig * FG.H / FG.W)
+                res.append(KeepTogether([Paragraph("<i>Figure d'aide (tracée d'après les données de l'énoncé) : %s</i>" % _par(leg), I), im, Spacer(1, 2 * mm)]))
+        except Exception:  # noqa: BLE001
+            return []
+        return res
+    for b in blocs:
+        k, t = b.get("k"), b.get("t", "")
+        cons = k in ("probleme", "comp", "item") or (k == "label" and b.get("lab") in ("Consigne", "Consignes"))
+        if cons and not fig_faite:
+            fig_faite = True
+            out += figures()
+        if k == "situation":
+            out.append(Paragraph("<b>Situation d'évaluation</b>" + ((" : " + _par(t)) if t else ""), N))
+        elif k == "label":
+            out.append(Paragraph("<b>%s :</b> %s" % (_par(b.get("lab", "")), _par(t)), N))
+        elif k == "probleme":
+            out.append(Paragraph("<b>%s</b>" % _par(b.get("lab", "")) + ((" " + _par(t)) if t else ""), G))
+        elif k == "comp":
+            out.append(Paragraph("<b>%s</b>" % _par(t), N))
+        elif k == "item":
+            out.append(Paragraph("<b>%s –</b> %s" % (b.get("n", ""), _par(t)), N))
+        elif k == "sub":
+            out.append(Paragraph("<b>%s)</b> %s" % (b.get("n", ""), _par(t)), SUB))
+        elif k == "puce":
+            out.append(Paragraph("• " + _par(t), SUB))
+        elif k == "figure" or k == "titre":
+            continue
+        elif t:
+            out.append(Paragraph(_par(t), N))
+    if not fig_faite:
+        out += figures()
+    return out
+
+
 def construire_pdf(matiere, niveau, apc, banque, ecole="", corriges=True):
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4
@@ -62,10 +127,16 @@ def construire_pdf(matiere, niveau, apc, banque, ecole="", corriges=True):
     H1 = ParagraphStyle("h1", parent=G, fontSize=13, leading=16, spaceBefore=10, spaceAfter=4, textColor=colors.HexColor("#14532d"))
     H0 = ParagraphStyle("h0", parent=G, fontSize=24, leading=28, alignment=1, spaceAfter=10)
     C = ParagraphStyle("c", parent=N, alignment=1, fontSize=13, leading=17)
+    SUB = ParagraphStyle("sub", parent=N, leftIndent=14)
     COR = ParagraphStyle("cor", parent=N, leftIndent=8, textColor=colors.HexColor("#1e3a8a"))
     a, b = selection(matiere, niveau, apc, banque)
     el = []
-    el += [Spacer(1, 50 * mm), Paragraph("RECUEIL D'ÉPREUVES", H0), Paragraph(_par(matiere), H0), Paragraph("Classe : %s" % _par(niveau), C), Spacer(1, 8 * mm),
+    arm = _armoiries()
+    if arm:
+        from reportlab.platypus import Image
+        el += [Spacer(1, 18 * mm), Image(arm, width=30 * mm, height=30 * mm * 168 / 199)]
+        el += [Paragraph("RÉPUBLIQUE DU BÉNIN", C), Paragraph("MINISTÈRE DES ENSEIGNEMENTS SECONDAIRE, TECHNIQUE ET DE LA FORMATION PROFESSIONNELLE", C)]
+    el += [Spacer(1, 30 * mm if arm else 50 * mm), Paragraph("RECUEIL D'ÉPREUVES", H0), Paragraph(_par(matiere), H0), Paragraph("Classe : %s" % _par(niveau), C), Spacer(1, 8 * mm),
            Paragraph("%d épreuve(s) par compétences (APC), avec corrigés" % len(a) if a else "Épreuves de la banque", C),
            Paragraph("%d épreuve(s) issues de devoirs surveillés" % len(b), C), Spacer(1, 8 * mm)]
     if ecole:
@@ -101,7 +172,9 @@ def construire_pdf(matiere, niveau, apc, banque, ecole="", corriges=True):
         el.append(Paragraph("PARTIE B - ÉPREUVES DE DEVOIRS SURVEILLÉS", H1))
         for n, e in enumerate(b, 1):
             ent = " - ".join(x for x in (e.get("type"), e.get("periode"), e.get("duree"), ("série " + e["serie"]) if e.get("serie") else "") if x)
-            el += [CondPageBreak(60 * mm), Paragraph("Épreuve B%d%s" % (n, (" - " + _par(ent)) if ent else ""), H1), Paragraph(_par(_sans_bruit(e.get("texte", ""))), N), Spacer(1, 5 * mm)]
+            el += [CondPageBreak(60 * mm), Paragraph("Épreuve B%d%s" % (n, (" - " + _par(ent)) if ent else ""), H1)]
+            el += _epreuve_flowables(e, (N, G, I, SUB), 70 * mm)
+            el.append(Spacer(1, 5 * mm))
         el.append(PageBreak())
     if a and corriges:
         el.append(Paragraph("PARTIE C - CORRIGÉS DES ÉPREUVES APC", H1))
