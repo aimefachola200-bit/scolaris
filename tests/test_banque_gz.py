@@ -9,7 +9,7 @@ class TestBanqueGz(unittest.TestCase):
     def test_gz_sans_emoji(self):
         import test_v125 as T
         n = 0
-        for k in (2, 3, 4, 5, 6):
+        for k in (2, 3, 4, 5, 6, 7):
             p = os.path.join(RACINE, "static", "banque_secondaire_%d.json.gz" % k)
             if not os.path.exists(p):
                 continue
