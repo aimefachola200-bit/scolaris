@@ -47,6 +47,8 @@ def cycles_fichiers():
 def exclu(groupe, rel, cycles=None):
     """rel : chemin relatif a static/ (avec /). Vrai si le groupe ne l'emporte pas."""
     if groupe == "prim":
+        if rel.startswith("figures_epreuves/"):
+            return True
         if re.match(r"banque_secondaire(_\d+)?\.json(\.gz)?$", rel):
             return True
         cycles = cycles_fichiers() if cycles is None else cycles

@@ -151,6 +151,9 @@ FIGURES.update({"carte_benin": carte_benin, "circuit_electrique": circuit_electr
 
 
 def svg(nom, **p):
+    if nom == "image":
+        import figures_manquantes as _FM
+        return _FM.image_svg(**p)
     out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" role="img" '
            'aria-label="%s">' % (W, H, W, H, nom.replace("_", " ")), '<rect width="100%" height="100%" fill="#fff"/>']
     for e in FIGURES[nom](**p):
@@ -186,6 +189,9 @@ def _police(taille):
 
 
 def png(nom, echelle=2, **p):
+    if nom == "image":
+        import figures_manquantes as _FM
+        return _FM.image_png(**p)
     from PIL import Image, ImageDraw
     s = echelle
     im = Image.new("RGB", (W * s, H * s), "white")

@@ -3,6 +3,7 @@
 Seules sont dessinees les figures ENTIEREMENT determinees par l'enonce (solide et noms des sommets, milieux, centres) ;
 aucune longueur-reponse n'est ecrite. Les epreuves dont la figure depend d'un dessin non decrit n'en recoivent pas."""
 import math
+import os
 
 import figures as F
 
@@ -215,14 +216,128 @@ REGLES = [
 ]
 
 
+# ---- figures copiees des sujets d'origine (images recadrees) -------------------------------------------------------
+_DOSSIER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "figures_epreuves")
+
+
+def _chemin(src):
+    src = os.path.basename(str(src or ""))
+    return os.path.join(_DOSSIER, src) if src else ""
+
+
+def image_png(src="", echelle=2, **_):
+    """Figure copiee du sujet d'origine : PNG tel quel (carre blanc de 8 x 8 si le fichier manque)."""
+    p = _chemin(src)
+    if p and os.path.exists(p):
+        with open(p, "rb") as f:
+            return f.read()
+    import io
+    from PIL import Image
+    b = io.BytesIO()
+    Image.new("RGB", (8, 8), "white").save(b, "PNG")
+    return b.getvalue()
+
+
+def image_svg(src="", **_):
+    import base64
+    import io
+    from PIL import Image
+    d = image_png(src)
+    w, h = Image.open(io.BytesIO(d)).size
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" role="img" aria-label="figure">'
+            '<image href="data:image/png;base64,%s" width="%d" height="%d"/></svg>' % (w, h, w, h, base64.b64encode(d).decode(), w, h))
+
+
+F.FIGURES["image"] = lambda **_: []
+
+# Regles « figure copiee » : (niveau, [fragment de l'enonce], [fichiers]) ; les fichiers sont dans static/figures_epreuves/
+IMAGES = [
+ [
+  "5e",
+  [
+   "raphie « La Grace » de réaliser l’é"
+  ],
+  [
+   "ep19_495_0.png"
+  ]
+ ],
+ [
+  "4e",
+  [
+   "icien. A sa mort, ses fils ont déco"
+  ],
+  [
+   "ep44_497_0.png",
+   "ep44_497_1.png"
+  ]
+ ],
+ [
+  "3e",
+  [
+   " conçu la maquette représentant une"
+  ],
+  [
+   "ep57_726_1.png"
+  ]
+ ],
+ [
+  "4e",
+  [
+   ". Ce tableau est subdivisé en trois"
+  ],
+  [
+   "ep30_256_0.png"
+  ]
+ ],
+ [
+  "4e",
+  [
+   "tte promotion des cadeaux dont un g"
+  ],
+  [
+   "ep28_48_1.png"
+  ]
+ ],
+ [
+  "1ère",
+  [
+   "marché de vente du coton situé à un"
+  ],
+  [
+   "ep73_347_0.png"
+  ]
+ ],
+ [
+  "6e",
+  [
+   " photonique (figur3) montre la figu"
+  ],
+  [
+   "ep206_535_0.png"
+  ]
+ ],
+ [
+  "2nde",
+  [
+   "t prévues. L’itinéraire des marcheu"
+  ],
+  [
+   "ep71_501_0.png"
+  ]
+ ]
+]
+
+
 def figures_pour(e):
     """Figures decrites sans ambiguite par l'enonce (liste vide sinon)."""
     import re
     import unicodedata
-    if not str(e.get("matiere", "")).lower().startswith("math"):
-        return []
+    mat = str(e.get("matiere", "")).lower()
     t = re.sub(r"\s+", " ", unicodedata.normalize("NFKC", e.get("texte", "")))
-    for niv, frag, figs in REGLES:
+    for niv, frag, figs in (REGLES if mat.startswith("math") else ()):
         if e.get("niveau") == niv and all(f in t for f in frag):
             return [list(f) for f in figs]
+    for niv, frag, fichiers in IMAGES:
+        if e.get("niveau") == niv and all(unicodedata.normalize("NFKC", f) in t for f in frag):
+            return [["image", {"src": x}, "Figure du sujet"] for x in fichiers if os.path.exists(_chemin(x))]
     return []

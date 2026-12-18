@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """v2.9.97 : figures de geometrie deduites des enonces (solides, losange, milieux) ; jamais de reponse sur la figure."""
+import os
 import unittest
 import figures as F
 import figures_banque as FB
@@ -24,6 +25,16 @@ class T(unittest.TestCase):
             for n, p, leg in figs:
                 s = F.svg(n, **p)
                 self.assertNotRegex(s, r">\d+([.,]\d+)?\s*(cm|m|dam)?<")
+
+
+    def test_figures_copiees(self):
+        import figures_manquantes as FM
+        self.assertTrue(FM.IMAGES)
+        for niv, frag, fichiers in FM.IMAGES:
+            for x in fichiers:
+                self.assertTrue(os.path.exists(FM._chemin(x)), x)
+        self.assertEqual(F.png("image", src=FM.IMAGES[0][2][0])[:4], b"\x89PNG")
+        self.assertTrue(F.svg("image", src=FM.IMAGES[0][2][0]).startswith("<svg"))
 
 
 if __name__ == "__main__":
