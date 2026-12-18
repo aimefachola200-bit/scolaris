@@ -95,6 +95,13 @@ def figures_pour(e):
     if not any(_na(e.get("matiere", "")).startswith(s) for s in _SCI):
         return []
     import unicodedata
+    try:                                                     # v2.9.97 : figures deduites des enonces (solides, losange, milieux)
+        import figures_manquantes as FM
+        fm = FM.figures_pour(e)
+        if fm:
+            return fm
+    except Exception:  # noqa: BLE001
+        pass
     t = unicodedata.normalize("NFKC", e.get("texte", ""))
     res = []
     for f in (_triangle_rectangle(t), _thales(t), _repere(t)):

@@ -195,7 +195,16 @@ def png(nom, echelle=2, **p):
         if k == "poly":
             d.polygon([(x * s, y * s) for x, y in e[1]], fill=None if e[2] == "none" else e[2], outline=e[3], width=e[4] * s)
         elif k == "line":
-            d.line([(e[1][0] * s, e[1][1] * s), (e[2][0] * s, e[2][1] * s)], fill=e[3], width=e[4] * s)
+            if e[5]:
+                (x1, y1), (x2, y2) = e[1], e[2]
+                L = math.hypot(x2 - x1, y2 - y1) or 1
+                t = 0.0
+                while t < L:
+                    u = min(t + 6, L)
+                    d.line([((x1 + (x2 - x1) * t / L) * s, (y1 + (y2 - y1) * t / L) * s), ((x1 + (x2 - x1) * u / L) * s, (y1 + (y2 - y1) * u / L) * s)], fill=e[3], width=e[4] * s)
+                    t += 10
+            else:
+                d.line([(e[1][0] * s, e[1][1] * s), (e[2][0] * s, e[2][1] * s)], fill=e[3], width=e[4] * s)
         elif k == "circ":
             (x, y), r = e[1], e[2]
             d.ellipse([(x - r) * s, (y - r) * s, (x + r) * s, (y + r) * s], fill=None if e[3] == "none" else e[3],
@@ -289,4 +298,5 @@ def flowable_pdf(texte, largeur_mm=52, par_ligne=3, SER=None):
 
 
 
+import figures_manquantes  # noqa: E402,F401  (v2.9.97 : figures deduites des enonces)
 import figures_plus  # noqa: E402,F401  (v2.9.50 : figures supplémentaires et règles de détection)
