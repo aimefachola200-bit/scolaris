@@ -315,6 +315,11 @@ def generer(cours, per, e, prog):
     elif c == "math":
         import epreuves_maths as EM
         ctx, tache, cons = EM.maths(cours, per, k)
+        try:                                   # v2.9.99 : figures du sujet et du corrigé type (symétrie, géométrie)
+            import epreuves_figures as EF
+            EF.annoter(ctx, cons)
+        except Exception:  # noqa: BLE001
+            pass
         d.update(contexte=ctx, tache=tache, consignes=cons)
         d["grille"] = grille_items(cons, "Démarche et résultat (raisonnement 50 %, calcul exact 50 %)")
         d["progression"] = [prog.get("maths", {}).get("refs", "")]

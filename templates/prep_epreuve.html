@@ -40,14 +40,14 @@
 <p><b>Tâche :</b> {{ d.tache }}</p>
 <p><b>Consigne :</b></p>
 {% for it in d.consignes %}{% if it.titre != 'Présentation' %}{% if it.titre not in ('Consigne', 'Dictée') %}<p><b>{{ it.titre }}</b></p>{% endif %}
-<ol type="a">{% for x in it.questions %}<li>{{ x.q }}{% if x.pts %} <span class="aide">({{ fnb(x.pts) }} pt{{ 's' if x.pts > 1 }})</span>{% endif %}</li>{% endfor %}</ol>{% endif %}{% endfor %}
+<ol type="a">{% for x in it.questions %}<li>{{ x.q }}{% if x.pts %} <span class="aide">({{ fnb(x.pts) }} pt{{ 's' if x.pts > 1 }})</span>{% endif %}{% if x.fig %}<div>{{ fig_html(x.fig[0], x.fig[2], x.fig[1]) }}</div>{% endif %}</li>{% endfor %}</ol>{% endif %}{% endfor %}
 {% if d.fiche_notation %}<p class="aide">Le PDF du sujet comprend la fiche de notation ({{ d.fiche_notation.lignes }} lignes : {{ d.fiche_notation.colonnes|join(' · ') }}).</p>{% endif %}
 </div>{% endif %}
 {% if vue in ('tout', 'corrige') %}<div class="carte epreuve-texte">
 <h3>Corrigé type</h3>
 {% if d.code == 'dictee' %}<p><b>{{ d.support_titre }}</b>{% if d.mots %} ({{ d.mots }} mots){% endif %} — {{ d.support }}</p>{% endif %}
 <div class="tw"><table class="t"><thead><tr><th>Item</th><th>Question</th><th>Réponse attendue</th><th>Pts</th></tr></thead><tbody>
-{% for it in d.consignes %}{% for x in it.questions %}{% if x.r and not (d.code == 'dictee' and it.titre == 'Dictée') %}<tr><td>{{ it.titre }}</td><td>{{ x.q }}</td><td>{{ x.r }}</td><td>{{ fnb(x.pts) if x.pts }}</td></tr>{% endif %}{% endfor %}{% endfor %}
+{% for it in d.consignes %}{% for x in it.questions %}{% if x.r and not (d.code == 'dictee' and it.titre == 'Dictée') %}<tr><td>{{ it.titre }}</td><td>{{ x.q }}</td><td>{{ x.r }}{% if x.figr %}<div>{{ fig_html(x.figr[0], x.figr[2], x.figr[1]) }}</div>{% endif %}</td><td>{{ fnb(x.pts) if x.pts }}</td></tr>{% endif %}{% endfor %}{% endfor %}
 </tbody></table></div>
 {% for pa in d.parties_ea or [] %}<p><b>Partie {{ pa.partie }} — {{ pa.titre }} :</b> matériel : {{ pa.materiel }}.</p>{% endfor %}
 {% if d.corrige_note %}<p>{{ d.corrige_note }}</p>{% endif %}

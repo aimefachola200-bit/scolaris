@@ -305,4 +305,5 @@ def flowable_pdf(texte, largeur_mm=52, par_ligne=3, SER=None):
 
 
 import figures_manquantes  # noqa: E402,F401  (v2.9.97 : figures deduites des enonces)
+import figures_primaire  # noqa: E402,F401  (v2.9.99 : figures des epreuves du primaire)
 import figures_plus  # noqa: E402,F401  (v2.9.50 : figures supplémentaires et règles de détection)

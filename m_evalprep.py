@@ -317,6 +317,12 @@ def enregistrer(app, H):
                         lettre = "" if it["titre"] in ("Consigne", "Dictée") or it["titre"].startswith("Partie ") else f"{'abcdefgh'[i]}- "
                         pts = f" <font size=10 color='#667085'>({B.nb(x['pts'])} pt{'s' if (x['pts'] or 0) > 1 else ''})</font>" if x.get("pts") else ""
                         bloc.append(Paragraph(f"{lettre}{t(x['q'])}{pts}", stq))
+                        if x.get("fig"):                      # v2.9.99 : figure de la question (sujet)
+                            try:
+                                import epreuves_figures as _EF
+                                bloc.append(_EF.image_pdf(x["fig"]))
+                            except Exception:  # noqa: BLE001
+                                pass
                     h.append(KeepTogether(bloc))
             elif partie == "corrige":
                 if d["code"] == "dictee":
@@ -328,6 +334,13 @@ def enregistrer(app, H):
                     data = [["<b>Question</b>", "<b>Réponse attendue</b>", "<b>Pts</b>"]]
                     data += [[t(x["q"]), t(x.get("r") or ""), B.nb(x["pts"]) if x.get("pts") else ""] for x in it["questions"]]
                     h += [KeepTogether([Paragraph(f"<b>{t(it['titre'])}</b>", st), tableau(data, [utile * 0.42, utile * 0.48, utile * 0.10])]), Spacer(1, 4)]
+                    for x in it["questions"]:                  # v2.9.99 : figures du corrigé type
+                        if x.get("figr"):
+                            try:
+                                import epreuves_figures as _EF
+                                h.append(KeepTogether([Paragraph(f"<i>Figure — {t(re.sub(r'^[a-h][)] ', '', x['q'])[:90])}</i>", st), _EF.image_pdf(x["figr"])]))
+                            except Exception:  # noqa: BLE001
+                                pass
                 if d.get("parties_ea"):
                     for pa in d["parties_ea"]:
                         h.append(Paragraph(f"<b>Partie {pa['partie']} — {t(pa['titre'])} :</b> matériel : {t(pa['materiel'])}.", st))
@@ -450,11 +463,11 @@ def enregistrer(app, H):
                 for it in d.get("consignes") or []:
                     if it["titre"] == "Présentation":
                         continue
-                    s.append(f"<p><b>{e(it['titre'])}</b></p><ul>" + "".join(f"<li>{e(x['q'])}</li>" for x in it["questions"]) + "</ul>")
+                    s.append(f"<p><b>{e(it['titre'])}</b></p><ul>" + "".join(f"<li>{e(x['q'])}" + (__import__("epreuves_figures").image_html(x["fig"]) if x.get("fig") else "") + "</li>" for x in it["questions"]) + "</ul>")
             if partie == "corrige":
                 for it in d.get("consignes") or []:
                     s.append(f"<p><b>{e(it['titre'])}</b></p><table><tr><th>Question</th><th>Réponse attendue</th><th>Pts</th></tr>" +
-                             "".join(f"<tr><td>{e(x['q'])}</td><td>{e(x.get('r') or '')}</td><td>{B.nb(x['pts']) if x.get('pts') else ''}</td></tr>" for x in it["questions"]) + "</table>")
+                             "".join(f"<tr><td>{e(x['q'])}</td><td>{e(x.get('r') or '')}" + (__import__("epreuves_figures").image_html(x["figr"]) if x.get("figr") else "") + f"</td><td>{B.nb(x['pts']) if x.get('pts') else ''}</td></tr>" for x in it["questions"]) + "</table>")
             if partie in ("corrige", "grille"):
                 for bm in d.get("baremes") or []:
                     s.append(f"<p><b>{e(bm['titre'])}</b></p><table>" + "".join("<tr>" + "".join(f"<td>{e(str(c))}</td>" for c in l) + "</tr>" for l in bm["lignes"]) + "</table>")
