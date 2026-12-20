@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block titre %}Écoles de l'UP{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Écoles de {{ u.nom }}</h1>
+  <p class="sous">Cochez les écoles qui font partie de cette unité pédagogique. Une école ne peut appartenir qu'à une seule UP : la cocher ici la retire de son ancienne UP.</p></div>
+  <a class="btn sec" href="{{ url_for('jur_up_fiche', uid=u.id, annee=annee) }}">← Fiche de l'UP</a></div>
+<form method="post" class="carte">
+  <div class="tw"><table class="t compact">
+    <tr><th></th><th>École</th><th>Type</th><th>Commune</th><th>UP actuelle</th></tr>
+    {% for e in ecoles %}
+    <tr><td><input type="checkbox" name="ecole" value="{{ e.id }}" id="e{{ e.id }}" {{ 'checked' if e.up_id == u.id }} {{ '' if saisie else 'disabled' }}></td>
+      <td><label for="e{{ e.id }}">{{ e.nom }}</label></td><td>{{ e.type }}{% if e.secteur == 'prive' %} (privée){% endif %}</td><td>{{ e.commune or '' }}</td>
+      <td>{% if e.up_id and e.up_id != u.id %}<span class="badge att">{{ e.up_nom }}</span>{% elif e.up_id %}<span class="badge ok">cette UP</span>{% else %}<span class="gris">sans UP</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5" class="gris">Aucune école enregistrée dans cette circonscription.</td></tr>{% endfor %}
+  </table></div>
+  {% if saisie %}<p><button class="btn">Enregistrer les écoles</button></p>{% endif %}
+</form>
+{% endblock %}

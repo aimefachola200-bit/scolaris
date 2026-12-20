@@ -1,0 +1,102 @@
+{% extends "base.html" %}{% block titre %}Émargement – {{ u.nom }}{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>{{ 'Émargement de la séance' if s else 'Nouvelle séance d\'animation' }} — {{ u.nom }}</h1>
+  <p class="sous">La liste est remplie automatiquement d'après le personnel des écoles de l'UP ; elle reste modifiable. Chaque participant signe à l'écran (doigt ou stylet).</p></div>
+  <div class="actions"><a class="btn sec" href="{{ url_for('rup_seances', uid=u.id, annee=annee) }}">← Séances</a>
+    {% if s %}<a class="btn" href="{{ url_for('rup_seance_pdf', sid=s.id) }}">PDF d'émargement</a>{% endif %}</div></div>
+
+<form method="post" class="carte" id="f-seance">
+  <div class="grille-id">
+    <div><label for="date">Date</label><input id="date" name="date" type="date" required value="{{ v.date or '' }}"></div>
+    <div><label for="type">Type</label><select id="type" name="type">{% for t in TYPES %}<option {{ 'selected' if v.type == t }}>{{ t }}</option>{% endfor %}</select></div>
+    <div><label for="lieu">Lieu</label><input id="lieu" name="lieu" maxlength="150" value="{{ v.lieu or '' }}"></div>
+    <div style="grid-column:1/-1"><label for="theme">Thème</label><input id="theme" name="theme" required maxlength="250" value="{{ v.theme or '' }}"></div>
+  </div>
+  <h2>Liste d'émargement <span class="aide" id="compteur"></span></h2>
+  <div class="tw"><table class="t compact" id="t-pres">
+    <tr><th>Nom et prénoms</th><th>Fonction</th><th>École</th><th>Présence</th><th>Motif (si absent avec motif)</th><th>Signature</th><th></th></tr>
+    {% for p in pres %}
+    <tr class="lg">
+      <td><input name="nom" value="{{ p.nom }}" maxlength="150"><input type="hidden" name="cle" value="{{ p.cle }}"></td>
+      <td><input name="fonction" value="{{ p.fonction or '' }}" maxlength="120"></td>
+      <td><input name="ecole" value="{{ p.ecole or '' }}" maxlength="150"></td>
+      <td><select name="statut">{% for k, lib in STATUTS.items() %}<option value="{{ k }}" {{ 'selected' if p.statut == k }}>{{ lib }}</option>{% endfor %}</select></td>
+      <td><input name="motif" value="{{ p.motif or '' }}" maxlength="200"></td>
+      <td><input type="hidden" name="sig" value="{{ p.signature or '' }}"><img class="mini-sig" alt="" {% if p.signature %}src="{{ p.signature }}"{% else %}hidden{% endif %} style="height:30px;max-width:90px">
+        <button type="button" class="btn sec petit b-signer">Signer</button></td>
+      <td><button type="button" class="btn danger petit b-retirer" title="Retirer de la liste">×</button></td>
+    </tr>{% endfor %}
+  </table></div>
+  <template id="proto"><tr class="lg">
+      <td><input name="nom" value="" maxlength="150"><input type="hidden" name="cle" value=""></td>
+      <td><input name="fonction" value="" maxlength="120"></td>
+      <td><input name="ecole" value="" maxlength="150"></td>
+      <td><select name="statut">{% for k, lib in STATUTS.items() %}<option value="{{ k }}" {{ 'selected' if k == 'present' }}>{{ lib }}</option>{% endfor %}</select></td>
+      <td><input name="motif" value="" maxlength="200"></td>
+      <td><input type="hidden" name="sig" value=""><img class="mini-sig" alt="" hidden style="height:30px;max-width:90px">
+        <button type="button" class="btn sec petit b-signer">Signer</button></td>
+      <td><button type="button" class="btn danger petit b-retirer" title="Retirer de la liste">×</button></td>
+    </tr></template>
+  <p><button type="button" class="btn sec petit" id="b-ajout">+ Ajouter un participant</button></p>
+  <div class="grille-id"><div style="grid-column:1/-1"><label for="obs_rup">Observations du RUP</label>
+    <textarea id="obs_rup" name="obs_rup" rows="4" maxlength="3000">{{ v.obs_rup or '' }}</textarea></div></div>
+  <div id="bloc-rup"><div class="sig-pad" data-titre="Signature du RUP" data-champ="sig_rup" {% if sig_rup %}data-valeur="{{ sig_rup }}"{% endif %}></div></div>
+  {% if saisie %}<p><button class="btn">Enregistrer la séance et l'émargement</button></p>{% endif %}
+</form>
+
+{% if saisie %}
+<div class="carte" id="carte-sig" hidden><h2>Signature de : <span id="sig-nom"></span></h2>
+  <div class="sig-pad" data-titre="Signez avec le doigt ou le stylet" data-champ="sig_tmp"></div>
+  <p><button type="button" class="btn" id="b-valider">Valider cette signature</button>
+    <button type="button" class="btn sec" id="b-annuler">Fermer</button></p></div>
+{% endif %}
+
+<script>
+(function () {
+  var tab = document.getElementById('t-pres'), carte = document.getElementById('carte-sig'), cible = null;
+  function compter() {
+    var l = tab.querySelectorAll('tr.lg'), p = 0;
+    l.forEach(function (r) { if (r.querySelector('[name=statut]').value === 'present') p++; });
+    document.getElementById('compteur').textContent = '— ' + p + ' présent(s) sur ' + l.length + (l.length ? ' (' + Math.round(100 * p / l.length) + ' %)' : '');
+  }
+  function motif(r) { var s = r.querySelector('[name=statut]').value, m = r.querySelector('[name=motif]'); m.readOnly = s !== 'absent_motive'; if (s !== 'absent_motive') m.value = ''; }
+  function sig(r) { return r.querySelector('[name=sig]'); }
+  tab.addEventListener('change', function (e) {
+    if (e.target.name === 'statut') {
+      var r = e.target.closest('tr'); motif(r);
+      if (e.target.value !== 'present') { sig(r).value = ''; var im = r.querySelector('.mini-sig'); im.hidden = true; im.removeAttribute('src'); }
+      compter();
+    }
+  });
+  tab.addEventListener('click', function (e) {
+    var r = e.target.closest('tr.lg'); if (!r) return;
+    if (e.target.classList.contains('b-retirer')) { r.remove(); compter(); }
+    if (e.target.classList.contains('b-signer') && carte) {
+      cible = r; r.querySelector('[name=statut]').value = 'present'; motif(r); compter();
+      document.getElementById('sig-nom').textContent = r.querySelector('[name=nom]').value;
+      carte.hidden = false; carte.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  });
+  var bv = document.getElementById('b-valider');
+  if (bv) {
+    bv.addEventListener('click', function () {
+      var champ = carte.querySelector('input[name=sig_tmp]');
+      if (!cible || !champ || !champ.value) { alert('Aucune signature dessinée.'); return; }
+      sig(cible).value = champ.value;
+      var im = cible.querySelector('.mini-sig'); im.src = champ.value; im.hidden = false;
+      var ef = carte.querySelector('[data-a=effacer]'); if (ef) ef.click(); champ.value = '';
+      cible = null; carte.hidden = true;
+    });
+    document.getElementById('b-annuler').addEventListener('click', function () { cible = null; carte.hidden = true; });
+  }
+  document.getElementById('b-ajout').addEventListener('click', function () {
+    var r = document.getElementById('proto').content.querySelector('tr').cloneNode(true);
+    r.querySelector('[name=cle]').value = 'x|' + Date.now();
+    r.querySelector('[name=statut]').value = 'present'; motif(r);
+    var im = r.querySelector('.mini-sig'); im.hidden = true; im.removeAttribute('src');
+    tab.appendChild(r); r.querySelector('[name=nom]').focus(); compter();
+  });
+  tab.querySelectorAll('tr.lg').forEach(motif); compter();
+})();
+</script>
+{% endblock %}

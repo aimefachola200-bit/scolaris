@@ -4,6 +4,9 @@
   <p class="sous">{% if JUR_NIVEAU == 'ddemp' %}CS {{ u.cs_nom or '—' }} · {% endif %}{{ u.zone_nom or 'Sans zone pédagogique' }}{% if u.ecole_siege %} · siège : {{ u.ecole_siege }}{% endif %} · activités de l'année {{ annee }}</p></div>
   <div class="actions">
     <a class="btn sec" href="{{ url_for('jur_up', annee=annee, cs=u.cs_id if JUR_NIVEAU == 'ddemp' else None) }}">← Toutes les UP</a>
+    {% if ep_existe('rup_seances') %}<a class="btn" href="{{ url_for('rup_seances', uid=u.id, annee=annee) }}">Espace du RUP : séances et émargement</a>
+    <a class="btn sec" href="{{ url_for('rup_participation', uid=u.id, annee=annee) }}">Participation</a>
+    <a class="btn sec" href="{{ url_for('rup_ecoles', uid=u.id, annee=annee) }}">Écoles de l'UP</a>{% endif %}
     {% if saisie %}<a class="btn" href="{{ url_for('jur_up_activite_form', uid=u.id, annee=annee) }}">+ Ajouter une activité</a>
     <a class="btn sec" href="{{ url_for('jur_up_form', uid=u.id) }}">Modifier l'UP</a>
     <form method="post" action="{{ url_for('jur_up_supprimer', uid=u.id) }}" style="display:inline" onsubmit="return confirm('Supprimer l\'UP « {{ u.nom }} » et toutes ses activités ?')"><button class="btn danger">Supprimer</button></form>{% endif %}

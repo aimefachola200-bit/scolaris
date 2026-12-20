@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block titre %}Séances de {{ u.nom }}{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Séances et émargement — {{ u.nom }}</h1>
+  <p class="sous">RUP : {{ u.rup_nom or '—' }} · année scolaire {{ annee }}</p></div>
+  <div class="actions"><a class="btn sec" href="{{ url_for('jur_up_fiche', uid=u.id, annee=annee) }}">← Fiche de l'UP</a>
+    <a class="btn sec" href="{{ url_for('rup_participation', uid=u.id, annee=annee) }}">Participation</a>
+    <a class="btn sec" href="{{ url_for('rup_ecoles', uid=u.id) }}">Écoles de l'UP</a>
+    {% if saisie %}<a class="btn" href="{{ url_for('rup_seance_form', uid=u.id, annee=annee) }}">+ Nouvelle séance</a>{% endif %}</div></div>
+<form method="get" class="filtres carte"><label>Année scolaire<br><select name="annee" onchange="this.form.submit()">{% for a in annees %}<option {{ 'selected' if a == annee }}>{{ a }}</option>{% endfor %}</select></label></form>
+<div class="carte"><div class="tw"><table class="t compact">
+  <tr><th>Date</th><th>Thème</th><th>Type</th><th class="num">Présents</th><th class="num">Abs. avec motif</th><th class="num">Abs. sans motif</th><th class="num">Participation</th><th></th></tr>
+  {% for s in seances %}<tr><td>{{ date_fr(s.date) }}</td><td>{{ s.theme }}</td><td>{{ s.type or '' }}</td>
+    <td class="num">{{ s.st.presents }} / {{ s.st.total }}</td><td class="num">{{ s.st.motives }}</td><td class="num">{{ s.st.sans }}</td><td class="num">{{ pct(s.st.pct) }}</td>
+    <td class="num" style="white-space:nowrap"><a class="btn sec petit" href="{{ url_for('rup_seance_form', sid=s.id) }}">Ouvrir</a>
+      <a class="btn sec petit" href="{{ url_for('rup_seance_pdf', sid=s.id) }}">PDF</a></td></tr>
+  {% else %}<tr><td colspan="8" class="gris">Aucune séance enregistrée pour {{ annee }}.</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

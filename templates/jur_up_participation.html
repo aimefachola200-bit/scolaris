@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block titre %}Participation – {{ u.nom }}{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Participation aux animations — {{ u.nom }}</h1>
+  <p class="sous">{{ ns }} séance(s) tenue(s) en {{ annee }} · participation moyenne : {{ pct(glob) }}</p></div>
+  <div class="actions"><a class="btn sec" href="{{ url_for('jur_up_fiche', uid=u.id, annee=annee) }}">← Fiche de l'UP</a>
+    <a class="btn sec" href="{{ url_for('rup_seances', uid=u.id, annee=annee) }}">Séances</a>
+    <a class="btn" href="{{ url_for('rup_participation_pdf', uid=u.id, annee=annee) }}">PDF</a></div></div>
+<form method="get" class="filtres carte"><label>Année scolaire<br><select name="annee" onchange="this.form.submit()">{% for a in annees %}<option {{ 'selected' if a == annee }}>{{ a }}</option>{% endfor %}</select></label></form>
+<div class="carte"><div class="tw"><table class="t compact">
+  <tr><th>Nom et prénoms</th><th>Fonction</th><th>École</th><th class="num">Séances</th><th class="num">Présences</th><th class="num">Abs. motivées</th><th class="num">Abs. sans motif</th><th class="num">Participation</th></tr>
+  {% for r in rows %}<tr><td>{{ r.nom }}</td><td>{{ r.fonction }}</td><td>{{ r.ecole }}</td><td class="num">{{ r.seances }}</td><td class="num">{{ r.presents }}</td>
+    <td class="num">{{ r.motives }}</td><td class="num">{{ r.sans }}</td><td class="num"><b>{{ pct(r.pct) }}</b></td></tr>
+  {% else %}<tr><td colspan="8" class="gris">Aucun membre : rattachez d'abord les écoles à l'UP (« Écoles de l'UP »).</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}
