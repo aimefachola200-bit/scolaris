@@ -6,6 +6,7 @@
     <a class="btn sec" href="{{ url_for('jur_up', annee=annee, cs=u.cs_id if JUR_NIVEAU == 'ddemp' else None) }}">← Toutes les UP</a>
     {% if ep_existe('rup_seances') %}<a class="btn" href="{{ url_for('rup_seances', uid=u.id, annee=annee) }}">Espace du RUP : séances et émargement</a>
     <a class="btn sec" href="{{ url_for('rup_participation', uid=u.id, annee=annee) }}">Participation</a>
+    <a class="btn sec" href="{{ url_for('rup_epreuves', uid=u.id, annee=annee) }}">Épreuves de l'UP</a>
     <a class="btn sec" href="{{ url_for('rup_ecoles', uid=u.id, annee=annee) }}">Écoles de l'UP</a>{% endif %}
     {% if saisie %}<a class="btn" href="{{ url_for('jur_up_activite_form', uid=u.id, annee=annee) }}">+ Ajouter une activité</a>
     <a class="btn sec" href="{{ url_for('jur_up_form', uid=u.id) }}">Modifier l'UP</a>

@@ -116,6 +116,34 @@ class TestRup(unittest.TestCase):
         with app.app_context():
             self.assertEqual(len(q("SELECT 1 FROM jur_up_activites WHERE up_id=?", (uid,))), 1)
 
+    def test_epreuves_apc_de_l_up(self):
+        uid = int(self.post("/juridiction/up/nouvelle", {"nom": "UP EP", "zone_id": str(self.zone)}).headers["Location"].rstrip("/").split("/")[-1])
+        t = txt(self.c.get(f"/juridiction/up/{uid}/epreuves?cours=CM2"))
+        self.assertIn("Examen blanc du CEP", t)
+        self.assertIn("Évaluation mensuelle", t)
+        cle = "CE2-T1-math"
+        v = txt(self.c.get(f"/juridiction/up/{uid}/epreuves/{cle}"))
+        self.assertIn("Corrigé type", v)
+        self.assertIn("Grille de correction", v)
+        for url in (f"/juridiction/up/{uid}/epreuves/{cle}.pdf", f"/juridiction/up/{uid}/epreuves/{cle}.pdf?partie=corrige",
+                    f"/juridiction/up/{uid}/epreuves-jeu.pdf?cours=CE2&periode=T1"):
+            r = self.c.get(url)
+            self.assertEqual((r.status_code, r.data[:4]), (200, b"%PDF"), url)
+        self.assertEqual(self.c.get(f"/juridiction/up/{uid}/epreuves/{cle}.docx").status_code, 200)
+        self.assertEqual(self.c.get(f"/juridiction/up/{uid}/epreuves/INCONNUE").status_code, 404)
+        # modification de l'UP puis retour a l'original
+        f = txt(self.c.get(f"/juridiction/up/{uid}/epreuves/{cle}/modifier"))
+        self.assertIn("Mise en contexte", f)
+        self.post(f"/juridiction/up/{uid}/epreuves/{cle}/modifier", {"annee": self.annee, "contexte": "CONTEXTE UP MODIFIE", "duree": "45 min"})
+        self.assertIn("CONTEXTE UP MODIFIE", txt(self.c.get(f"/juridiction/up/{uid}/epreuves/{cle}?annee={self.annee}")))
+        self.assertNotIn("CONTEXTE UP MODIFIE", txt(self.c.get(f"/juridiction/up/{uid}/epreuves/{cle}?annee={self.annee}&original=1")))
+        self.post(f"/juridiction/up/{uid}/epreuves/statuts", {"annee": self.annee, "cours": "CE2", "cle": [cle, "CE2-T1-comp"],
+                  "statut": ["retenue", "ecartee"], "date": [f"{self.annee[:4]}-12-10", ""], "remarque": ["Commune a l'UP", ""]})
+        r = self.c.get(f"/juridiction/up/{uid}/epreuves-calendrier.pdf?annee={self.annee}")
+        self.assertEqual(r.data[:4], b"%PDF")
+        self.post(f"/juridiction/up/{uid}/epreuves/{cle}/original", {"annee": self.annee})
+        self.assertNotIn("CONTEXTE UP MODIFIE", txt(self.c.get(f"/juridiction/up/{uid}/epreuves/{cle}?annee={self.annee}")))
+
     def test_une_ecole_une_up(self):
         a = int(self.post("/juridiction/up/nouvelle", {"nom": "UP A", "zone_id": str(self.zone)}).headers["Location"].rstrip("/").split("/")[-1])
         b = int(self.post("/juridiction/up/nouvelle", {"nom": "UP B", "zone_id": str(self.zone)}).headers["Location"].rstrip("/").split("/")[-1])

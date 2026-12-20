@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% block titre %}{{ d.discipline }} — {{ d.cours }}{% endblock %}
+{% block contenu %}
+<style>.epreuve-texte{font-family:'Times New Roman',Times,'Liberation Serif',serif;font-size:14pt;line-height:1.35}</style>
+<p><a href="{{ url_for('rup_epreuves', uid=u.id, annee=annee, cours=d.cours) }}">← Épreuves proposées par {{ u.nom }}</a></p>
+<h2>Épreuve de {{ d.discipline }}{% if original %} — original de la banque{% endif %}</h2>
+<p><b>COURS :</b> {{ d.cours }} · <b>ÉVALUATION :</b> {{ d.periode_lib }} · <b>DURÉE :</b> {{ d.duree }} · <b>Barème :</b> {{ d.bareme }} points · {{ d.type_lib }}</p>
+{% if d._origine == 'modifiee' and not original %}<p class="alerte info">Version modifiée par l'UP. <a href="{{ url_for('rup_epreuve', uid=u.id, cle=cle, annee=annee, original=1) }}">Voir l'original de la banque</a>.</p>{% endif %}
+<nav class="onglets" style="margin:6px 0">
+  <a href="{{ url_for('rup_epreuve', uid=u.id, cle=cle, annee=annee, onglet='sujet', original=1 if original else None) }}" class="{{ 'actif' if vue == 'sujet' }}">Sujet</a>
+  <a href="{{ url_for('rup_epreuve', uid=u.id, cle=cle, annee=annee, onglet='corrige', original=1 if original else None) }}" class="{{ 'actif' if vue == 'corrige' }}">Corrigé</a>
+  <a href="{{ url_for('rup_epreuve', uid=u.id, cle=cle, annee=annee, onglet='grille', original=1 if original else None) }}" class="{{ 'actif' if vue == 'grille' }}">Grille</a>
+  <a href="{{ url_for('rup_epreuve', uid=u.id, cle=cle, annee=annee) }}" class="{{ 'actif' if vue == 'tout' }}">Tout</a>
+</nav>
+<div class="actions" style="margin:6px 0 10px">
+  <a class="btn petit" href="{{ url_for('rup_epreuve_pdf', uid=u.id, cle=cle, annee=annee, original=1 if original else None) }}">Sujet (PDF)</a>
+  <a class="btn sec petit" href="{{ url_for('rup_epreuve_pdf', uid=u.id, cle=cle, annee=annee, par_page='2', original=1 if original else None) }}">Sujet — 2 par page</a>
+  <a class="btn sec petit" href="{{ url_for('rup_epreuve_pdf', uid=u.id, cle=cle, annee=annee, partie='corrige', original=1 if original else None) }}">Corrigé type (PDF)</a>
+  <a class="btn sec petit" href="{{ url_for('rup_epreuve_pdf', uid=u.id, cle=cle, annee=annee, partie='grille', original=1 if original else None) }}">Grille (PDF)</a>
+  <a class="btn sec petit" href="{{ url_for('rup_epreuve_docx', uid=u.id, cle=cle, annee=annee) }}">Sujet (Word)</a>
+  <a class="btn sec petit" href="{{ url_for('rup_epreuve_docx', uid=u.id, cle=cle, annee=annee, partie='corrige') }}">Corrigé (Word)</a>
+  {% if saisie and not original %}<a class="btn sec petit" href="{{ url_for('rup_epreuve_modifier', uid=u.id, cle=cle, annee=annee) }}">Modifier</a>
+  {% if d._origine == 'modifiee' %}<form method="post" action="{{ url_for('rup_epreuve_original', uid=u.id, cle=cle) }}" style="display:inline"><input type="hidden" name="annee" value="{{ annee }}"><button class="btn sec petit">Revenir à l'original</button></form>{% endif %}{% endif %}
+</div>
+{% if vue in ('tout', 'sujet') %}<div class="carte epreuve-texte">
+<h3>Sujet</h3>
+{% if d.contexte %}<p><i>{{ d.contexte }}</i></p>{% endif %}
+{% if d.support and d.code != 'dictee' %}<p><b>{{ 'Support' if d.code in ('ea','eps') else 'Texte' }} : {{ d.support_titre }}</b></p><p style="white-space:pre-line">{{ d.support }}</p>{{ '' if (d.cours in ('CM1','CM2') and d.code not in ('math','est','es')) else ((d.titre or '') ~ ' ' ~ (d.contexte or '') ~ ' ' ~ d.support_titre ~ ' ' ~ d.support)|fig_texte }}{% endif %}
+<p><b>Tâche :</b> {{ d.tache }}</p>
+<p><b>Consigne :</b></p>
+{% for it in d.consignes %}{% if it.titre != 'Présentation' %}{% if it.titre not in ('Consigne', 'Dictée') %}<p><b>{{ it.titre }}</b></p>{% endif %}
+<ol type="a">{% for x in it.questions %}<li>{{ x.q }}{% if x.pts %} <span class="aide">({{ fnb(x.pts) }} pt{{ 's' if x.pts > 1 }})</span>{% endif %}{% if x.fig %}<div>{{ fig_html(x.fig[0], x.fig[2], x.fig[1]) }}</div>{% endif %}</li>{% endfor %}</ol>{% endif %}{% endfor %}
+{% if d.fiche_notation %}<p class="aide">Le PDF du sujet comprend la fiche de notation ({{ d.fiche_notation.lignes }} lignes : {{ d.fiche_notation.colonnes|join(' · ') }}).</p>{% endif %}
+</div>{% endif %}
+{% if vue in ('tout', 'corrige') %}<div class="carte epreuve-texte">
+<h3>Corrigé type</h3>
+{% if d.code == 'dictee' %}<p><b>{{ d.support_titre }}</b>{% if d.mots %} ({{ d.mots }} mots){% endif %} — {{ d.support }}</p>{% endif %}
+<div class="tw"><table class="t"><thead><tr><th>Item</th><th>Question</th><th>Réponse attendue</th><th>Pts</th></tr></thead><tbody>
+{% for it in d.consignes %}{% for x in it.questions %}{% if x.r and not (d.code == 'dictee' and it.titre == 'Dictée') %}<tr><td>{{ it.titre }}</td><td>{{ x.q }}</td><td>{{ x.r }}{% if x.figr %}<div>{{ fig_html(x.figr[0], x.figr[2], x.figr[1]) }}</div>{% endif %}</td><td>{{ fnb(x.pts) if x.pts }}</td></tr>{% endif %}{% endfor %}{% endfor %}
+</tbody></table></div>
+{% for pa in d.parties_ea or [] %}<p><b>Partie {{ pa.partie }} — {{ pa.titre }} :</b> matériel : {{ pa.materiel }}.</p>{% endfor %}
+{% if d.corrige_note %}<p>{{ d.corrige_note }}</p>{% endif %}
+</div>{% endif %}
+{% if vue in ('tout', 'corrige', 'grille') %}<div class="carte epreuve-texte">
+{% for bm in d.baremes or [] %}<h3>{{ 'Grille d\'observation' if bm.observation else 'Barème' }} — {{ bm.titre }}</h3>
+<div class="tw"><table class="t"><thead><tr>{% if bm.observation %}<th>Critère</th><th>Points</th>{% else %}<th>Note</th><th>Garçons {{ d.age_normal }} ans</th><th>Garçons {{ d.age_normal + 2 }} ans et +</th><th>Filles {{ d.age_normal }} ans</th><th>Filles {{ d.age_normal + 2 }} ans et +</th>{% endif %}</tr></thead><tbody>
+{% for l in bm.lignes %}<tr>{% for c in (l[:2] if bm.observation else l) %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% endfor %}
+<h3>Grille de correction</h3>
+<div class="tw"><table class="t"><thead><tr><th>Critère</th><th>Indicateurs</th><th>Points</th></tr></thead><tbody>
+{% for gr in d.grille %}<tr><td>{{ gr.critere }}</td><td>{{ gr.indicateurs|join(' ; ') }}</td><td>{{ fnb(gr.points) }}</td></tr>{% endfor %}
+</tbody></table></div>
+</div>{% endif %}
+{% if d.progression and d.progression|select|list %}<p class="aide"><b>Progression prise en compte :</b> {{ d.progression|select|join(' · ') }}</p>{% endif %}
+<p class="aide"><i>{{ d.mention }}</i> — {{ d.source }}{% if d._origine and d._origine != 'banque' and not original %} · version {{ 'modifiée' if d._origine == 'modifiee' else 'copie' if d._origine == 'copie' else 'régénérée' }} enregistrée le {{ d._maj }}{% endif %}</p>
+{% endblock %}

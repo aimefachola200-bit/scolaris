@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block titre %}Modifier l'épreuve{% endblock %}
+{% block contenu %}
+<p><a href="{{ url_for('rup_epreuve', uid=u.id, cle=cle, annee=annee) }}">← Retour à l'épreuve</a></p>
+<h2>Modifier — {{ d.discipline }} · {{ d.cours }} · {{ d.periode_lib }}</h2>
+<p class="aide">Les modifications sont enregistrées comme <b>version de l'UP</b> ; l'original de la banque est conservé (« Revenir à l'original »).</p>
+<form method="post" class="carte"><input type="hidden" name="annee" value="{{ annee }}">
+<h3>En-tête</h3>
+<div class="grille2">
+<label>École <input name="entete_ecole" value="{{ (d.entete or {}).ecole or '' }}" placeholder="nom de l'école"></label>
+<label>Classe <input name="entete_classe" value="{{ (d.entete or {}).classe or '' }}" placeholder="{{ d.cours }}"></label>
+<label>Date <input name="entete_date" value="{{ (d.entete or {}).date or '' }}" placeholder="ex. 12 décembre 2026"></label>
+<label>Durée <input name="duree" value="{{ d.duree }}"></label>
+</div>
+<h3>Énoncé</h3>
+<label>Mise en contexte <textarea name="contexte" rows="3">{{ d.contexte }}</textarea></label>
+<label>Titre du support <input name="support_titre" value="{{ d.support_titre }}"></label>
+<label>Support / texte <textarea name="support" rows="6">{{ d.support }}</textarea></label>
+<label>Tâche <textarea name="tache" rows="2">{{ d.tache }}</textarea></label>
+{% for it in d.consignes %}{% set i = loop.index0 %}<h3>{{ it.titre }}</h3>
+{% for x in it.questions %}{% set j = loop.index0 %}<div class="grille2">
+<label>Question <textarea name="q_{{ i }}_{{ j }}" rows="2">{{ x.q }}</textarea></label>
+<label>Réponse attendue <textarea name="r_{{ i }}_{{ j }}" rows="2">{{ x.r }}</textarea></label>
+<label>Points <input name="p_{{ i }}_{{ j }}" value="{{ x.pts if x.pts is not none }}" size="4"></label></div>{% endfor %}{% endfor %}
+<label>Note du corrigé <textarea name="corrige_note" rows="2">{{ d.corrige_note }}</textarea></label>
+<h3>Grille de correction</h3>
+{% for gr in d.grille %}{% set i = loop.index0 %}<div class="grille2">
+<label>Critère <input name="gc_{{ i }}" value="{{ gr.critere }}"></label>
+<label>Indicateurs (un par ligne) <textarea name="gi_{{ i }}" rows="3">{{ gr.indicateurs|join('\n') }}</textarea></label>
+<label>Points <input name="gp_{{ i }}" value="{{ gr.points }}" size="4"></label></div>{% endfor %}
+<p><button class="btn">Enregistrer la version de l'UP</button></p>
+</form>
+{% endblock %}

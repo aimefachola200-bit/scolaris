@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% block titre %}Épreuves de {{ u.nom }}{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Épreuves proposées — {{ u.nom }}</h1>
+  <p class="sous">Épreuves au format APC (organigramme INFRE), générées d'après la planification annuelle : mensuelles, sommatives, fin d'année (passage) et examens blancs du CEP. L'UP retient, écarte ou modifie chaque épreuve et fixe la date.</p></div>
+  <div class="actions"><a class="btn sec" href="{{ url_for('jur_up_fiche', uid=u.id, annee=annee) }}">← Fiche de l'UP</a>
+    <a class="btn sec" href="{{ url_for('rup_epreuves_calendrier', uid=u.id, annee=annee) }}">PDF des épreuves retenues</a></div></div>
+{% if not dispo %}<p class="alerte info">Le module des épreuves n'est pas disponible dans cette installation.</p>{% endif %}
+<form method="get" class="filtres carte">
+  <label>Année scolaire<br><input name="annee" value="{{ annee }}" size="9" pattern="\d{4}-\d{4}"></label>
+  <label>Cours<br><select name="cours" onchange="this.form.submit()">{% for c in COURS %}<option {{ 'selected' if c == cours }}>{{ c }}</option>{% endfor %}</select></label>
+  <label>Type<br><select name="type" onchange="this.form.submit()"><option value="">Tous</option>{% for k, lib in TYPES.items() %}<option value="{{ k }}" {{ 'selected' if k == typ }}>{{ lib }}</option>{% endfor %}</select></label>
+  <noscript><button class="btn sec petit">Afficher</button></noscript>
+</form>
+<form method="post" action="{{ url_for('rup_epreuves_statuts', uid=u.id) }}">
+<input type="hidden" name="annee" value="{{ annee }}"><input type="hidden" name="cours" value="{{ cours }}"><input type="hidden" name="type" value="{{ typ }}">
+{% for l in lignes %}
+<div class="carte"><h2>{{ l.periode[1] }} <span class="aide">— {{ TYPES[l.periode[2]] }}</span></h2>
+  <p>
+    <a class="btn sec petit" href="{{ url_for('rup_epreuves_jeu', uid=u.id, fmt='pdf', cours=cours, periode=l.periode[0], annee=annee) }}">Toutes les épreuves (PDF)</a>
+    <a class="btn sec petit" href="{{ url_for('rup_epreuves_jeu', uid=u.id, fmt='docx', cours=cours, periode=l.periode[0], annee=annee) }}">Toutes (Word)</a>
+    <a class="btn sec petit" href="{{ url_for('rup_epreuves_jeu', uid=u.id, fmt='pdf', cours=cours, periode=l.periode[0], annee=annee, partie='corrige') }}">Corrigés (PDF)</a></p>
+  <div class="tw"><table class="t compact">
+    <tr><th>Épreuve</th><th>Durée</th><th>Choix de l'UP</th><th>Date prévue</th><th>Remarque</th><th></th></tr>
+    {% for e in l.epreuves %}
+    <tr><td>{{ e.discipline }}{% if e.etat.donnees %} <span class="badge att">modifiée</span>{% endif %}<input type="hidden" name="cle" value="{{ e.cle }}"></td>
+      <td>{{ e.duree or '' }}</td>
+      <td><select name="statut" {{ '' if saisie else 'disabled' }}>{% for k, lib in STATUTS_EP.items() %}<option value="{{ k }}" {{ 'selected' if (e.etat.statut or 'proposee') == k }}>{{ lib }}</option>{% endfor %}</select></td>
+      <td><input type="date" name="date" value="{{ e.etat.date_prevue or '' }}" {{ '' if saisie else 'readonly' }}></td>
+      <td><input name="remarque" maxlength="300" value="{{ e.etat.remarque or '' }}" {{ '' if saisie else 'readonly' }}></td>
+      <td style="white-space:nowrap"><a class="btn sec petit" href="{{ url_for('rup_epreuve', uid=u.id, cle=e.cle, annee=annee) }}">Voir</a>
+        <a class="btn sec petit" href="{{ url_for('rup_epreuve_pdf', uid=u.id, cle=e.cle, annee=annee) }}">PDF</a>
+        {% if saisie %}<a class="btn sec petit" href="{{ url_for('rup_epreuve_modifier', uid=u.id, cle=e.cle, annee=annee) }}">Modifier</a>{% endif %}</td></tr>
+    {% endfor %}
+  </table></div>
+</div>
+{% else %}<p class="gris">Aucune évaluation de ce type pour {{ cours }}.</p>{% endfor %}
+{% if saisie and lignes %}<p><button class="btn">Enregistrer les choix de l'UP</button></p>{% endif %}
+<p class="aide"><i>{{ MENTION }}</i></p>
+</form>
+{% endblock %}

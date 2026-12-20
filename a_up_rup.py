@@ -39,12 +39,17 @@ CREATE INDEX IF NOT EXISTS i_jur_up_seances ON jur_up_seances(up_id, annee);
 CREATE TABLE IF NOT EXISTS jur_up_presences (
     seance_id INTEGER NOT NULL, rang INTEGER NOT NULL, cle TEXT, nom TEXT, fonction TEXT, ecole TEXT,
     statut TEXT DEFAULT 'present', motif TEXT, signature TEXT, PRIMARY KEY (seance_id, rang));
+CREATE TABLE IF NOT EXISTS jur_up_epreuves (
+    up_id INTEGER NOT NULL, annee TEXT NOT NULL, cle TEXT NOT NULL, statut TEXT DEFAULT 'proposee',
+    date_prevue TEXT, remarque TEXT, donnees TEXT, maj TEXT, PRIMARY KEY (up_id, annee, cle));
 """
 
 STATUTS = {"present": "Présent(e)", "absent_motive": "Absent(e) avec motif", "absent_sans": "Absent(e) sans motif"}
 ROLES_MEMBRES = ("directeur", "adjoint", "enseignant")
 LIB_ROLE = {"directeur": "Directeur", "adjoint": "Adjoint", "enseignant": "Enseignant"}
 MAX_SIGNATURE = 250000
+STATUTS_EP = {"proposee": "Proposée", "retenue": "Retenue par l'UP", "ecartee": "Écartée"}
+RE_CLE_EP = re.compile(r"^(CI|CP|CE1|CE2|CM1|CM2)-([A-Z]{1,2}\d|FA)-(comp|expr|math|est|es|ea|eps|dictee)$")
 
 
 def norm(s):
@@ -414,3 +419,216 @@ def enregistrer(app, H):
             signatures=[("LE RESPONSABLE DE L'UNITÉ PÉDAGOGIQUE", u["rup_nom"] or "", None, False)],
             notes_bas=["Participation = nombre de présences ÷ nombre de séances tenues dans l'année."])
         return H.pdf_reponse(pdf, f"participation_up_{annee}.pdf")
+
+
+    # ================================================================== épreuves proposées par l'UP (format APC de la banque)
+    def banque():
+        import banque_epreuves as B
+        return B
+
+    def cle_ep(cle):
+        B = banque()
+        m = RE_CLE_EP.match(cle or "")
+        if not m or m.group(2) not in B.PER:
+            abort(404)
+        cours, per, code = m.groups()
+        if per not in [p[0] for p in B.periodes_du_cours(cours)] or code not in [e["code"] for e in B.organigramme(cours, B.PER[per][2])]:
+            abort(404)
+        return cours, per, code
+
+    def donnees_ep(uid, annee, cle, original=False):
+        """Épreuve de la banque (générée d'après la planification annuelle) ou version modifiée par l'UP."""
+        cle_ep(cle)
+        if not original:
+            r = q("SELECT donnees FROM jur_up_epreuves WHERE up_id=? AND annee=? AND cle=?", (uid, annee, cle), un=True)
+            if r and r["donnees"]:
+                d = json.loads(r["donnees"])
+                d["_origine"] = "modifiee"
+                return d
+        if not hasattr(H, "prep_ep_originale"):
+            abort(404)
+        d = H.prep_ep_originale(cle)
+        d["_origine"] = "banque"
+        return d
+
+    def etat_ep(uid, annee):
+        return {r["cle"]: dict(r) for r in q("SELECT * FROM jur_up_epreuves WHERE up_id=? AND annee=?", (uid, annee))}
+
+    @app.route("/juridiction/up/<int:uid>/epreuves")
+    @H.connexion_requise()
+    def rup_epreuves(uid):
+        juridiction_ou_404()
+        u = up_ou_404(uid)
+        B = banque()
+        annee = annee_demandee(request.args)
+        cours = request.args.get("cours") if request.args.get("cours") in B.COURS else "CM2"
+        typ = request.args.get("type") if request.args.get("type") in B.TYPES else ""
+        etat = etat_ep(uid, annee)
+        lignes = []
+        for p in B.periodes_du_cours(cours):
+            if typ and p[2] != typ:
+                continue
+            eps = []
+            for e in B.organigramme(cours, p[2]):
+                cle = f"{cours}-{p[0]}-{e['code']}"
+                eps.append({"cle": cle, "discipline": e["discipline"], "duree": e.get("duree"), "etat": etat.get(cle) or {}})
+            lignes.append({"periode": p, "epreuves": eps})
+        return render_template("jur_up_epreuves.html", u=u, annee=annee, cours=cours, typ=typ, lignes=lignes, COURS=B.COURS,
+                               TYPES=B.TYPES, STATUTS_EP=STATUTS_EP, saisie=saisie(), MENTION=B.MENTION,
+                               dispo=hasattr(H, "prep_ep_originale"))
+
+    @app.route("/juridiction/up/<int:uid>/epreuves/statuts", methods=["POST"])
+    @H.connexion_requise("jur_up")
+    def rup_epreuves_statuts(uid):
+        juridiction_ou_404()
+        u = up_ou_404(uid)
+        annee = annee_demandee(request.form)
+        cles, sts = request.form.getlist("cle"), request.form.getlist("statut")
+        dts, rqs = request.form.getlist("date"), request.form.getlist("remarque")
+        n = 0
+        for i, cle in enumerate(cles):
+            cle_ep(cle)
+            st = sts[i] if i < len(sts) and sts[i] in STATUTS_EP else "proposee"
+            dt = AU.lire_date(dts[i] if i < len(dts) else "")
+            rq = (rqs[i] if i < len(rqs) else "").strip()[:300]
+            ex("INSERT INTO jur_up_epreuves (up_id, annee, cle, statut, date_prevue, remarque, maj) VALUES (?,?,?,?,?,?,?) "
+               "ON CONFLICT(up_id, annee, cle) DO UPDATE SET statut=excluded.statut, date_prevue=excluded.date_prevue, "
+               "remarque=excluded.remarque, maj=excluded.maj",
+               (uid, annee, cle, st, dt.isoformat() if dt else "", rq, H.maintenant()))
+            n += 1
+        H.journal("jur_up_epreuves", f"{u['nom']} : {n} epreuve(s)")
+        flash("Choix de l'UP enregistrés.", "success")
+        return redirect(url_for("rup_epreuves", uid=uid, annee=annee, cours=request.form.get("cours") or "",
+                                type=request.form.get("type") or ""))
+
+    @app.route("/juridiction/up/<int:uid>/epreuves/<cle>")
+    @H.connexion_requise()
+    def rup_epreuve(uid, cle):
+        juridiction_ou_404()
+        u = up_ou_404(uid)
+        annee = annee_demandee(request.args)
+        d = donnees_ep(uid, annee, cle, bool(request.args.get("original")))
+        vue = request.args.get("onglet") if request.args.get("onglet") in ("sujet", "corrige", "grille") else "tout"
+        return render_template("jur_up_epreuve.html", u=u, d=d, cle=cle, annee=annee, vue=vue, saisie=saisie(),
+                               original=bool(request.args.get("original")), fnb=banque().nb)
+
+    @app.route("/juridiction/up/<int:uid>/epreuves/<cle>/modifier", methods=["GET", "POST"])
+    @H.connexion_requise("jur_up")
+    def rup_epreuve_modifier(uid, cle):
+        juridiction_ou_404()
+        u = up_ou_404(uid)
+        annee = annee_demandee(request.values)
+        d = donnees_ep(uid, annee, cle)
+        if request.method == "POST":
+            f = request.form
+            for k in ("contexte", "tache", "support_titre", "support", "duree", "corrige_note"):
+                if k in f:
+                    d[k] = (f.get(k) or "").strip()[:6000]
+            if any(f"entete_{k}" in f for k in ("ecole", "date", "classe")):
+                d["entete"] = {k: (f.get(f"entete_{k}") or "").strip()[:120] for k in ("ecole", "date", "classe")}
+            for i, it in enumerate(d.get("consignes") or []):
+                for j, x in enumerate(it["questions"]):
+                    if f"q_{i}_{j}" in f:
+                        x["q"] = (f.get(f"q_{i}_{j}") or "").strip()[:1500]
+                        x["r"] = (f.get(f"r_{i}_{j}") or "").strip()[:2500]
+                        p = (f.get(f"p_{i}_{j}") or "").replace(",", ".").strip()
+                        try:
+                            x["pts"] = float(p) if p else None
+                            if x["pts"] is not None and (x["pts"] < 0 or x["pts"] > 20):
+                                raise ValueError
+                        except ValueError:
+                            flash("Points invalides : un nombre entre 0 et 20 est attendu.", "danger")
+                            return render_template("jur_up_epreuve_form.html", u=u, d=d, cle=cle, annee=annee), 400
+            for i, gr in enumerate(d.get("grille") or []):
+                if f"gc_{i}" in f:
+                    gr["critere"] = (f.get(f"gc_{i}") or "").strip()[:300]
+                    gr["indicateurs"] = [x.strip() for x in (f.get(f"gi_{i}") or "").split("\n") if x.strip()][:12]
+                    try:
+                        gr["points"] = float((f.get(f"gp_{i}") or "0").replace(",", "."))
+                    except ValueError:
+                        gr["points"] = 0
+            d = {k: v for k, v in d.items() if not k.startswith("_")}
+            ex("INSERT INTO jur_up_epreuves (up_id, annee, cle, statut, donnees, maj) VALUES (?,?,?,'proposee',?,?) "
+               "ON CONFLICT(up_id, annee, cle) DO UPDATE SET donnees=excluded.donnees, maj=excluded.maj",
+               (uid, annee, cle, json.dumps(d, ensure_ascii=False), H.maintenant()))
+            H.journal("jur_up_epreuve_modifiee", f"{u['nom']} {cle}")
+            flash("Version de l'UP enregistrée (l'original de la banque est conservé).", "success")
+            return redirect(url_for("rup_epreuve", uid=uid, cle=cle, annee=annee))
+        return render_template("jur_up_epreuve_form.html", u=u, d=d, cle=cle, annee=annee)
+
+    @app.route("/juridiction/up/<int:uid>/epreuves/<cle>/original", methods=["POST"])
+    @H.connexion_requise("jur_up")
+    def rup_epreuve_original(uid, cle):
+        juridiction_ou_404()
+        up_ou_404(uid)
+        annee = annee_demandee(request.form)
+        cle_ep(cle)
+        ex("UPDATE jur_up_epreuves SET donnees=NULL, maj=? WHERE up_id=? AND annee=? AND cle=?", (H.maintenant(), uid, annee, cle))
+        flash("Retour à l'épreuve d'origine de la banque.", "success")
+        return redirect(url_for("rup_epreuve", uid=uid, cle=cle, annee=annee))
+
+    def partie_ep():
+        p = request.args.get("partie") or "sujet"
+        if p not in ("sujet", "corrige", "grille"):
+            abort(404)
+        return p
+
+    @app.route("/juridiction/up/<int:uid>/epreuves/<cle>.pdf")
+    @H.connexion_requise()
+    def rup_epreuve_pdf(uid, cle):
+        juridiction_ou_404()
+        up_ou_404(uid)
+        annee = annee_demandee(request.args)
+        p = partie_ep()
+        pp = request.args.get("par_page") if request.args.get("par_page") in ("auto", "1", "2") else "auto"
+        d = donnees_ep(uid, annee, cle, bool(request.args.get("original")))
+        return H.pdf_reponse(H.prep_pdf_epreuves([d], p, pp), f"epreuve_{cle}_{p}.pdf")
+
+    @app.route("/juridiction/up/<int:uid>/epreuves/<cle>.docx")
+    @H.connexion_requise()
+    def rup_epreuve_docx(uid, cle):
+        juridiction_ou_404()
+        up_ou_404(uid)
+        annee = annee_demandee(request.args)
+        p = partie_ep()
+        return H.reponse_docx(H.prep_doc_epreuves([donnees_ep(uid, annee, cle)], p), f"epreuve_{cle}_{p}.docx", "Épreuve")
+
+    @app.route("/juridiction/up/<int:uid>/epreuves-jeu.<fmt>")
+    @H.connexion_requise()
+    def rup_epreuves_jeu(uid, fmt):
+        juridiction_ou_404()
+        up_ou_404(uid)
+        if fmt not in ("pdf", "docx"):
+            abort(404)
+        B = banque()
+        annee = annee_demandee(request.args)
+        cours, per = request.args.get("cours") or "", request.args.get("periode") or ""
+        if cours not in B.COURS or per not in [p[0] for p in B.periodes_du_cours(cours)]:
+            abort(404)
+        p = partie_ep()
+        liste = [donnees_ep(uid, annee, f"{cours}-{per}-{e['code']}") for e in B.organigramme(cours, B.PER[per][2])]
+        if fmt == "pdf":
+            return H.pdf_reponse(H.prep_pdf_epreuves(liste, p, "auto"), f"epreuves_{cours}_{per}_{p}.pdf")
+        return H.reponse_docx(H.prep_doc_epreuves(liste, p), f"epreuves_{cours}_{per}_{p}.docx", "Épreuves")
+
+    @app.route("/juridiction/up/<int:uid>/epreuves-calendrier.pdf")
+    @H.connexion_requise()
+    def rup_epreuves_calendrier(uid):
+        juridiction_ou_404()
+        u = up_ou_404(uid)
+        B = banque()
+        annee = annee_demandee(request.args)
+        rows = []
+        for cle, e in sorted(etat_ep(uid, annee).items(), key=lambda kv: (B.COURS.index(kv[0].split("-")[0]), kv[1].get("date_prevue") or "9")):
+            if e["statut"] != "retenue":
+                continue
+            cours, per, code = cle.split("-")
+            disc = next((x["discipline"] for x in B.organigramme(cours, B.PER[per][2]) if x["code"] == code), code)
+            rows.append([cours, B.PER[per][1], disc, AU.date_fr(e.get("date_prevue")), "oui" if e.get("donnees") else "non", e.get("remarque") or ""])
+        rows = rows or [["", "Aucune épreuve retenue.", "", "", "", ""]]
+        pdf = H.pdfs.document_tableau(
+            "ÉPREUVES RETENUES PAR L'UNITÉ PÉDAGOGIQUE", ["Cours", "Évaluation", "Épreuve", "Date prévue", "Modifiée", "Remarque"], rows,
+            paysage=True, taille=8, largeurs=[8, 40, 40, 14, 9, 40], sous_titre=f"{u['nom']} - année scolaire {annee}",
+            infos_haut=en_tete_infos(u), signatures=[("LE RESPONSABLE DE L'UNITÉ PÉDAGOGIQUE", u["rup_nom"] or "", None, False)],
+            notes_bas=[B.MENTION])
+        return H.pdf_reponse(pdf, f"epreuves_up_{annee}.pdf")

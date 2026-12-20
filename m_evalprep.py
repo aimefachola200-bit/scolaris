@@ -484,6 +484,8 @@ def enregistrer(app, H):
         return re.sub(r"[^A-Za-z0-9]+", "_", MP._sans_accent(base))[:80].strip("_") + "." + ext
 
     # ------------------------------------------------------------------ pages : évaluations
+    H.prep_ep_originale, H.prep_pdf_epreuves, H.prep_doc_epreuves = originale, pdf_epreuves, doc_epreuves   # v3.0 : epreuves proposees par les UP
+
     @app.route("/preparation/evaluations")
     @H.connexion_requise("preparation")
     def prep_evaluations():
