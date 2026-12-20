@@ -13,7 +13,10 @@ import unittest
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 os.environ.setdefault("GESCOL_EDITION", "cs")
-os.environ.setdefault("GESCOL_DATA", tempfile.mkdtemp(prefix="gescol_rup_"))
+os.environ.setdefault("SCOLARIS_EDITION", "cs")
+_D = tempfile.mkdtemp(prefix="gescol_rup_")
+os.environ.setdefault("GESCOL_DATA", _D)
+os.environ.setdefault("SCOLARIS_DATA", _D)
 
 from app import app  # noqa: E402
 import config  # noqa: E402

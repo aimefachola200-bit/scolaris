@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% block titre %}Bilan – {{ u.nom }}{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Bilan et perspectives — {{ u.nom }}</h1>
+  <p class="sous">Suggestions d'animations d'après les résultats, thèmes de l'année {{ annee_suiv }} et résultats de fin d'année.</p></div>
+  <div class="actions"><a class="btn sec" href="{{ url_for('jur_up_fiche', uid=u.id, annee=annee) }}">← Fiche de l'UP</a></div></div>
+<form method="get" class="filtres carte"><label>Année scolaire<br><select name="annee" onchange="this.form.submit()">{% for a in annees %}<option {{ 'selected' if a == annee }}>{{ a }}</option>{% endfor %}</select></label></form>
+
+<div class="carte"><h2>Suggestions d'animations pédagogiques</h2>
+  <p class="aide">D'après les examens blancs du CEP des écoles de l'UP : disciplines dont le taux de réussite est le plus faible.</p>
+  {% if sg %}<div class="tw"><table class="t compact"><tr><th>Discipline</th><th class="num">Réussite</th><th>Thème suggéré</th><th></th></tr>
+    {% for s in sg %}<tr><td>{{ s.matiere }}</td><td class="num">{{ pct(s.taux) }}</td><td>{{ s.theme }}</td>
+      <td>{% if saisie %}<form method="post" action="{{ url_for('rup_bilan_programmer', uid=u.id) }}"><input type="hidden" name="annee" value="{{ annee }}"><input type="hidden" name="theme" value="{{ s.theme }}"><button class="btn sec petit">Programmer</button></form>{% endif %}</td></tr>{% endfor %}
+  </table></div>
+  {% else %}<p class="gris">Aucun examen blanc saisi pour les écoles de l'UP en {{ annee }} : les suggestions apparaîtront dès la saisie des résultats.</p>{% endif %}</div>
+
+<div class="carte"><h2>Thèmes d'animation pour l'année {{ annee_suiv }}</h2>
+  <p class="aide">Liste modifiable, proposée d'après les suggestions ; une ligne par thème.</p>
+  <form method="post" action="{{ url_for('rup_bilan_themes', uid=u.id) }}"><input type="hidden" name="annee" value="{{ annee }}">
+    <textarea name="texte" id="themes" rows="6" style="width:100%" {{ '' if saisie else 'readonly' }}>{{ texte }}</textarea>
+    <p>{% if saisie %}<button class="btn">Enregistrer les thèmes</button>
+      <button class="btn sec" type="button" onclick="document.getElementById('themes').value=document.getElementById('themes-auto').textContent">Remplir d'après les suggestions</button>{% endif %}
+      <a class="btn sec" href="{{ url_for('rup_bilan_themes_pdf', uid=u.id, annee=annee) }}">PDF</a></p></form>
+  <pre id="themes-auto" hidden>{{ auto }}</pre></div>
+
+<div class="carte"><h2>Résultats de fin d'année</h2>
+  <p class="aide">Passage : à saisir ; examens blancs et CEP : repris des résultats de la circonscription. Les pourcentages se calculent seuls.</p>
+  <form method="post" action="{{ url_for('rup_bilan_passage', uid=u.id) }}"><input type="hidden" name="annee" value="{{ annee }}">
+  <div class="tw"><table class="t compact"><tr><th>Évaluation</th><th class="num">Inscrits G</th><th class="num">Inscrits F</th><th class="num">Présentés G</th><th class="num">Présentés F</th><th class="num">Admis G</th><th class="num">Admis F</th><th class="num">Réussite G</th><th class="num">Réussite F</th><th class="num">Réussite</th></tr>
+    {% for l in lignes %}<tr><td>{{ l.lib }}</td>
+      {% for k in ['ins_g','ins_f','pre_g','pre_f','adm_g','adm_f'] %}<td class="num">{% if l.auto or not saisie %}{{ '' if l[k] is none else l[k] }}{% else %}<input type="number" min="0" name="{{ k }}" value="{{ '' if l[k] is none else l[k] }}" style="width:70px">{% endif %}</td>{% endfor %}
+      <td class="num">{{ pct(l.pg) }}</td><td class="num">{{ pct(l.pf) }}</td><td class="num"><b>{{ pct(l.pt) }}</b></td></tr>{% endfor %}
+  </table></div>
+  <p>{% if saisie %}<button class="btn">Enregistrer le passage</button>{% endif %}
+    <a class="btn sec" href="{{ url_for('rup_bilan_resultats_pdf', uid=u.id, annee=annee) }}">Bilan de fin d'année (PDF)</a></p></form></div>
+{% endblock %}
