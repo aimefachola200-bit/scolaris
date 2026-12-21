@@ -1,53 +1,54 @@
 {% extends "base.html" %}{% block titre %}CEP – centres de composition{% endblock %}
 {% block contenu %}
 <style>
-.t tr.g-total td{background:#E4ECF5;font-weight:700}
-.t tr.g-gras td:first-child{font-weight:700}
-.t td.n, .t th.n, .t th.c{text-align:right;white-space:nowrap}
-.t th.c{text-align:center}
-.t input[type=number]{width:56px}
+.t tr.g-centre td{background:#D9E4F2;font-weight:700}
+.t tr.g-total td{background:#EEF3FA;font-weight:600}
+.t tr.g-cs td{background:#C9D8EE;font-weight:700}
+.t td.n, .t th.n{text-align:right;white-space:nowrap}
+.t input[type=number]{width:62px}
 .onglets a{display:inline-block;padding:6px 12px;margin:0 4px 6px 0;border:1px solid #c9d3e3;border-radius:6px;text-decoration:none}
 .onglets a.actif{background:#1d4f91;color:#fff;border-color:#1d4f91}
 </style>
 {% macro champs() %}<input type="hidden" name="annee" value="{{ a }}">{% if DDEMP %}<input type="hidden" name="cs" value="{{ cs.id }}">{% endif %}{% endmacro %}
-{% macro tableau(sp) %}
-<div class="carte"><h2 style="font-size:1.05rem">{{ sp.titre }}</h2>
-<div class="tw"><table class="t compact"><thead>
-  {% for hr in sp.head %}<tr>{% for t, cs_, rs in hr %}<th class="c" {% if cs_ > 1 %}colspan="{{ cs_ }}"{% endif %} {% if rs > 1 %}rowspan="{{ rs }}"{% endif %}>{{ t }}</th>{% endfor %}</tr>{% endfor %}
-</thead><tbody>
-  {% for r in sp.rows %}{% set ri = loop.index0 %}<tr class="{{ 'g-gras' if sp.pctrows and ri in sp.pctrows }}">{% for v in r %}{% if loop.first %}<td>{{ v }}</td>{% else %}<td class="n">{{ fmt(v, (loop.index0 in sp.pctcols) or (sp.pctrows and ri in sp.pctrows)) }}</td>{% endif %}{% endfor %}</tr>
-  {% else %}<tr><td colspan="16" class="gris">Aucune école.</td></tr>{% endfor %}
-  {% if sp.total %}<tr class="g-total">{% for v in sp.total %}{% if loop.first %}<td>{{ v }}</td>{% else %}<td class="n">{{ fmt(v, loop.index0 in sp.pctcols) }}</td>{% endif %}{% endfor %}</tr>{% endif %}
-</tbody></table></div>
-{% if sp.note %}<p class="aide">{{ sp.note }}</p>{% endif %}</div>
-{% endmacro %}
-{% set cle = {'annee': a, 'cs': cs.id if DDEMP else None} %}
 <div class="entete"><div><h1>CEP – centres de composition</h1>
-  <p class="sous">{{ session }} · circonscription de {{ cs.nom }} · {% if gc %}centre {{ onglet }}{% else %}statistiques par centre et pour la circonscription{% endif %}</p></div>
+  <p class="sous">{{ session }} · circonscription de {{ cs.nom }} · récapitulatif des candidats par centre, écoles de provenance et effectif de CM2</p></div>
 <div class="actions">
-  {% if onglet == 'recap' or gc %}
-  {% set ce = onglet if gc else None %}
-  <a class="btn sec" href="{{ url_for('jur_cep_centres_pdf', centre=ce, **cle) }}" target="_blank">⎙ PDF</a>
-  <a class="btn sec" href="{{ url_for('jur_cep_centres_docx', centre=ce, **cle) }}">⇩ Word</a>
-  <a class="btn sec" href="{{ url_for('jur_cep_centres_xlsx', centre=ce, **cle) }}">⇩ Excel</a>{% endif %}</div></div>
+  <a class="btn sec" href="{{ url_for('jur_cep_centres_pdf', annee=a, cs=cs.id if DDEMP else None) }}" target="_blank">⎙ PDF (paysage)</a>
+  <a class="btn sec" href="{{ url_for('jur_cep_centres_xlsx', annee=a, cs=cs.id if DDEMP else None) }}">⇩ Excel</a></div></div>
 <form method="get" class="filtres carte">
   <input type="hidden" name="onglet" value="{{ onglet }}">
   <label>Année scolaire<br><select name="annee" onchange="this.form.submit()">{% for x in annees %}<option {{ 'selected' if x == a }}>{{ x }}</option>{% endfor %}</select></label>
   {% if DDEMP %}<label>Circonscription<br><select name="cs" onchange="this.form.submit()">{% for c in cs_liste %}<option value="{{ c.id }}" {{ 'selected' if c.id == cs.id }}>{{ c.nom }}</option>{% endfor %}</select></label>{% endif %}
 </form>
 <nav class="onglets">
-  <a class="{{ 'actif' if onglet == 'recap' }}" href="{{ url_for('jur_cep_centres', onglet='recap', **cle) }}">Circonscription (synthèse)</a>
-  {% for c in r.centres %}<a class="{{ 'actif' if onglet == c }}" href="{{ url_for('jur_cep_centres', onglet=c, **cle) }}">{{ c }}</a>{% endfor %}
-  <a class="{{ 'actif' if onglet == 'ecoles' }}" href="{{ url_for('jur_cep_centres', onglet='ecoles', **cle) }}">Écoles ayant le CM2 ({{ r.ecoles|length }})</a>
-  <a class="{{ 'actif' if onglet == 'centres' }}" href="{{ url_for('jur_cep_centres', onglet='centres', **cle) }}">Centres</a>
+  <a class="{{ 'actif' if onglet == 'recap' }}" href="{{ url_for('jur_cep_centres', annee=a, cs=cs.id if DDEMP else None, onglet='recap') }}">Récapitulatif</a>
+  <a class="{{ 'actif' if onglet == 'ecoles' }}" href="{{ url_for('jur_cep_centres', annee=a, cs=cs.id if DDEMP else None, onglet='ecoles') }}">Écoles ayant le CM2 ({{ r.ecoles|length }})</a>
+  {% for c in r.centres %}<a class="{{ 'actif' if onglet == c }}" href="{{ url_for('jur_cep_centres', annee=a, cs=cs.id if DDEMP else None, onglet=c) }}">{{ c }}</a>{% endfor %}
+  <a class="{{ 'actif' if onglet == 'centres' }}" href="{{ url_for('jur_cep_centres', annee=a, cs=cs.id if DDEMP else None, onglet='centres') }}">Centres</a>
 </nav>
 
 {% if onglet == 'recap' %}
 {% if not r.centres %}<div class="carte"><p><b>Aucun centre de composition pour {{ a }}.</b></p><p class="aide">Ouvrez l'onglet « Centres » pour charger les centres de la CS de Pobè ou en ajouter.</p></div>
 {% else %}
+<div class="grille indicateurs">
+  <div class="kpi"><div class="l">Candidats présentés</div><div class="v">{{ r.total.tot_t }}</div><div class="d">{{ r.total.tot_g }} G · {{ r.total.tot_f }} F · dont {{ r.total.tot_h }} handicapé(s)</div></div>
+  <div class="kpi"><div class="l">Officiels / libres</div><div class="v">{{ r.total.off_t }} / {{ r.total.lib_t }}</div><div class="d">effectif total de la circonscription</div></div>
+  <div class="kpi"><div class="l">Ont composé</div><div class="v">{{ r.total.comp_t }}</div><div class="d">{{ r.total.comp_g }} G · {{ r.total.comp_f }} F</div></div>
+  <div class="kpi"><div class="l">Admis</div><div class="v">{{ r.total.adm_t }}</div><div class="d">{{ pct(r.total.taux) }}</div></div>
+</div>
 {% if r.sans_centre %}<div class="carte"><p><span class="badge att">{{ r.sans_centre|length }}</span> école(s) ayant le CM2 ne sont pas encore affectées à un centre : onglet « Écoles ayant le CM2 ».</p></div>{% endif %}
-<p class="aide">Ces deux tableaux sont la compilation des centres ; les écoles de provenance figurent dans l'onglet de chaque centre.</p>
-{% for sp in specs %}{{ tableau(sp) }}{% endfor %}
+<div class="tw"><table class="t compact">
+  <thead><tr><th rowspan="2">École de provenance / centre</th><th colspan="4">Officiels</th><th colspan="4">Libres</th><th colspan="4">Total présentés</th><th colspan="3">Ont composé</th><th colspan="3">Admis</th><th rowspan="2" class="n">% admis</th></tr>
+  <tr>{% for _ in range(3) %}<th class="n">G</th><th class="n">F</th><th class="n">T</th><th class="n">H</th>{% endfor %}{% for _ in range(2) %}<th class="n">G</th><th class="n">F</th><th class="n">T</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for g in r.groupes %}
+  <tr class="g-centre"><td colspan="20">{{ g.centre }}</td></tr>
+  {% for l in g.ecoles %}<tr><td>{{ l.nom }}</td>{% for v in cellules(l) %}<td class="n">{% if loop.last %}{{ pct(v) }}{% else %}{{ '' if v is none else v }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  <tr class="g-total"><td>Total {{ g.centre }}</td>{% for v in cellules(g.t) %}<td class="n">{% if loop.last %}{{ pct(v) }}{% else %}{{ '' if v is none else v }}{% endif %}</td>{% endfor %}</tr>
+  {% endfor %}
+  <tr class="g-cs"><td>TOTAL CIRCONSCRIPTION</td>{% for v in cellules(r.total) %}<td class="n">{% if loop.last %}{{ pct(v) }}{% else %}{{ '' if v is none else v }}{% endif %}</td>{% endfor %}</tr>
+  </tbody></table></div>
+<p class="aide">G = garçons ; F = filles ; T = total ; H = dont handicapés. Officiels : élèves de CM2 des écoles de provenance (modifiables) ; ont composé et admis : repris des résultats du CEP de chaque école, modifiables dans l'onglet du centre.</p>
 {% endif %}
 
 {% elif onglet == 'ecoles' %}
@@ -61,14 +62,14 @@
     <td><input type="text" name="m_{{ l.ecole_id }}" value="{{ l.motif }}" maxlength="200" {{ '' if saisie else 'readonly' }}></td>
     <td><select name="c_{{ l.ecole_id }}" {{ '' if saisie else 'disabled' }}><option value="">— à affecter —</option>{% for c in r.centres %}<option {{ 'selected' if l.centre == c }}>{{ c }}</option>{% endfor %}</select></td></tr>
   {% else %}<tr><td colspan="9" class="gris">Aucune école avec des élèves de CM2 : les effectifs doivent d'abord être transmis par les écoles.</td></tr>{% endfor %}
-  <tr class="g-total"><td></td><td>TOTAL</td><td></td><td class="n">{{ r.ecoles|sum(attribute='auto_g') }}</td><td class="n">{{ r.ecoles|sum(attribute='auto_f') }}</td><td class="n">{{ r.ecoles|sum(attribute='cm2_g') }}</td><td class="n">{{ r.ecoles|sum(attribute='cm2_f') }}</td><td colspan="2"></td></tr>
+  <tr class="g-cs"><td></td><td>TOTAL</td><td></td><td class="n">{{ r.ecoles|sum(attribute='auto_g') }}</td><td class="n">{{ r.ecoles|sum(attribute='auto_f') }}</td><td class="n">{{ r.ecoles|sum(attribute='cm2_g') }}</td><td class="n">{{ r.ecoles|sum(attribute='cm2_f') }}</td><td colspan="2"></td></tr>
 </table></div>
 {% if saisie %}<p><button class="btn">Enregistrer</button></p>{% endif %}</form>
 
 {% elif onglet == 'centres' %}
 <div class="carte"><h2>Centres de composition – {{ a }}</h2>
 {% if r.centres %}<div class="tw"><table class="t compact"><tr><th>Centre</th><th class="n">Écoles</th><th></th></tr>
-  {% for g_ in r.groupes %}<tr><td>{{ g_.centre }}</td><td class="n">{{ g_.ecoles|length }}</td><td>{% if saisie %}<form method="post" action="{{ url_for('jur_cep_centres_liste') }}" onsubmit="return confirm('Supprimer ce centre ? Ses écoles seront à réaffecter.')">{{ champs() }}<input type="hidden" name="action" value="supprimer"><input type="hidden" name="centre" value="{{ g_.centre }}"><button class="btn sec petit">Supprimer</button></form>{% endif %}</td></tr>{% endfor %}
+  {% for g in r.groupes %}<tr><td>{{ g.centre }}</td><td class="n">{{ g.ecoles|length }}</td><td>{% if saisie %}<form method="post" action="{{ url_for('jur_cep_centres_liste') }}" onsubmit="return confirm('Supprimer ce centre ? Ses écoles seront à réaffecter.')">{{ champs() }}<input type="hidden" name="action" value="supprimer"><input type="hidden" name="centre" value="{{ g.centre }}"><button class="btn sec petit">Supprimer</button></form>{% endif %}</td></tr>{% endfor %}
 </table></div>{% else %}<p class="gris">Aucun centre pour cette saison.</p>{% endif %}
 {% if saisie %}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
   <form method="post" action="{{ url_for('jur_cep_centres_liste') }}">{{ champs() }}<input type="hidden" name="action" value="pobe"><button class="btn">Charger les centres de la CS de Pobè</button></form>
@@ -76,26 +77,27 @@
   <form method="post" action="{{ url_for('jur_cep_centres_liste') }}">{{ champs() }}<input type="hidden" name="action" value="ajouter"><input type="text" name="centre" placeholder="Nom du nouveau centre" required maxlength="80"> <button class="btn sec">Ajouter</button></form></div>{% endif %}</div>
 
 {% else %}
+{% set g = (r.groupes | selectattr('centre', 'equalto', onglet) | list)[0] %}
 <div class="carte"><h2>Centre {{ onglet }}</h2>
-<p class="aide">Écoles de provenance des candidats de ce centre pour la saison {{ a }} : ajoutez ou retirez des écoles chaque année. Les trois tableaux ci-dessous sont ceux du Word, du PDF et de l'Excel du centre.</p></div>
-{% for sp in specs %}{{ tableau(sp) }}{% endfor %}
-{% if saisie %}
-<div class="carte"><h2 style="font-size:1.05rem">Saisie par école de provenance</h2>
-<p class="aide">Valeurs en gris : proposées d'après le CM2 de l'école et ses résultats du CEP ; modifiez-les au besoin. H-G / H-F : handicapés garçons / filles (compris dans G / F).</p>
-<form method="post" action="{{ url_for('jur_cep_centres_centre') }}">{{ champs() }}<input type="hidden" name="centre" value="{{ onglet }}"><input type="hidden" name="ecole" value="">
+<p class="aide">Écoles de provenance des candidats de ce centre pour la saison {{ a }}. Ajoutez ou retirez des écoles chaque année. Les valeurs en gris sont proposées (CM2 de l'école, résultats du CEP) ; modifiez-les si besoin.</p></div>
+<form method="post" action="{{ url_for('jur_cep_centres_centre') }}">{{ champs() }}<input type="hidden" name="centre" value="{{ onglet }}">
 <div class="tw"><table class="t compact">
-  <thead><tr><th rowspan="2">École</th><th colspan="4" class="c">Officiels</th><th colspan="4" class="c">Libres</th><th colspan="4" class="c">Ont composé</th><th colspan="4" class="c">Admis</th><th rowspan="2"></th></tr>
-  <tr>{% for _ in range(4) %}<th class="c">G</th><th class="c">F</th><th class="c">H-G</th><th class="c">H-F</th>{% endfor %}</tr></thead>
+  <thead><tr><th rowspan="2">École de provenance</th><th colspan="3">Officiels</th><th colspan="3">Libres</th><th rowspan="2" class="n">Total</th><th colspan="2">Ont composé</th><th colspan="2">Admis</th><th rowspan="2"></th></tr>
+  <tr><th class="n">G</th><th class="n">F</th><th class="n">dont H</th><th class="n">G</th><th class="n">F</th><th class="n">dont H</th><th class="n">G</th><th class="n">F</th><th class="n">G</th><th class="n">F</th></tr></thead>
   <tbody>
-  {% for l in gc.ecoles %}<tr><td>{{ l.nom }}</td>
-    {% for k in CH_SAISIE %}<td><input type="number" min="0" name="{{ k }}_{{ l.ecole_id }}" value="{{ l[k] }}" {{ 'style=color:#7a8699' if l.propose[k] }}></td>{% endfor %}
-    <td><button class="btn sec petit" name="action" value="retirer" onclick="this.form.ecole.value={{ l.ecole_id }}">Retirer</button></td></tr>
-  {% else %}<tr><td colspan="18" class="gris">Aucune école de provenance : ajoutez-en ci-dessous.</td></tr>{% endfor %}
+  {% for l in g.ecoles %}<tr><td>{{ l.nom }}</td>
+    {% for k in ['off_g','off_f','off_h','lib_g','lib_f','lib_h'] %}<td class="n"><input type="number" min="0" name="{{ k }}_{{ l.ecole_id }}" value="{{ '' if l[k] is none else l[k] }}" {{ 'style=color:#7a8699' if l.propose[k] }} {{ '' if saisie else 'readonly' }}></td>{% endfor %}
+    <td class="n"><b>{{ l.tot_t }}</b></td>
+    {% for k in ['comp_g','comp_f','adm_g','adm_f'] %}<td class="n"><input type="number" min="0" name="{{ k }}_{{ l.ecole_id }}" value="{{ '' if l[k] is none else l[k] }}" {{ 'style=color:#7a8699' if l.propose[k] }} {{ '' if saisie else 'readonly' }}></td>{% endfor %}
+    <td>{% if saisie %}<button class="btn sec petit" formaction="{{ url_for('jur_cep_centres_centre') }}" formmethod="post" name="action" value="retirer" onclick="this.form.ecole.value={{ l.ecole_id }}">Retirer</button>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="13" class="gris">Aucune école de provenance : ajoutez-en ci-dessous.</td></tr>{% endfor %}
+  <tr class="g-total"><td>Total {{ onglet }}</td><td class="n">{{ g.t.off_g }}</td><td class="n">{{ g.t.off_f }}</td><td class="n">{{ g.t.off_h }}</td><td class="n">{{ g.t.lib_g }}</td><td class="n">{{ g.t.lib_f }}</td><td class="n">{{ g.t.lib_h }}</td><td class="n">{{ g.t.tot_t }}</td><td class="n">{{ g.t.comp_g }}</td><td class="n">{{ g.t.comp_f }}</td><td class="n">{{ g.t.adm_g }}</td><td class="n">{{ g.t.adm_f }}</td><td></td></tr>
   </tbody></table></div>
-<p><button class="btn" name="action" value="">Enregistrer</button></p></form>
-<form method="post" action="{{ url_for('jur_cep_centres_centre') }}">{{ champs() }}<input type="hidden" name="centre" value="{{ onglet }}"><input type="hidden" name="action" value="ajouter">
+<input type="hidden" name="ecole" value="">
+{% if saisie %}<p><button class="btn" name="action" value="">Enregistrer</button></p>{% endif %}</form>
+{% if saisie %}<form method="post" action="{{ url_for('jur_cep_centres_centre') }}" class="carte">{{ champs() }}<input type="hidden" name="centre" value="{{ onglet }}"><input type="hidden" name="action" value="ajouter">
   <label>Ajouter une école de provenance<br><select name="ecole" required><option value="">— choisir une école ayant le CM2 —</option>
     {% for l in r.ecoles if l.centre != onglet %}<option value="{{ l.ecole_id }}">{{ l.nom }}{% if l.centre %} (actuellement : {{ l.centre }}){% endif %}</option>{% endfor %}</select></label>
-  <button class="btn sec">Ajouter au centre</button></form></div>{% endif %}
+  <button class="btn sec">Ajouter au centre</button></form>{% endif %}
 {% endif %}
 {% endblock %}
