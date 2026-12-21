@@ -176,6 +176,8 @@ def enregistrer(app, H):
     def saisie():
         return H.peut("jur_up")
 
+    app.extensions["up_bilan_tout"] = tout   # utilise par a_up_bilan_cs (compilation pour la circonscription)
+
     # ------------------------------------------------------------------ pages
     @app.route("/juridiction/up/<int:uid>/bilan")
     @H.connexion_requise()

@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block titre %}Bilans des UP – compilation{% endblock %}
+{% block contenu %}
+<style>
+.t td.n, .t th.n, .t th.c{text-align:center;white-space:nowrap}
+.t tr.g-total td{background:#E4ECF5;font-weight:700}
+</style>
+<div class="entete"><div><h1>Compilation des bilans des UP</h1>
+  <p class="sous">{{ cs.nom }} — résultats de fin d'année de chaque unité pédagogique, total de la circonscription, disciplines à renforcer et thèmes programmés.</p></div>
+  <div class="actions"><a class="btn sec" href="{{ url_for('jur_up_bilans_pdf', annee=a, cs=cs.id) }}">PDF</a>
+    <a class="btn sec" href="{{ url_for('jur_up_bilans_xlsx', annee=a, cs=cs.id) }}">Excel</a></div></div>
+<form method="get" class="filtres carte"><label>Année scolaire<br><select name="annee" onchange="this.form.submit()">{% for x in annees %}<option {{ 'selected' if x == a }}>{{ x }}</option>{% endfor %}</select></label>
+  {% if DDEMP %}<label>Circonscription<br><select name="cs" onchange="this.form.submit()">{% for c in cs_liste %}<option value="{{ c.id }}" {{ 'selected' if c.id == cs.id }}>{{ c.nom }}</option>{% endfor %}</select></label>{% endif %}</form>
+
+<div class="carte"><h2>Tableau 1 — Résultats de fin d'année par UP</h2>
+  <p class="aide">Passage : saisi par chaque UP ; examens blancs : taux de maîtrise ; CEP : admis ÷ candidats. Cases vides : résultats non encore saisis.</p>
+  {% if ups %}<div class="tw"><table class="t compact">
+    <tr><th rowspan="2">Unité pédagogique</th><th rowspan="2">RUP</th>{% for c, lib in blocs %}<th class="c" colspan="5">{{ lib }}</th>{% endfor %}</tr>
+    <tr>{% for c, lib in blocs %}<th class="n">Présentés</th><th class="n">Admis</th><th class="n">% G</th><th class="n">% F</th><th class="n">% T</th>{% endfor %}</tr>
+    {% for r in rows %}<tr><td><a href="{{ url_for('rup_bilan', uid=ups[loop.index0].id, annee=a) }}">{{ r[0] }}</a></td><td>{{ r[1] }}</td>{% for v in r[2:] %}<td class="n">{{ v }}</td>{% endfor %}</tr>{% endfor %}
+    <tr class="g-total"><td>{{ tot[0] }}</td><td></td>{% for v in tot[2:] %}<td class="n">{{ v }}</td>{% endfor %}</tr>
+  </table></div>
+  {% else %}<p class="gris">Aucune unité pédagogique enregistrée pour cette circonscription.</p>{% endif %}</div>
+
+<div class="carte"><h2>Tableau 2 — Disciplines à renforcer et thèmes programmés pour {{ annee_suiv }}</h2>
+  {% if ups %}<div class="tw"><table class="t compact"><tr><th>Unité pédagogique</th><th>Disciplines à renforcer</th><th>Thèmes d'animation programmés</th></tr>
+    {% for u in ups %}<tr><td>{{ u.nom }}</td><td>{{ u.faibles|join(', ') or '—' }}</td><td>{% if u.themes %}<ol style="margin:0;padding-left:18px">{% for t in u.themes %}<li>{{ t }}</li>{% endfor %}</ol>{% else %}<span class="gris">aucun thème enregistré</span>{% endif %}</td></tr>{% endfor %}
+  </table></div>{% endif %}</div>
+{% endblock %}

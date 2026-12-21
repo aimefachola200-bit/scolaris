@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% block titre %}Statistiques du CEP{% endblock %}
+{% block contenu %}
+<style>
+.t td.n, .t th.n, .t th.c{text-align:center;white-space:nowrap}
+.t tr.g-total td{background:#E4ECF5;font-weight:700}
+.grille-saisie{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px}
+.grille-saisie input[type=number]{width:100%}
+</style>
+{% macro tableau(sp) %}
+<div class="carte"><h2 style="font-size:1.05rem">{{ sp.titre }}</h2>
+<div class="tw"><table class="t compact"><thead>
+  {% for hr in sp.head %}<tr>{% for t, cs_, rs in hr %}<th class="c" {% if cs_ > 1 %}colspan="{{ cs_ }}"{% endif %} {% if rs > 1 %}rowspan="{{ rs }}"{% endif %}>{{ t }}</th>{% endfor %}</tr>{% endfor %}
+</thead><tbody>
+  {% for r in sp.rows %}{% set ri = loop.index0 %}<tr>{% for v in r %}{% if loop.first %}<td>{{ v }}</td>{% else %}<td class="n">{{ fmt(v, (loop.index0 in sp.pctcols) or (sp.pctrows and ri in sp.pctrows and loop.index0 > 0)) }}</td>{% endif %}{% endfor %}</tr>
+  {% else %}<tr><td colspan="14" class="gris">Aucune session saisie.</td></tr>{% endfor %}
+</tbody></table></div>
+{% if sp.note %}<p class="aide">{{ sp.note }}</p>{% endif %}</div>
+{% endmacro %}
+<div class="entete"><div><h1>Statistiques du CEP de l'école</h1>
+  <p class="sous">Session {{ session }} · année scolaire {{ a }} — candidats inscrits, ont composé, admis (par sexe, dont handicapés), taux et historique.</p></div>
+<div class="actions">
+  <a class="btn sec" href="{{ url_for('cep_statistiques_pdf', annee=a) }}" target="_blank">⎙ PDF</a>
+  <a class="btn sec" href="{{ url_for('cep_statistiques_docx', annee=a) }}">⇩ Word</a>
+  <a class="btn sec" href="{{ url_for('cep_statistiques_xlsx', annee=a) }}">⇩ Excel</a></div></div>
+<form method="get" class="filtres carte"><label>Année scolaire<br><select name="annee" onchange="this.form.submit()">{% for x in annees %}<option {{ 'selected' if x == a }}>{{ x }}</option>{% endfor %}</select></label></form>
+
+{% for e in erreurs %}<div class="alerte danger">{{ e }}</div>{% endfor %}
+<div class="carte"><h2>Saisie de la session {{ session }}</h2>
+  <p class="aide">Les candidats officiels sont repris des fiches d'inscription au CEP (à défaut, des élèves de CM2) ; vous pouvez les corriger. Ajoutez les candidats libres, les résultats et les enfants handicapés. Les admis sont transmis à la circonscription.</p>
+  <form method="post" action="{{ url_for('cep_statistiques_enregistrer') }}"><input type="hidden" name="annee" value="{{ a }}">
+  {% macro champ(k, lib) %}<label>{{ lib }}<br><input type="number" min="0" name="{{ k }}" value="{{ '' if d.get(k) is none else d.get(k) }}" placeholder="{{ defauts.get(k, '') }}"></label>{% endmacro %}
+  <h3 style="font-size:.95rem">Candidats inscrits</h3><div class="grille-saisie">
+    {{ champ('off_g', 'Officiels garçons') }}{{ champ('off_f', 'Officielles filles') }}{{ champ('lib_g', 'Libres garçons') }}{{ champ('lib_f', 'Libres filles') }}
+    {{ champ('ins_hg', 'Dont handicapés garçons') }}{{ champ('ins_hf', 'Dont handicapées filles') }}</div>
+  <h3 style="font-size:.95rem">Ont composé</h3><div class="grille-saisie">
+    {{ champ('comp_g', 'Garçons') }}{{ champ('comp_f', 'Filles') }}{{ champ('comp_hg', 'Dont handicapés garçons') }}{{ champ('comp_hf', 'Dont handicapées filles') }}</div>
+  <h3 style="font-size:.95rem">Admis</h3><div class="grille-saisie">
+    {{ champ('adm_g', 'Garçons') }}{{ champ('adm_f', 'Filles') }}{{ champ('adm_hg', 'Dont handicapés garçons') }}{{ champ('adm_hf', 'Dont handicapées filles') }}</div>
+  <p><button class="btn">Enregistrer</button></p></form></div>
+{% for sp in specs %}{{ tableau(sp) }}{% endfor %}
+{% endblock %}

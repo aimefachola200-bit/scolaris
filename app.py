@@ -429,7 +429,7 @@ MODULES = ["m_performance",  # v1.33 : compression gzip (en premier : passe en d
            "m_securite",  # v1.33 : règle des mots de passe, blocage par compte, fin de session
            "m_en_ligne", "m_ecoles", "classes_org", "m_parents", "m_paiement_en_ligne", "m_appel", "m_paie", "m_tresorerie", "m_secretariat",
            # v1.3
-           "m_inscriptions", "m_evaluations", "m_resultats", "m_registre", "m_affichage", "m_cep", "m_synthese",
+           "m_inscriptions", "m_evaluations", "m_resultats", "m_registre", "m_affichage", "m_cep", "m_cep_stats", "m_synthese",
            "m_cantine", "m_donnees",
            # édition publique (chargés dans les deux éditions ; menus affichés en édition publique)
            "m_finances_publiques", "m_carriere", "m_maitre_semaine", "m_visites", "m_patrimoine", "m_recensement",
@@ -440,7 +440,7 @@ MODULES = ["m_performance",  # v1.33 : compression gzip (en premier : passe en d
            "m_juridiction", "a_transmission", "a_tableau", "a_cep", "a_cep_centres", "a_personnel", "a_structure", "a_visites", "a_fiches",
            # v1.6 : tableau synoptique, vivres et stock, comité d'évaluation et épreuves (toutes éditions) ;
            # CS / DDEMP : divisions, unités pédagogiques, modules des écoles ouverts aux applications d'administration
-           "m_synoptique", "m_orientation", "m_annonces_personnel", "m_sec_supervision", "maj_auto", "m_ecoles_ref", "m_ressources_sec", "m_budget_ecole", "m_telechargements", "m_localisation", "m_bibliotheque", "m_ens_sec", "m_exposes_sec", "m_signatures", "m_rapports_sec", "m_docs_peda", "m_insignes", "m_schemas", "m_textes", "m_vocab_sec", "m_graphiques_accueil", "m_partage", "m_preparation", "m_prep_classes", "m_maternelle", "m_evalprep", "guide_utilisation", "m_export", "m_uascep", "m_stock_cantine", "m_magasins_cantine", "m_cantine_hub", "m_epreuves", "m_calendrier_officiel", "m_themes_up", "a_divisions", "a_up", "a_up_rup", "a_up_bilan", "a_integration", "a_synoptique", "a_tb_division",
+           "m_synoptique", "m_orientation", "m_annonces_personnel", "m_sec_supervision", "maj_auto", "m_ecoles_ref", "m_ressources_sec", "m_budget_ecole", "m_telechargements", "m_localisation", "m_bibliotheque", "m_ens_sec", "m_exposes_sec", "m_signatures", "m_rapports_sec", "m_docs_peda", "m_insignes", "m_schemas", "m_textes", "m_vocab_sec", "m_graphiques_accueil", "m_partage", "m_preparation", "m_prep_classes", "m_maternelle", "m_evalprep", "guide_utilisation", "m_export", "m_uascep", "m_stock_cantine", "m_magasins_cantine", "m_cantine_hub", "m_epreuves", "m_calendrier_officiel", "m_themes_up", "a_divisions", "a_up", "a_up_rup", "a_up_bilan", "a_up_bilan_cs", "a_integration", "a_synoptique", "a_tb_division",
            # v1.7 : conseillers pédagogiques — programmation, journal des activités, bilans trimestriel et annuel
            "a_cp",
            # v1.8 : Ma classe, accueil par rôle, groupes de remédiation ; alertes de pilotage (CS / DDEMP)

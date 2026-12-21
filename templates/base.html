@@ -200,6 +200,7 @@
     {% if peut('cep') and (not ENS or (classes_enseignant_cm2 is defined and classes_enseignant_cm2())) and not SECONDAIRE %}
     {% call groupe('cep', 'Examens (CEP)', ep.startswith('cep') or ep.startswith('carte'), 'diplome') %}
       {{ lien('cep_accueil', "Fiches d'inscription au CEP", ep.startswith('cep_fiche') or ep=='cep_accueil') }}
+      {{ lien('cep_statistiques', 'Statistiques du CEP', ep.startswith('cep_statistiques')) }}
       {{ lien('carte_editeur', 'Carte scolaire du candidat', ep.startswith('carte')) }}
       {% if ep_existe('examens_cep2027') and not SECONDAIRE and not ENS and not (peut('examens_pvs') and ep_existe('examens_session')) %}{{ lien('examens_cep2027', 'Centre et salles du CEP', ep.startswith('examens_cep2027')) }}{% endif %}
       {% if not (peut('examens_pvs') and ep_existe('examens_session') and ep_existe('examen_blanc') and peut('examen_blanc') and not ENS) %}{{ lien('cep_blanc_accueil', 'Examen blanc du CEP', ep.startswith('cep_blanc')) }}{% endif %}
