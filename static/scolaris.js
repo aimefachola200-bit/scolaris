@@ -109,6 +109,7 @@
       '<button type="button" class="btn petit" data-a="prendre" hidden>Prendre</button>' +
       '<button type="button" class="btn sec petit" data-a="basculer" hidden title="Caméra avant / arrière">⇄ Basculer</button>' +
       '<label class="btn sec petit pc-mobile" hidden>Appareil photo<input type="file" accept="image/*" capture="environment" hidden></label>' +
+      (window.FondPhoto ? FondPhoto.select() : '') +
       '</div><select class="pc-cams" hidden aria-label="Choix de la caméra"></select>' +
       '<input type="hidden" name="' + champ + '">';
     var img = $('img', box), vid = $('video', box), vide = $('.pc-vide', box), sortie = $('input[name="' + champ + '"]', box), flux = null;
@@ -142,6 +143,8 @@
         var c = document.createElement('canvas'), W = 360, H = 450, r = Math.max(W / i.width, H / i.height);
         c.width = W; c.height = H;
         c.getContext('2d').drawImage(i, (W - i.width * r) / 2, (H - i.height * r) / 2, i.width * r, i.height * r);
+        box._brut = c.toDataURL('image/jpeg', 0.92);   // photo d'origine : permet de changer de fond ou de revenir a « tel quel »
+        if (window.FondPhoto) { FondPhoto.appliquer(c); }
         var d = c.toDataURL('image/jpeg', 0.85);
         img.src = d; img.hidden = false; vide.hidden = true; sortie.value = d;
         box.dispatchEvent(new CustomEvent('photo', { detail: d, bubbles: true }));
@@ -202,6 +205,8 @@
       appareil = ''; demarrer(2);
     });
     selCams.addEventListener('change', function () { appareil = selCams.value; if (flux) demarrer(1); });
+    var sf = $('.pc-fond', box);
+    if (sf) sf.addEventListener('change', function () { FondPhoto.regler(sf.value); if (box._brut) poser(box._brut); });
     prendre.addEventListener('click', function () {
       var c = document.createElement('canvas'); c.width = vid.videoWidth; c.height = vid.videoHeight;
       c.getContext('2d').drawImage(vid, 0, 0); arreter(); poser(c.toDataURL('image/jpeg', 0.9));

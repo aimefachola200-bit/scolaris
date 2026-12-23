@@ -63,6 +63,7 @@
       <button type="button" class="btn sec" id="b-face" title="Caméra avant / arrière">⇄ Basculer la caméra</button>
       <button type="button" class="btn vert" style="color:#fff" id="b-prendre" hidden>Prendre la photo</button>
       <button type="button" class="btn sec" id="b-passer">Passer</button>
+      <span id="fond-sel"></span>
       <label class="btn sec">Fichier / appareil photo<input type="file" id="f-photo" accept="image/*" capture="environment" hidden></label>
     </div>
     <p class="aide">Astuce : touche <b>Espace</b> pour prendre la photo. Placez l'élève devant un fond clair, visage dans l'ovale.
@@ -70,6 +71,7 @@
   </div>
 </div>
 <script>
+document.addEventListener('DOMContentLoaded',function(){var s=document.getElementById('fond-sel');if(s&&window.FondPhoto){s.innerHTML=FondPhoto.select();s.firstChild.addEventListener('change',function(){FondPhoto.regler(this.value);});}});
 (function(){
   var items=[].slice.call(document.querySelectorAll('#liste li')), i=-1, flux=null, occupe=false;
   var vid=document.getElementById('video'), ap=document.getElementById('apercu'), msg=document.getElementById('msg'), guide=document.getElementById('guide');
@@ -93,6 +95,7 @@
   function recadrer(source, w, h, fin){   // découpe 4:5 centrée -> JPEG 360x450
     var c=document.createElement('canvas'), W=360, H=450, r=Math.max(W/w,H/h);
     c.width=W; c.height=H; c.getContext('2d').drawImage(source,(W-w*r)/2,(H-h*r)/2,w*r,h*r);
+    if(window.FondPhoto){ FondPhoto.appliquer(c); }
     fin(c.toDataURL('image/jpeg',0.85));
   }
   function envoyer(data){
