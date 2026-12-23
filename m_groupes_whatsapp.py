@@ -37,10 +37,10 @@ CREATE TABLE IF NOT EXISTS wa_contacts (
 ROLES_ECOLE = ("admin", "fondateur", "directeur")
 ROLES_JUR = ("admin", "responsable", "chef_service", "cp")
 
-AUDIENCES_ECOLE = {"enseignants": "Enseignants de l'école", "personnel": "Tout le personnel de l'école"}
-AUDIENCES_CS = {"directeurs": "Directeurs des écoles", "enseignants": "Enseignants des écoles",
+AUDIENCES_ECOLE = {"direction": "Directeur et adjoints", "enseignants": "Enseignants de l'école", "personnel": "Tout le personnel de l'école"}
+AUDIENCES_CS = {"direction": "Directeurs et adjoints", "directeurs": "Directeurs des écoles", "enseignants": "Enseignants des écoles",
                 "cp": "Conseillers pédagogiques"}
-AUDIENCES_DDEMP = {"directeurs": "Directeurs des écoles", "enseignants": "Enseignants des écoles",
+AUDIENCES_DDEMP = {"direction": "Directeurs et adjoints", "directeurs": "Directeurs des écoles", "enseignants": "Enseignants des écoles",
                    "ccs": "Chefs de circonscription (CCS)", "cp": "Conseillers pédagogiques"}
 
 MODELES = {
@@ -59,7 +59,7 @@ MODELES = {
     "information": ("Information générale", "*INFORMATION — {emetteur}*\n\n{salut}{objet}\n{precisions}\n\n{signataire}"),
     "libre": ("Message libre", "{salut}{precisions}"),
 }
-PUBLIC = {"directeurs": "Les directeurs et directrices", "enseignants": "Les enseignants et enseignantes",
+PUBLIC = {"direction": "Les directeurs, directrices et adjoints", "directeurs": "Les directeurs et directrices", "enseignants": "Les enseignants et enseignantes",
           "personnel": "Tous les membres du personnel", "cp": "Les conseillers pédagogiques",
           "ccs": "Les chefs de circonscription scolaire"}
 JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
@@ -166,6 +166,8 @@ def enregistrer(app, H):
                 r = role_de(p["fonction"])
                 if groupe == "enseignants" and r == "autre":
                     continue
+                if groupe == "direction" and r not in ("directeur", "adjoint"):
+                    continue
                 out.append(personne(f"P{p['id']}", f"{p['nom']} {p['prenoms'] or ''}", p["telephone"], role_lib=p["fonction"] or ""))
             return out
         ecs = H.jur_ecoles(cs_id=cs_id, zone_id=zone_id)
@@ -179,6 +181,17 @@ def enregistrer(app, H):
                 nom = e["directeur_nom"] or " ".join(x for x in (p.get("nom"), p.get("prenoms")) if x)
                 out.append(personne(f"E{e['id']}", nom, e["directeur_tel"] or p.get("telephone"), e["nom"], e["zone_nom"], e["cs_nom"],
                                     e["directeur_titre"] or "Directeur"))
+        elif groupe == "direction":
+            for e in ecs:
+                if e["directeur_tel"] or e["directeur_nom"]:
+                    out.append(personne(f"E{e['id']}", e["directeur_nom"], e["directeur_tel"], e["nom"], e["zone_nom"], e["cs_nom"],
+                                        e["directeur_titre"] or "Directeur"))
+            for p in H.jur_personnel(cs_id=cs_id, zone_id=zone_id, inclure_agents=False):
+                r = p.get("role") or role_de(p.get("fonction"))
+                if role_de(p.get("fonction")) == "adjoint" or r == "adjoint":
+                    out.append(personne(f"A{p['ecole_id']}-{p.get('nip') or p.get('nom')}-{p.get('prenoms') or ''}",
+                                        f"{p.get('nom') or ''} {p.get('prenoms') or ''}", p.get("telephone"), p.get("ecole_nom"),
+                                        p.get("zone_nom"), p.get("cs_nom"), p.get("fonction") or "Directeur adjoint"))
         elif groupe == "enseignants":
             vus = set()
             for p in H.jur_personnel(cs_id=cs_id, zone_id=zone_id, inclure_agents=False):
@@ -255,6 +268,7 @@ def enregistrer(app, H):
             r = s.get(p["cle"])
             p["wa"] = not (r and r["sans_whatsapp"])
             p["envoye"] = (r["envoye_le"] if r else None) or ""
+            p["direct"] = lien_direct(p)
         return lst
 
     def retour(groupe, cs_id, zone_id):
@@ -264,6 +278,22 @@ def enregistrer(app, H):
         emetteur, _ = emetteur_signataire()
         t = (d["message"] or "").replace("{nom}", p["nom"] or "").replace("{ecole}", p["ecole"] or "") \
             .replace("{groupe}", d["nom"] or "").replace("{lien}", d["lien"] or "").replace("{emetteur}", emetteur)
+        return f"https://wa.me/{p['num']}?text={urllib.parse.quote(t)}"
+
+    def qui_ecrit():
+        """Identite de l'expediteur, prise automatiquement sur le compte connecte (administrateur, CP, utilisateur)."""
+        role = g.get("role_reel") or g.user["role"]
+        lib = {"admin": "l'administrateur", "responsable": "le responsable", "chef_service": "le chef de service",
+               "cp": "le conseiller pédagogique", "directeur": "le directeur", "fondateur": "le fondateur"}.get(role, "l'utilisateur")
+        nom = (g.user["nom"] or "").strip()
+        emetteur, _ = emetteur_signataire()
+        return f"{nom} ({lib}, {emetteur})" if nom else f"{lib} de {emetteur}"
+
+    def lien_direct(p):
+        """Lien de conversation WhatsApp cree automatiquement depuis le numero, message d'accueil signe par l'expediteur."""
+        if not p["num"]:
+            return ""
+        t = f"Bonjour {p['nom'] or ''}" + (f" ({p['ecole']})" if p["ecole"] else "") + f", ici {qui_ecrit()}."
         return f"https://wa.me/{p['num']}?text={urllib.parse.quote(t)}"
 
     def marquer(groupe, personne_cle):
@@ -288,7 +318,7 @@ def enregistrer(app, H):
         if jur():
             cs = H.jur_cs_liste() if H.jur_niveau() == "ddemp" else []
             zones = H.jur_zones(cs_id) if cs_id else []
-        prefixe = {"directeurs": "Dir", "enseignants": "Ens", "personnel": "Pers", "cp": "CP", "ccs": "CCS"}.get(groupe, "WA")
+        prefixe = {"direction": "Dir", "directeurs": "Dir", "enseignants": "Ens", "personnel": "Pers", "cp": "CP", "ccs": "CCS"}.get(groupe, "WA")
         return render_template("groupes_whatsapp.html", aud=groupe, audiences=audiences(), lst=lst, d=d, apercu=apercu,
                                lien_groupe="https://wa.me/?text=" + urllib.parse.quote(apercu), modeles=MODELES, cs=cs,
                                zones=zones, cs_id=cs_id, zone_id=zone_id, prefixe=prefixe, jur=jur(),
@@ -390,7 +420,7 @@ def enregistrer(app, H):
             flash("Aucun numéro valide dans cette liste : complétez les numéros de téléphone.", "warning")
             return retour(groupe, cs_id, zone_id)
         emetteur, _ = emetteur_signataire()
-        prefixe = {"directeurs": "Dir", "enseignants": "Ens", "personnel": "Pers", "cp": "CP", "ccs": "CCS"}.get(groupe, "WA")
+        prefixe = {"direction": "Dir", "directeurs": "Dir", "enseignants": "Ens", "personnel": "Pers", "cp": "CP", "ccs": "CCS"}.get(groupe, "WA")
         nom_f = f"contacts-whatsapp-{groupe}.vcf"
         return Response(vcard(lst, prefixe, emetteur), mimetype="text/vcard",
                         headers={"Content-Disposition": f'attachment; filename="{nom_f}"'})

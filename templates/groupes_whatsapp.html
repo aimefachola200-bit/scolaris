@@ -81,7 +81,7 @@
     {% if jur %}<td class="gris">{{ p.zone }}{% if p.cs and cs %}<br>{{ p.cs }}{% endif %}</td>{% endif %}
     <td style="white-space:nowrap">{% if p.num %}{{ p.affiche }}{% elif p.brut %}{{ p.brut }} <span class="badge ko">invalide</span>{% else %}<span class="badge att">à compléter</span>{% endif %}</td>
     <td>{% if p.envoye %}<span class="badge ok">envoyée le {{ date_fr(p.envoye) }}</span>{% else %}—{% endif %}</td>
-    <td>{% if p.num and p.wa %}<a class="btn wa petit" href="{{ url_for('groupes_whatsapp_inviter', cle=p.cle, **qs) }}" target="_blank" rel="noopener" onclick="setTimeout(function(){location.reload()},1500)">{{ icone('message') }} Inviter</a>{% endif %}</td>
+    <td>{% if p.num and p.wa %}{% if p.direct %}<a class="btn sec petit" href="{{ p.direct }}" target="_blank" rel="noopener" title="Ouvrir la conversation WhatsApp">{{ icone('personne') }} Écrire</a> {% endif %}<a class="btn wa petit" href="{{ url_for('groupes_whatsapp_inviter', cle=p.cle, **qs) }}" target="_blank" rel="noopener" onclick="setTimeout(function(){location.reload()},1500)">{{ icone('message') }} Inviter</a>{% endif %}</td>
   </tr>
   {% else %}<tr><td colspan="7" class="gris">Aucune personne dans cette liste.{% if jur %} Les enseignants et directeurs apparaissent après la transmission des données des écoles (menu Transmissions).{% else %} Ajoutez le personnel et ses numéros (menu Personnel).{% endif %}</td></tr>{% endfor %}
 </table></div>
