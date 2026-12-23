@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block titre %}Épreuves des UP : envoi aux écoles{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Épreuves retenues par les UP : envoi aux écoles</h1>
+  <p class="sous">Pour chaque UP, le fichier contient les épreuves retenues (version de l'UP si elle a été modifiée), leurs dates et remarques. Remettez-le aux écoles de l'UP (WhatsApp, courriel, clé) : chaque école l'importe dans son application, menu Évaluations, « Épreuves de mon UP ».</p></div></div>
+<form method="get" class="filtres carte"><label>Année scolaire<br><input name="annee" value="{{ annee }}" size="9" pattern="\d{4}-\d{4}"></label> <button class="btn sec petit">Afficher</button></form>
+<div class="carte"><div class="tw"><table class="t compact">
+<tr><th>UP</th><th>Zone</th><th>Responsable</th><th>Écoles</th><th>Épreuves retenues</th><th>Fichier</th></tr>
+{% for l in lignes %}<tr><td>{{ l.u.nom }}</td><td>{{ l.u.zone_nom or '' }}</td><td>{{ l.u.rup_nom or '' }}</td><td>{{ l.ne }}</td><td>{{ l.n }}</td>
+<td>{% if l.n %}<a class="btn petit" href="{{ url_for('jur_up_epreuves_envoi_fichier', uid=l.u.id, annee=annee) }}">Télécharger le fichier</a>{% else %}<span class="aide">aucune épreuve retenue</span>{% endif %}
+ <a class="btn sec petit" href="{{ url_for('rup_epreuves', uid=l.u.id, annee=annee) }}">Épreuves de l'UP</a></td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

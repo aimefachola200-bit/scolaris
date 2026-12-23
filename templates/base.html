@@ -75,6 +75,7 @@
       {{ lien('bilan_annuel', 'Bilan annuel et décision', ep.startswith('bilan')) }}{% endif %}
       {% if peut('epreuves') and ep_existe('bibliotheque') %}{{ lien('bibliotheque', "Bibliotheque (documents et epreuves)", ep=='bibliotheque') }}{% endif %}
       {% if peut('epreuves') and ep_existe('schemas_accueil') %}{{ lien('schemas_accueil', "Schémas et cartes du Bénin", ep.startswith('schemas')) }}{% endif %}
+      {% if peut('epreuves') and ep_existe('epreuves_up') and not JURIDICTION %}{{ lien('epreuves_up', "Epreuves de mon UP", ep.startswith('epreuves_up')) }}{% endif %}
       {% if peut('epreuves') and ep_existe('epreuves_accueil') %}{{ lien('epreuves_accueil', "Comité d'évaluation, épreuves et grilles", ep.startswith('epreuves')) }}{% endif %}
       {% if SECONDAIRE and peut('epreuves') and ep_existe('ens_sec') %}{{ lien('ens_sec', "Mes cours et documents", ep.startswith('ens_sec')) }}{% endif %}
       {% if SECONDAIRE and peut('epreuves') and ep_existe('ress_sec') %}{{ lien('ress_sec', "Ressources du secondaire (épreuves, exposés, révisions)", ep.startswith('ress_sec')) }}{% endif %}

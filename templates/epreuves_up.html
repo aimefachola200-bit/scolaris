@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block titre %}Épreuves de mon UP{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Épreuves de mon UP</h1>
+  <p class="sous">Épreuves retenues par l'unité pédagogique et transmises par la circonscription, avec la date prévue. Sujet, corrigé et grille en PDF ou Word.</p></div></div>
+<form method="get" class="filtres carte"><label>Année scolaire<br><select name="annee" onchange="this.form.submit()">{% for x in annees %}<option {{ 'selected' if x == a }}>{{ x }}</option>{% endfor %}</select></label>
+  <label>Cours<br><select name="cours" onchange="this.form.submit()"><option value="">Tous</option>{% for c in COURS %}<option value="{{ c }}" {{ 'selected' if c == cours }}>{{ c }} ({{ nb[c] }})</option>{% endfor %}</select></label></form>
+{% if peut_importer %}<div class="carte"><h3>Recevoir les épreuves de l'UP</h3>
+<form method="post" action="{{ url_for('epreuves_up_importer') }}" enctype="multipart/form-data"><input type="file" name="fichier" accept=".epup" required> <button class="btn">Importer</button></form>
+<p class="aide">Fichier .epup remis par la circonscription (WhatsApp, courriel, clé). Un nouvel envoi remplace les épreuves déjà reçues.</p></div>{% endif %}
+{% if not rows %}<div class="carte"><p><b>Aucune épreuve reçue pour {{ a }}.</b></p></div>{% else %}
+<div class="carte">{% if ups %}<p class="aide">UP : {{ ups|join(', ') }}</p>{% endif %}<div class="tw"><table class="t compact">
+<tr><th>Cours</th><th>Évaluation</th><th>Épreuve</th><th>Date prévue</th><th>Remarque</th><th>Sujet</th><th>Corrigé</th><th>Grille</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.cours }}</td><td>{{ r.evaluation }}</td><td>{{ r.discipline }}{% if r.modifiee %} <span class="badge att">version de l'UP</span>{% endif %}</td><td>{{ r.date_prevue or '' }}</td><td>{{ r.remarque }}</td>
+{% for p in ('sujet', 'corrige', 'grille') %}<td><a href="{{ url_for('epreuves_up_pdf', eid=r.id, partie=p) }}" target="_blank">PDF</a> · <a href="{{ url_for('epreuves_up_docx', eid=r.id, partie=p) }}">Word</a></td>{% endfor %}
+<td>{% if peut_importer %}<form method="post" action="{{ url_for('epreuves_up_supprimer', eid=r.id) }}" onsubmit="return confirm('Retirer cette épreuve ?')"><button class="btn sec petit">Retirer</button></form>{% endif %}</td></tr>{% endfor %}
+</table></div></div>{% endif %}
+{% endblock %}
