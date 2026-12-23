@@ -1,0 +1,71 @@
+{% extends "base.html" %}{% block titre %}Statistiques de la CS{% endblock %}
+{% block contenu %}
+<style>
+.t tr.g-tot td{background:#EEF3FA;font-weight:700}
+.t td.n, .t th.n{text-align:right;white-space:nowrap}
+.t input[type=number]{width:64px}
+.onglets a{display:inline-block;padding:6px 12px;margin:0 4px 6px 0;border:1px solid #c9d3e3;border-radius:6px;text-decoration:none}
+.onglets a.actif{background:#1d4f91;color:#fff;border-color:#1d4f91}
+</style>
+{% macro lien_onglet(k) %}{{ url_for('jur_stats_cs', annee=a, cs=cs.id if DDEMP else None, onglet=k, zone=(zid if not mz else None)) }}{% endmacro %}
+{% macro champs() %}<input type="hidden" name="annee" value="{{ a }}">{% if DDEMP %}<input type="hidden" name="cs" value="{{ cs.id }}">{% endif %}{% if zid and not mz %}<input type="hidden" name="zone" value="{{ zid }}">{% endif %}{% endmacro %}
+<div class="entete"><div><h1>Statistiques de la circonscription</h1>
+  <p class="sous">{{ a }} · {{ libzone }} · public et privé séparés, classes du primaire et sections de la maternelle comptées à part</p></div>
+{% if onglet != 'io' and nb %}<div class="actions">
+  <a class="btn sec" href="{{ url_for('jur_stats_cs_export', fmt='pdf', annee=a, cs=cs.id if DDEMP else None, onglet=onglet, zone=(zid if not mz else None)) }}" target="_blank">⎙ PDF</a>
+  <a class="btn sec" href="{{ url_for('jur_stats_cs_export', fmt='docx', annee=a, cs=cs.id if DDEMP else None, onglet=onglet, zone=(zid if not mz else None)) }}">⇩ Word</a>
+  <a class="btn sec" href="{{ url_for('jur_stats_cs_export', fmt='xlsx', annee=a, cs=cs.id if DDEMP else None, onglet=onglet, zone=(zid if not mz else None)) }}">⇩ Excel</a></div>{% endif %}</div>
+<form method="get" class="filtres carte">
+  <input type="hidden" name="onglet" value="{{ onglet }}">
+  <label>Année scolaire<br><select name="annee" onchange="this.form.submit()">{% for x in annees %}<option {{ 'selected' if x == a }}>{{ x }}</option>{% endfor %}</select></label>
+  {% if DDEMP %}<label>Circonscription<br><select name="cs" onchange="this.form.submit()">{% for c in cs_liste %}<option value="{{ c.id }}" {{ 'selected' if c.id == cs.id }}>{{ c.nom }}</option>{% endfor %}</select></label>{% endif %}
+  {% if not mz %}<label>Zone pédagogique<br><select name="zone" onchange="this.form.submit()"><option value="">Toutes les zones</option>{% for z in zs %}<option value="{{ z.id }}" {{ 'selected' if z.id == zid }}>{{ z.nom }}</option>{% endfor %}</select></label>
+  {% else %}<span class="badge">Vous voyez uniquement votre zone : {{ libzone }}</span>{% endif %}
+</form>
+<nav class="onglets">{% for k, l in onglets %}<a class="{{ 'actif' if onglet == k }}" href="{{ lien_onglet(k) }}">{{ 'Ma zone' if (k == 'circ' and mz) else l }}</a>{% endfor %}</nav>
+
+{% if not nb and onglet != 'io' %}
+<div class="carte"><p><b>Aucune donnée statistique pour {{ a }}.</b></p>
+<p class="aide">Ouvrez l'onglet « Import / Export » pour charger les données de la CS de Pobè ou importer un classeur Excel.</p></div>
+{% elif onglet == 'io' %}
+<div class="carte"><h3>Données de la circonscription</h3>
+<p>{{ nb }} école(s) enregistrée(s) pour {{ a }}{% if mz %}, dont {{ nb_vis }} dans votre zone{% endif %}.</p>
+{% if ecrire and not mz and seed %}<form method="post" action="{{ url_for('jur_stats_cs_charger') }}">{{ champs() }}<button class="btn">Charger les données de la CS de Pobè (2026-2027)</button></form>
+<p class="aide">Points des apprenants et du personnel, public et privé, rattachés aux zones 1, 2 et 3. Les données déjà enregistrées pour les mêmes écoles sont remplacées.</p>{% endif %}</div>
+<div class="carte"><h3>Exporter</h3>
+<p><a class="btn sec" href="{{ url_for('jur_stats_cs_export', fmt='xlsx', annee=a, cs=cs.id if DDEMP else None, onglet='ecoles', zone=(zid if not mz else None)) }}">⇩ Excel « Par école » (modèle d'import)</a>
+<a class="btn sec" href="{{ url_for('jur_stats_cs_export', fmt='pdf', annee=a, cs=cs.id if DDEMP else None, onglet='circ', zone=(zid if not mz else None)) }}" target="_blank">⎙ Bilan PDF</a>
+<a class="btn sec" href="{{ url_for('jur_stats_cs_export', fmt='docx', annee=a, cs=cs.id if DDEMP else None, onglet='circ', zone=(zid if not mz else None)) }}">⇩ Bilan Word</a></p></div>
+{% if ecrire %}<div class="carte"><h3>Importer un classeur Excel</h3>
+<form method="post" action="{{ url_for('jur_stats_cs_import') }}" enctype="multipart/form-data">{{ champs() }}
+<input type="file" name="fichier" accept=".xlsx,.xlsm" required> <button class="btn">Importer</button></form>
+<p class="aide">Le classeur suit le modèle de l'export « Par école » (colonnes École, Type, Secteur, Zone, Classes ou sections, effectifs G / F par cours).{% if mz %} Seules les écoles de votre zone sont importées.{% endif %}</p>
+<h3>PDF en Excel</h3>
+<p>Un PDF « texte » (pas un scan) se convertit d'abord en Excel, puis s'importe ici.</p>
+<p><a class="btn sec" href="{{ url_for('conversion_pdf') }}">Téléverser un PDF et le convertir en Excel</a></p></div>
+{% if cps %}<div class="carte"><h3>Zone de chaque conseiller pédagogique</h3>
+<form method="post" action="{{ url_for('jur_stats_cs_cp') }}">{{ champs() }}
+<table class="t compact"><tr><th>Conseiller pédagogique</th><th>Identifiant</th><th>Zone</th></tr>
+{% for u in cps %}<tr><td>{{ u.nom }}</td><td>{{ u.identifiant }}</td><td><select name="cp{{ u.id }}"><option value="">Selon le nom du CP de la zone</option>{% for z in zs %}<option value="{{ z.id }}" {{ 'selected' if u.zone_id == z.id }}>{{ z.nom }}</option>{% endfor %}</select></td></tr>{% endfor %}</table>
+<p><button class="btn">Enregistrer</button></p></form>
+<p class="aide">Un CP ne voit et ne modifie que les écoles de sa zone.</p></div>{% endif %}
+{% endif %}
+{% else %}
+{% for sp in specs %}
+<div class="carte"><h3>{{ sp.titre }}</h3>
+<div class="tw"><table class="t compact"><tr>{% for h in sp.head %}<th>{{ h }}</th>{% endfor %}</tr>
+{% for s, row in sp.rows %}<tr class="{{ 'g-tot' if s == 'tot' }}">{% for v in row %}<td class="{{ 'n' if loop.index > 1 and v is number }}">{{ v }}</td>{% endfor %}</tr>{% endfor %}</table></div>
+{% if sp.note %}<p class="aide">{{ sp.note }}</p>{% endif %}</div>
+{% endfor %}
+{% if onglet == 'cep27' and ecrire %}<div class="carte"><h3>Corriger les candidats prévus</h3>
+<form method="post" action="{{ url_for('jur_stats_cs_cep') }}">{{ champs() }}
+<table class="t compact"><tr><th>École</th><th>G</th><th>F</th></tr>
+{% for l in cep %}<tr><td>{{ l.e.nom }}</td><td><input type="number" min="0" name="g:{{ l.e.k }}" value="{{ l.cg }}"></td><td><input type="number" min="0" name="f:{{ l.e.k }}" value="{{ l.cf }}"></td></tr>{% endfor %}</table>
+<p><button class="btn">Enregistrer</button></p></form></div>{% endif %}
+{% if onglet == 'cep28' and ecrire %}<div class="carte"><h3>Taux de passage CM1 vers CM2 ({{ libzone }})</h3>
+<form method="post" action="{{ url_for('jur_stats_cs_taux') }}">{{ champs() }}
+<p>Public : garçons <input type="number" min="0" max="100" name="tg" value="{{ taux[0] }}"> % · filles <input type="number" min="0" max="100" name="tf" value="{{ taux[1] }}"> %<br>
+Privé : garçons <input type="number" min="0" max="100" name="vg" value="{{ taux[2] }}"> % · filles <input type="number" min="0" max="100" name="vf" value="{{ taux[3] }}"> %</p>
+<p><button class="btn">Enregistrer les taux</button></p></form></div>{% endif %}
+{% endif %}
+{% endblock %}

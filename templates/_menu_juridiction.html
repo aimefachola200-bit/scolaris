@@ -58,6 +58,7 @@
   {{ lien('jur_stats_effectifs', 'Effectifs des apprenants', ep=='jur_stats_effectifs') }}
   {{ lien('jur_stats_enseignants', 'Enseignants (besoins, écarts)', ep=='jur_stats_enseignants') }}
   {{ lien('jur_classes', 'Classes par cours et par zone', ep=='jur_classes') }}
+  {% if ep_existe('jur_stats_cs') and peut('jur_stats_cs') %}{{ lien('jur_stats_cs', 'Statistiques de la CS (public, prive, CEP)', ep=='jur_stats_cs') }}{% endif %}
   {% if peut('jur_financement') %}{{ lien('jur_financement', 'Financement des écoles (subventions, cantine, bilan)', ep=='jur_financement') }}{% endif %}
 {% endcall %}{% endif %}
 {% if not SECONDAIRE %}{% call groupe('jcep', 'Examens (CEP)', ep.startswith('jur_cep'), 'diplome') %}
