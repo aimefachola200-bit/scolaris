@@ -25,12 +25,13 @@
 <form method="get" class="filtres carte"><label>Année scolaire<br><select name="annee" onchange="this.form.submit()">{% for x in annees %}<option {{ 'selected' if x == a }}>{{ x }}</option>{% endfor %}</select></label></form>
 
 {% for e in erreurs %}<div class="alerte danger">{{ e }}</div>{% endfor %}
+{% if alertes %}<div class="alerte"><b>Critère d'âge (garçon de 16 ans et plus, fille de 17 ans et plus, l'année de l'examen)</b><ul>{% for m in alertes %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
 <div class="carte"><h2>Saisie de la session {{ session }}</h2>
-  <p class="aide">Les candidats officiels sont repris des fiches d'inscription au CEP (à défaut, des élèves de CM2) ; vous pouvez les corriger. Ajoutez les candidats libres, les résultats et les enfants handicapés. Les admis sont transmis à la circonscription.</p>
+  <p class="aide">Les candidats de l'école (CEP + entrée en 6è et vie active) sont repris des fiches d'inscription au CEP (à défaut, des élèves de CM2) ; vous pouvez les corriger. Ajoutez les candidats libres (candidats autonomes, non scolarisés, inscrits au registre de la DDEMP), les résultats et les enfants handicapés. Les admis sont transmis à la circonscription.</p>
   <form method="post" action="{{ url_for('cep_statistiques_enregistrer') }}"><input type="hidden" name="annee" value="{{ a }}">
   {% macro champ(k, lib) %}<label>{{ lib }}<br><input type="number" min="0" name="{{ k }}" value="{{ '' if d.get(k) is none else d.get(k) }}" placeholder="{{ defauts.get(k, '') }}"></label>{% endmacro %}
   <h3 style="font-size:.95rem">Candidats inscrits</h3><div class="grille-saisie">
-    {{ champ('off_g', 'Officiels garçons') }}{{ champ('off_f', 'Officielles filles') }}{{ champ('lib_g', 'Libres garçons') }}{{ champ('lib_f', 'Libres filles') }}
+    {{ champ('off_g', 'Candidats de l\'école garçons') }}{{ champ('off_f', 'Candidats de l\'école filles') }}{{ champ('va_g', 'Dont vie active garçons') }}{{ champ('va_f', 'Dont vie active filles') }}{{ champ('lib_g', 'Libres garçons') }}{{ champ('lib_f', 'Libres filles') }}
     {{ champ('ins_hg', 'Dont handicapés garçons') }}{{ champ('ins_hf', 'Dont handicapées filles') }}</div>
   <h3 style="font-size:.95rem">Ont composé</h3><div class="grille-saisie">
     {{ champ('comp_g', 'Garçons') }}{{ champ('comp_f', 'Filles') }}{{ champ('comp_hg', 'Dont handicapés garçons') }}{{ champ('comp_hf', 'Dont handicapées filles') }}</div>

@@ -17,7 +17,7 @@ from flask import abort, flash, g, redirect, render_template, request, send_file
 import a_cep_centres as AC
 import config
 
-CH = ("off_g", "off_f", "lib_g", "lib_f", "ins_hg", "ins_hf", "comp_g", "comp_f", "comp_hg", "comp_hf", "adm_g", "adm_f", "adm_hg", "adm_hf")
+CH = ("off_g", "off_f", "va_g", "va_f", "lib_g", "lib_f", "ins_hg", "ins_hf", "comp_g", "comp_f", "comp_hg", "comp_hf", "adm_g", "adm_f", "adm_hg", "adm_hf")
 RE_ANNEE = re.compile(r"^\d{4}-\d{4}$")
 
 
@@ -33,7 +33,7 @@ def session_de(annee):
 def totaux(d):
     """d : dict de saisies (None = non renseigne) -> totaux par sexe au format de a_cep_centres.spec_synthese."""
     n = lambda k: d.get(k) or 0  # noqa: E731
-    t = {}
+    t = {"va_g": n("va_g"), "va_f": n("va_f"), "off_g": n("off_g"), "off_f": n("off_f"), "lib_g": n("lib_g"), "lib_f": n("lib_f")}
     ins_g, ins_f = n("off_g") + n("lib_g"), n("off_f") + n("lib_f")
     vals = {"ins": (ins_g, ins_f, n("ins_hg"), n("ins_hf")), "comp": (n("comp_g"), n("comp_f"), n("comp_hg"), n("comp_hf")),
             "adm": (n("adm_g"), n("adm_f"), n("adm_hg"), n("adm_hf"))}
@@ -47,6 +47,8 @@ def controler(d):
     n = lambda k: d.get(k) or 0  # noqa: E731
     err = []
     for s, lib in (("g", "garçons"), ("f", "filles")):
+        if n("va_" + s) > n("off_" + s):
+            err.append(f"Vie active ({lib}) : {n('va_' + s)} dépasse les candidats de l'école ({n('off_' + s)}).")
         ins = n("off_" + s) + n("lib_" + s)
         if d.get("comp_" + s) is not None and n("comp_" + s) > ins:
             err.append(f"Ont composé ({lib}) : {n('comp_' + s)} dépasse les inscrits ({ins}).")
@@ -59,6 +61,27 @@ def controler(d):
             if n(f"{p}_h{s}") > tot:
                 err.append(f"Handicapés {lib} ({nom}) : {n(f'{p}_h{s}')} dépasse l'effectif ({tot}).")
     return err
+
+
+AGE_MIN = {"g": 16, "f": 17}   # vie active : garçon de 16 ans et plus, fille de 17 ans et plus, l'année de l'examen
+
+
+def spec_candidats(titre, d, cm2):
+    """Candidats de l'école (CEP + entrée en 6è, vie active) et candidats libres (registre de la DDEMP) ; taux de présentation.
+    d : saisies ; cm2 : (garçons, filles) des élèves de CM2."""
+    n = lambda k: d.get(k) or 0  # noqa: E731
+    six = [max(n("off_g") - n("va_g"), 0), max(n("off_f") - n("va_f"), 0)]
+    va = [n("va_g"), n("va_f")]
+    eco = [n("off_g"), n("off_f")]
+    lib = [n("lib_g"), n("lib_f")]
+    tot = lambda a: [a[0], a[1], a[0] + a[1]]  # noqa: E731
+    rows = [["Candidats « CEP + entrée en 6è »"] + tot(six), ["Candidats « Vie active »"] + tot(va), ["Candidats de l'école"] + tot(eco),
+            ["Élèves de CM2"] + tot(list(cm2)),
+            ["Taux de présentation (candidats de l'école ÷ élèves de CM2)"] + [AC.pct(eco[0], cm2[0]), AC.pct(eco[1], cm2[1]), AC.pct(eco[0] + eco[1], cm2[0] + cm2[1])],
+            ["Candidats libres (candidats autonomes, au registre de la DDEMP)"] + tot(lib)]
+    return {"titre": titre, "head": [[AC._h("Rubrique", 1, 2), AC._h("Effectifs", 3)], [AC._h("Garçons"), AC._h("Filles"), AC._h("Total")]],
+            "rows": rows, "total": None, "pctrows": {4}, "pctcols": set(),
+            "note": "Candidats de l'école = CEP + entrée en 6è et vie active (élèves encore scolarisés rattrapés par le critère d'âge : garçon de 16 ans et plus, fille de 17 ans et plus, l'année de l'examen). Les candidats libres sont des candidats autonomes, non scolarisés : ils ne comptent pas parmi les candidats de l'école."}
 
 
 def taux_ligne(annee, d):
@@ -107,15 +130,19 @@ def enregistrer(app, H):
             return None
         marques = ",".join("?" * len(cls))
         el = list(q(f"SELECT * FROM eleves WHERE statut='inscrit' AND classe_id IN ({marques})", cls))
-        fiches = set()
+        fiches, va = set(), set()
         try:
             if el:
-                fiches = {r["eleve_id"] for r in q("SELECT eleve_id FROM cep_fiches WHERE eleve_id IN (" + ",".join("?" * len(el)) + ")", [e["id"] for e in el])}
+                for r in q("SELECT eleve_id, option FROM cep_fiches WHERE eleve_id IN (" + ",".join("?" * len(el)) + ")", [e["id"] for e in el]):
+                    fiches.add(r["eleve_id"])
+                    if (r["option"] or "") == "Vie active":
+                        va.add(r["eleve_id"])
         except Exception:  # noqa: BLE001
-            fiches = set()
+            fiches, va = set(), set()
         cand = [e for e in el if e["id"] in fiches] or el
         f = lambda e: (e["sexe"] or "").upper() == "F"  # noqa: E731
-        return {"off_g": sum(1 for e in cand if not f(e)), "off_f": sum(1 for e in cand if f(e))}
+        return {"off_g": sum(1 for e in cand if not f(e)), "off_f": sum(1 for e in cand if f(e)),
+                "va_g": sum(1 for e in cand if not f(e) and e["id"] in va), "va_f": sum(1 for e in cand if f(e) and e["id"] in va)}
 
     def lire(annee):
         """Saisies de la session : stockees, avec officiels / admis par defaut."""
@@ -151,11 +178,47 @@ def enregistrer(app, H):
         e = g.get("ecole")
         return dict(e) if e else {}
 
+    def eleves_cm2(a):
+        """Élèves inscrits de CM2 de l'année en cours, avec l'option de leur fiche d'inscription au CEP."""
+        if a != config.ANNEE_ACTIVE:
+            return []
+        cls = [c["id"] for c in H.classes_autorisees() if c["niveau"] == "CM2"]
+        if not cls:
+            return []
+        marques = ",".join("?" * len(cls))
+        try:
+            return list(q(f"SELECT e.id, e.nom, e.prenoms, e.sexe, e.date_naissance, f.option AS option FROM eleves e LEFT JOIN cep_fiches f ON f.eleve_id=e.id "
+                          f"WHERE e.statut='inscrit' AND e.classe_id IN ({marques})", cls))
+        except Exception:  # noqa: BLE001
+            return []
+
+    def effectif_cm2(a):
+        el = eleves_cm2(a)
+        return (sum(1 for e in el if (e["sexe"] or "").upper() != "F"), sum(1 for e in el if (e["sexe"] or "").upper() == "F"))
+
+    def alertes_age(a):
+        """Vie active sous l'âge requis ; élèves inscrits « CEP + entrée en 6è » qui ont déjà l'âge de la vie active."""
+        an = (int(a[:4]) + 1) if RE_ANNEE.match(a or "") else None
+        out = []
+        for e in eleves_cm2(a):
+            ne = (e["date_naissance"] or "")[:4]
+            if not an or not ne.isdigit() or not e["option"]:
+                continue
+            age = an - int(ne)
+            s = "f" if (e["sexe"] or "").upper() == "F" else "g"
+            nom = f"{e['nom']} {e['prenoms'] or ''}".strip()
+            if e["option"] == "Vie active" and age < AGE_MIN[s]:
+                out.append(f"{nom} ({age} ans) : inscrit en vie active, sous l'âge requis ({AGE_MIN[s]} ans).")
+            elif e["option"] != "Vie active" and age >= AGE_MIN[s]:
+                out.append(f"{nom} ({age} ans) : a l'âge de la vie active, inscrit « CEP + entrée en 6è ».")
+        return out
+
     def tableaux(a):
         d, _ = lire(a)
         t, _taux = taux_ligne(a, d)
         sess = session_de(a)
-        return [AC.spec_synthese(f"Statistiques du CEP {sess} - candidats, résultats et taux", t), spec_historique(historique())]
+        return [AC.spec_synthese(f"Statistiques du CEP {sess} - candidats, résultats et taux", t),
+                spec_candidats(f"Candidats du CEP {sess} - candidats de l'école et candidats libres", d, effectif_cm2(a)), spec_historique(historique())]
 
     @app.route("/cep/statistiques")
     @H.connexion_requise("cep")
@@ -165,7 +228,7 @@ def enregistrer(app, H):
         d, defauts = lire(a)
         specs = tableaux(a)
         return render_template("cep_stats.html", a=a, d=d, defauts=defauts, specs=specs, AC=AC, session=session_de(a), annees=annees_saisies(),
-                               erreurs=controler(d), fmt=AC.fmt, saisie=True)
+                               erreurs=controler(d), fmt=AC.fmt, saisie=True, alertes=alertes_age(a))
 
     @app.route("/cep/statistiques/enregistrer", methods=["POST"])
     @H.connexion_requise("cep")

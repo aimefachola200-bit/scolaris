@@ -31,7 +31,7 @@ from reportlab.lib.utils import ImageReader
 from calcul import appreciation_note, classer, seuil_deux_tiers
 
 # ---------------------------------------------------------------- constantes
-OPTIONS = ["CEP + entrée en 6è", "CEP seul"]
+OPTIONS = ["CEP + entrée en 6è", "Vie active"]   # candidats de l'école : CEP + entrée en 6è et vie active (les candidats libres sont inscrits au registre de la DDEMP)
 LIENS = ["Père", "Mère", "Tuteur", "Tutrice", "Oncle", "Tante", "Grand-père", "Grand-mère", "Frère", "Sœur"]
 # couleurs du modèle Word de la fiche CEP
 VERT_F = colors.HexColor("#194730")
@@ -275,7 +275,7 @@ def _fiche_page(c, d, pdfs):
     c.setFont("Times-Roman", 6.8)
     opt = "OPTION : CEP + entrée en 6è"
     c.drawCentredString(419, T(108), opt)
-    if d["option"] == "CEP seul":  # « rayer la mention inutile »
+    if d["option"] != OPTIONS[0]:  # « rayer la mention inutile » (vie active ou ancienne option « CEP seul »)
         w = c.stringWidth(opt, "Times-Roman", 6.8)
         x_plus = 419 - w / 2 + c.stringWidth("OPTION : CEP ", "Times-Roman", 6.8)
         c.setStrokeColor(colors.white)
