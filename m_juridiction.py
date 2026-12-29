@@ -425,6 +425,8 @@ def enregistrer(app, H):
         """En-tête de l'application : nom de la circonscription ou de la DDEMP."""
         if not config.juridiction():
             return
+        import cs_pobe_auto
+        cs_pobe_auto.au_demarrage()   # v3 : edition « CS POBE autonome » (si activee)
         s = structure()
         if s:
             import annuaire_plateau
