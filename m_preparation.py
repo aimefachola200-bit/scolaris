@@ -1780,16 +1780,22 @@ def enregistrer(app, H):
         w.write(sortie)
         return sortie.getvalue()
 
+    class _HtmlWord(str):
+        """Contenu HTML du document Word + nom du titulaire imprimé en filigrane (comme sur le PDF)."""
+        filigrane = ""
+
     def doc_word(fiches, titre_doc="FICHE DE PRÉPARATION"):
         parts = []
+        filig = ""
         for d in fiches:
             cl, eff = entete_classe(d)
+            filig = filig or titulaire_de(d, cl)
             lignes = "".join(f"<tr><td><b>{txt_html(a)}</b></td><td>{txt_html(b)}</td><td>{txt_html(c)}</td></tr>"
                              for a, b, c in repartir(d.get("deroulement")))
             blocs = "".join(f"<tr><th>{lib}</th><td>{txt_html(d.get(k))}</td></tr>" for k, lib in CHAMPS
-                            if k in ("cd", "ct", "contenus", "objectifs", "strategies", "materiel") and d.get(k))
+                            if k in ("intitule", "sous_matiere", "cd", "ct", "contenus", "objectifs", "strategies", "materiel") and d.get(k))
             fin = "".join(f"<p><b>{dict(CHAMPS)[k]} :</b><br>{txt_html(d[k])}</p>" for k in ("evaluation", "projection", "je_retiens", "observations") if d.get(k))
-            parts.append(f"""<h1>{titre_doc}</h1><p class=c>{_html.escape(nom_matiere(d.get('matiere')))} — {_html.escape(COURS_LIB.get(d.get('cours'), d.get('cours') or ''))}
+            parts.append(f"""<h1>{titre_doc}</h1><p class=c>{_html.escape(nom_matiere(d.get('matiere')))}{(' (' + _html.escape(d['sous_matiere']) + ')') if d.get('sous_matiere') else ''} — {_html.escape(COURS_LIB.get(d.get('cours'), d.get('cours') or ''))}
 <br>{_html.escape(config.ECOLE.get('nom', ''))} · Classe : {_html.escape(cl['nom'] if cl else '')} · Date : {_html.escape(d.get('date_seance') or '……')}
 · Effectif : {('G ' + str(eff['g']) + ' / F ' + str(eff['f']) + ' / T ' + str(eff['t'])) if eff else '……'}</p>
 <p><b>Titre :</b> {txt_html(d.get('titre'))} · {txt_html(d.get('unite'))} {('SA n°' + str(d['sa'])) if d.get('sa') else ''} {('Séance n°' + str(d['seance'])) if d.get('seance') else ''} · Durée : {txt_html(d.get('duree'))}</p>
@@ -1800,6 +1806,8 @@ def enregistrer(app, H):
              f"<title>{titre_doc}</title><style>body{{font-family:Calibri,Arial;font-size:11pt}}table{{border-collapse:collapse;width:100%}}"
              "td,th{border:1px solid #666;padding:4px;vertical-align:top}th{background:#E4ECF5;text-align:left}h1{text-align:center;color:#1F4E79;font-size:16pt}"
              f".c{{text-align:center}}</style></head><body>{corps}</body></html>")
+        h = _HtmlWord(h)
+        h.filigrane = filig or ""
         return h
 
     def reponse_doc(contenu, nom):
@@ -2036,7 +2044,8 @@ def enregistrer(app, H):
                 if n in vus:
                     continue
                 vus.add(n)
-                z.writestr(n, E.html_vers_docx(doc_word([d]), d.get("titre") or "Fiche"))
+                _dw = doc_word([d])
+                z.writestr(n, E.html_vers_docx(_dw, d.get("titre") or "Fiche", filigrane=_dw.filigrane))
         return H.reponse_fichier(out.getvalue(), base + "_word.zip", "application/zip")
 
     @app.route("/preparation/fiches")

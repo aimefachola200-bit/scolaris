@@ -451,9 +451,9 @@ def docx(liste_blocs, titre="Document", pied=None, filigrane=None):
     return out.getvalue()
 
 
-def html_vers_docx(html, titre="Document", pied=None):
+def html_vers_docx(html, titre="Document", pied=None, filigrane=None):
     m = re.search(r"<body\b[^>]*>(.*)</body>", html or "", re.S | re.I)
-    return docx(blocs(m.group(1) if m else html), titre, pied)
+    return docx(blocs(m.group(1) if m else html), titre, pied, filigrane=filigrane or getattr(html, "filigrane", None) or None)
 
 
 # ------------------------------------------------------------------ PDF
