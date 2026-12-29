@@ -187,5 +187,7 @@ def au_demarrage():
         _FAIT = True
         appliquer()
         appliquer_agents()
+        import pobe_rentree
+        pobe_rentree.appliquer()
     except Exception:  # noqa: BLE001 - ne jamais bloquer l'application
         _FAIT = True
