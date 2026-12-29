@@ -43,7 +43,7 @@ assert r.status_code == 200 and r.mimetype == "application/pdf"
 t = texte(r.data)
 n = len(pypdf.PdfReader(io.BytesIO(r.data)).pages)
 assert "HOUNKPATIN Marcelline" in t, "filigrane du titulaire"
-assert "Conception : Maître Aimé FACHOLA — +229 01 96 51 03 33" in t
+assert "FACHOLA" not in t and "+229" not in t   # 3099 : plus de nom du concepteur
 assert f"Page 1 / {n}" in t and f"Page {n} / {n}" in t
 assert b"LiberationSerif" in r.data or b"Times" in r.data
 # plusieurs fiches : chaque fiche commence sur un recto
@@ -134,8 +134,8 @@ class TestFichiers132(unittest.TestCase):
         import pdfs
         b = pdfs.document_tableau("LISTE TEST", ["A", "B"], [["1", "2"]])
         t = "".join(p.extract_text() for p in pypdf.PdfReader(io.BytesIO(b)).pages)
-        self.assertIn("FACHOLA", t)
-        self.assertNotIn("+229", t)          # documents administratifs : sans téléphone
+        self.assertNotIn("FACHOLA", t)       # 3099 : plus de nom du concepteur
+        self.assertNotIn("+229", t)
 
     def test_lisezmoi(self):
         t = self.lire("LISEZMOI.md")

@@ -140,7 +140,7 @@ def reponse_fichier(contenu, nom, mimetype):
 
 
 def reponse_docx(contenu_html_ou_blocs, nom, titre="Document"):
-    pied = f"Conception : {getattr(config, 'CONCEPTEUR', 'Maître Aimé FACHOLA')} — +229 01 96 51 03 33"
+    pied = ""
     if isinstance(contenu_html_ou_blocs, (bytes, bytearray)):
         d = bytes(contenu_html_ou_blocs)
     elif isinstance(contenu_html_ou_blocs, str):
@@ -240,8 +240,7 @@ def enregistrer(app, H):
         b = resoudre_images(E.blocs(E.contenu_principal(html)))
         ecole = (config.ECOLE.get("nom") or "").strip() if isinstance(getattr(config, "ECOLE", None), dict) else ""
         pied = f"{ecole + ' · ' if ecole else ''}{getattr(config, 'NOMS_APPLI', {}).get(config.EDITION, 'SCOLARIS') if hasattr(config, 'NOMS_APPLI') else 'SCOLARIS'} {config.VERSION} · Conception : {config.CONCEPTEUR} — +229 01 96 51 03 33"
-        if page.split("?")[0].startswith(SANS_CONCEPTEUR):
-            pied = pied.split(" · Conception")[0]
+        pied = pied.split(" · Conception")[0]   # v3 : plus de nom du concepteur sur les documents exportes
         fil = (g.user["nom"] if g.get("user") and page.split("?")[0].startswith(AVEC_FILIGRANE) else None)
         H.journal("export_" + fmt, page[:200])
         if fmt == "pdf":

@@ -141,7 +141,7 @@ tr.rouge td{background:#FFF4F3!important}
     <form method="post" action="{{ url_for('cantine_hub_vivres_type') }}" style="display:inline"><button class="btn sec">Charger la liste des vivres</button></form></p>{% endif %}
   <div class="tw"><table class="t compact"><thead><tr><th>Menu</th>{% for c, l, r in CATS %}<th>{{ l }}</th>{% endfor %}<th></th></tr></thead><tbody>
   {% for m in menus %}<tr class="{{ '' if m.actif else 'rouge' }}"><td><b>{{ m.nom }}</b>{{ '' if m.actif else ' (désactivé)' }}</td>
-    {% for c, l, r in CATS %}<td>{% set vid = m.comp.get(c) %}{% for v in vivres if v.id == vid %}{{ v.nom }}{% endfor %}{% if m.rat.get(c) is defined %}<br><span class="aide">{{ qte(m.rat[c]) }} g</span>{% endif %}</td>{% endfor %}
+    {% for c, l, r in CATS %}<td>{% set vid = m.comp.get(c) %}{% for v in vivres if v.id == vid %}{{ v.nom }}{% endfor %}{% if m.rat.get(c) is not none %}<br><span class="aide">{{ qte(m.rat[c]) }} g</span>{% endif %}</td>{% endfor %}
     <td>{% if peut_e %}<a class="btn sec petit" href="{{ url_for('cantine_hub_menus', modifier=m.id) }}">Modifier</a>
       <form method="post" action="{{ url_for('cantine_hub_menu_supprimer', mid=m.id) }}" style="display:inline"><button class="btn danger petit">Supprimer</button></form>{% endif %}</td></tr>
   {% else %}<tr><td colspan="8" class="aide">Aucun menu.</td></tr>{% endfor %}</tbody></table></div>
@@ -151,7 +151,7 @@ tr.rouge td{background:#FFF4F3!important}
     <div class="tw"><table class="t compact"><thead><tr><th>Catégorie</th><th>Vivre utilisé</th><th>Ration du menu (g)</th><th>Ration standard</th></tr></thead><tbody>
     {% for c, l, r in CATS %}<tr><td>{{ l }}</td>
       <td><select name="c_{{ c }}"><option value="">—</option>{% for v in vivres %}<option value="{{ v.id }}" {{ 'selected' if edit and edit.comp.get(c) == v.id }}>{{ v.nom }}</option>{% endfor %}</select></td>
-      <td><input name="r_{{ c }}" inputmode="decimal" style="max-width:90px" placeholder="standard" value="{{ edit.rat[c] if edit and edit.rat.get(c) is defined else '' }}"></td><td>{{ qte(p.rations[c]) }} g</td></tr>{% endfor %}</tbody></table></div>
+      <td><input name="r_{{ c }}" inputmode="decimal" style="max-width:90px" placeholder="standard" value="{{ edit.rat[c] if edit and edit.rat.get(c) is not none else '' }}"></td><td>{{ qte(p.rations[c]) }} g</td></tr>{% endfor %}</tbody></table></div>
     <p><button class="btn vert">Enregistrer le menu</button> {% if edit %}<a class="btn sec" href="{{ url_for('cantine_hub_menus') }}">Annuler</a>{% endif %}</p>
     <p class="aide">Si la ration du menu est vide, la ration standard de la catégorie est utilisée (réglable dans Paramètres). Une ration à 0 signifie « non servi ».</p></form>{% endif %}
 

@@ -117,7 +117,7 @@ with app.app_context():
     ex("INSERT INTO personnel (matricule, nom, prenoms, fonction, telephone, ecole_id, actif) VALUES ('T1','HOUNSA','Marie','Institutrice','97 00 00 01',?,1)", (eco,))
     ex("INSERT INTO personnel (matricule, nom, prenoms, fonction, telephone, ecole_id, actif) VALUES ('T2','DOSSOU','Jean','Gardien','0196000002',?,1)", (eco,))
 c = app.test_client(); ok(c.post("/login", data={"identifiant": "directeur", "mdp": "demo1234"}), 302)
-t = txt(ok(c.get("/groupes-whatsapp")))
+t = txt(ok(c.get("/groupes-whatsapp?groupe=enseignants")))
 assert "Groupes WhatsApp" in t and "HOUNSA Marie" in t and "+229 01 97 00 00 01" in t, t[-3000:]
 assert "DOSSOU" not in t.split("<table")[1]           # le gardien n'est pas dans le groupe des enseignants
 t = txt(ok(c.get("/groupes-whatsapp?groupe=personnel")))
@@ -127,15 +127,15 @@ v = ok(c.get("/groupes-whatsapp/contacts.vcf?groupe=enseignants"))
 assert "TEL;TYPE=CELL:+2290197000001" in v.data.decode() and v.mimetype == "text/vcard"
 r = ok(c.get("/groupes-whatsapp/suivant?groupe=enseignants"), 302)
 assert r.headers["Location"].startswith("https://wa.me/2290197000001?text=Rejoins%20Enseignants%20test"), r.headers["Location"]
-t = txt(ok(c.get("/groupes-whatsapp")))
+t = txt(ok(c.get("/groupes-whatsapp?groupe=enseignants")))
 assert "envoyée le" in t
 ok(c.post("/groupes-whatsapp/reglages?groupe=enseignants", data={"modele_type": "convocation", "objet": "la réunion", "date": "2026-10-23", "heure": "09:00", "lieu": "l'école"}), 302)
-t = txt(ok(c.get("/groupes-whatsapp")))
+t = txt(ok(c.get("/groupes-whatsapp?groupe=enseignants")))
 assert "Les enseignants et enseignantes sont convoqués à la réunion le *vendredi 23 octobre 2026*" in t
 r = ok(c.get("/groupes-whatsapp/suivant?groupe=enseignants&message=1"), 302)
 assert "Bonjour%20HOUNSA%20Marie" in r.headers["Location"]
 ok(c.post("/groupes-whatsapp/remise-a-zero?groupe=enseignants"), 302)
-assert "envoyée le" not in txt(ok(c.get("/groupes-whatsapp")))
+assert "envoyée le" not in txt(ok(c.get("/groupes-whatsapp?groupe=enseignants")))
 assert "Groupes WhatsApp" in txt(ok(c.get("/")))      # lien dans le menu
 c2 = app.test_client(); ok(c2.post("/login", data={"identifiant": "enseignant", "mdp": "demo1234"}), 302)
 assert c2.get("/groupes-whatsapp").status_code in (302, 403)
@@ -221,7 +221,7 @@ with app.app_context():
     z = q("SELECT id FROM jur_zones ORDER BY id", un=True)
     ex("UPDATE jur_zones SET cp_nom='AGBO Rose', cp_telephone='0195000003' WHERE id=?", (z["id"],))
 c = app.test_client(); ok(c.post("/login", data={"identifiant": "responsable", "mdp": "demo1234"}), 302)
-t = txt(ok(c.get("/groupes-whatsapp")))
+t = txt(ok(c.get("/groupes-whatsapp?groupe=directeurs")))
 assert "Partager les informations avec directeurs des écoles" in t and "contacts.vcf?groupe=directeurs" in t
 assert "ADJOVI Paul" in t and "+229 01 97 00 00 01" in t, t[-3000:]
 t = txt(ok(c.get("/groupes-whatsapp?groupe=enseignants")))

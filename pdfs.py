@@ -37,6 +37,7 @@ ST_TEXTE = ParagraphStyle("texte", fontName="Helvetica", fontSize=11.5, leading=
 def mention_concepteur(c, largeur=None):
     """v1.32 — documents administratifs : mention très discrète « Conception : Maître Aimé FACHOLA » (gris clair, 4,5 pt,
     marge basse à droite), sans téléphone."""
+    return   # v3 : plus de nom du concepteur sur les documents
     w = largeur or c._pagesize[0]
     c.saveState()
     c.setFillColor(colors.HexColor("#C4C8CF"))
@@ -48,6 +49,7 @@ def mention_concepteur(c, largeur=None):
 def mention_pedagogique(c, largeur=None):
     """v1.32 — fiches de préparation, résumés, épreuves, cahiers et guides : « Conception : Maître Aimé FACHOLA —
     +229 01 96 51 03 33 » en petit (7,5 pt, gris), centré en bas de chaque page."""
+    return   # v3 : plus de nom du concepteur sur les documents
     w = largeur or c._pagesize[0]
     c.saveState()
     c.setFillColor(colors.HexColor("#98A2B3"))

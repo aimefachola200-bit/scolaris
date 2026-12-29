@@ -544,7 +544,7 @@ def enregistrer(app, H):
         garde()
         a, cs, centre = args_export()
         titre, sous, specs, nom = document(a, cs, centre)
-        pied = f"Conception : {getattr(config, 'CONCEPTEUR', 'Maître Aimé FACHOLA')}"
+        pied = ""
         import m_export
         return m_export.reponse_fichier(docx_paysage(titre, sous, specs, pied), nom + ".docx",
                                         "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
