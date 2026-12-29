@@ -96,7 +96,7 @@ def _chemin_cache():
         p = pdfs.fichier_static(n + ".json.gz") or pdfs.fichier_static(n + ".json")
         if p:
             h.update(("%s:%d;" % (n, os.path.getsize(p))).encode())
-    for _m in (BN, __import__("banque_toilettage"), __import__("figures_banque")):
+    for _m in (BN, __import__("banque_toilettage"), __import__("figures_banque"), __import__("banque_ordre")):
         try:
             h.update(("%d;" % os.path.getsize(_m.__file__)).encode())
         except OSError:

@@ -206,6 +206,11 @@ def toiletter(ep):
         r = reordonner(t)
         if sorted(_mots(r)) == sorted(_mots(t)):                # le rangement ne doit jamais perdre ni ajouter un mot
             t = r
+        try:                                                     # v3.0 : norme APC (supports avant consignes), sans parasites
+            import banque_ordre as BO
+            t = BO.corriger(t)
+        except Exception:  # noqa: BLE001
+            pass
         n["texte"] = t
         mat, ok = corriger_matiere(n)
         if not ok:
