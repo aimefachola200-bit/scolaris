@@ -293,13 +293,14 @@ class Registre:
     def __init__(self, groupe, cle, titre, champs, unite="ligne", oblig=None, ordre="id DESC", portee="ecole", feuille=None,
                  doc=None, signataires=None, paysage=True, colonnes=None, par_annee=True, aide="", fiche=None, apres_enregistrer=None,
                  ecriture=None, calcul=None, filtres=(), onglet=None, totaux=(), prefixe=None, defauts=None, fiches=None, actions=None,
-                 unique=(), entite=False, niveaux=None, annee_lib=None):
+                 unique=(), entite=False, niveaux=None, annee_lib=None, limite=None):
         self.groupe, self.cle, self.titre, self.unite = groupe, cle, titre, unite
         champs = list(champs)
         self.entite = entite                    # v1.26 : rubriques « niveau » et « entite » (colonnes Niveau · Entité de l'Excel commun)
         if entite:
             champs = [("niveau", "Niveau", "choix:niveaux"), ("entite", "Entité", "texte")] + champs
         self.champs = [tuple(c) + (None,) * (3 - len(c)) if len(c) < 3 else tuple(c) for c in champs]
+        self.limite = limite                    # 3103 : fonction() -> (rubrique, valeur) ou None : lignes visibles de l'utilisateur
         self.fiches = dict(fiches or {})        # v1.26 : {code: (libellé du bouton, icône, fonction(ligne) -> (titre, flowables, sigs[, paysage]))}
         self.actions = actions                  # v1.26 : fonction(ligne) -> [(url, libellé, icône)] : boutons de ligne
         self.unique = tuple(unique)             # v1.26 : clé d'unicité (import : mise à jour au lieu d'ajout)
@@ -429,6 +430,9 @@ class Groupe:
                 sql += f" AND {k}=?"
                 args.append(v)
         rows = [dict(x) for x in self.H.q(sql + f" ORDER BY {r.ordre}", tuple(args))]
+        lim = r.limite() if r.limite else None
+        if lim:
+            rows = [x for x in rows if _norm(str(x.get(lim[0]) or "")) == _norm(str(lim[1] or ""))]
         if recherche:
             n = _norm(recherche)
             rows = [x for x in rows if n in _norm(" ".join(str(v) for v in x.values() if v is not None) + " " + self.libelle_eleve(r, x))]
@@ -437,6 +441,9 @@ class Groupe:
     def ligne(self, r, rid):
         x = self.H.q(f"SELECT * FROM {r.table} WHERE id=? AND portee=?", (rid, cle_portee(r.portee)), un=True)
         if not x:
+            abort(404)
+        lim = r.limite() if r.limite else None
+        if lim and _norm(str(x[lim[0]] or "")) != _norm(str(lim[1] or "")):
             abort(404)
         return dict(x)
 

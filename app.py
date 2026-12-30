@@ -464,6 +464,8 @@ MODULES = ["m_performance",  # v1.33 : compression gzip (en premier : passe en d
            "m_inspection", "m_patrimoine_pvs", "m_examens",
            # v2.8 : cahier de matériel (enseignant, école, mouvements, besoins et dotations)
            "m_cahier_materiel",
+           # 3103 : cahier de conseils (avis du directeur pour chaque enseignant)
+           "m_cahier_conseils",
            # v2.9.4 : zone déshéritée (agents des postes orange et rouge, prime de zone, liste par école)
            "m_zone",
            # v2.9 : cahier de notes de l'enseignant (notes de la classe, évaluation par évaluation)

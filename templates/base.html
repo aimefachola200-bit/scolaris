@@ -134,6 +134,10 @@
       <a href="{{ url_for('reg_page', gcle='materiel', rcle='mouvements') }}">Mouvements</a>
       <a href="{{ url_for('reg_page', gcle='materiel', rcle='dotations') }}">Besoins et dotations</a>
     {% endcall %}{% endif %}
+    {% if peut('cahier_conseils') and ep_existe('conseils_accueil') %}{# 3103 : cahier de conseils #}
+    {% call groupe('conseils', 'Cahier de conseils', ep.startswith('conseils_') or (ep.startswith('reg_') and request.view_args and request.view_args.get('gcle') == 'conseils'), 'patrimoine') %}
+      <a href="{{ url_for('reg_page', gcle='conseils', rcle='avis') }}">Avis du directeur</a>
+    {% endcall %}{% endif %}
     {% if peut('zone_desheritee') and ep_existe('zone_accueil') %}{# v2.9.4 : zone déshéritée #}
     {% call groupe('zone', 'Zone déshéritée', ep.startswith('zone_') or (ep.startswith('reg_') and request.view_args and request.view_args.get('gcle') == 'zone'), 'patrimoine') %}
       {{ lien('zone_liste', 'Liste par école', ep=='zone_liste') }}
