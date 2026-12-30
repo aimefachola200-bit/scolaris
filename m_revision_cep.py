@@ -14,7 +14,8 @@ from flask import abort, render_template, request, url_for
 
 DOSSIER = os.path.dirname(os.path.abspath(__file__))
 MATIERES = [("maths", "Mathématiques"), ("es", "Éducation sociale"), ("est", "Éducation scientifique et technologique"),
-            ("expression", "Expression écrite")]
+            ("expression", "Expression écrite"), ("questions", "Questions-réponses (civisme, morale, histoire, géographie, EST)"),
+            ("cartes", "Cartes du Bénin"), ("dictees", "Dictées")]
 _cache = {}
 
 
@@ -27,6 +28,11 @@ def donnees():
 
 def libelle(m):
     return dict(MATIERES).get(m, m)
+
+
+def intitule(m, e):
+    """Titre court d'une épreuve : son titre propre (dictée, carte, série de questions) ou « Épreuve n »."""
+    return e.get("titre") or f"Épreuve {e['num']}"
 
 
 def epreuve(m, n):
@@ -50,7 +56,15 @@ def _pdf(m, e, avec_corrige):
     def blocs(lignes):
         res = []
         for l in lignes:
-            if isinstance(l, dict):
+            if isinstance(l, dict) and "img" in l:
+                chemin = os.path.join(DOSSIER, "static", "revision_cep", os.path.basename(l["img"]))
+                if os.path.exists(chemin):
+                    from PIL import Image as PIm
+                    from reportlab.platypus import Image as RImage
+                    w, hh = PIm.open(chemin).size
+                    k = min(150 * mm / w, 200 * mm / hh)
+                    res += [RImage(chemin, width=w * k, height=hh * k, hAlign="LEFT"), Spacer(1, 5)]
+            elif isinstance(l, dict):
                 rows = [[Paragraph(escape(c), n) for c in r] for r in l["table"]]
                 if rows:
                     tb = Table(rows, hAlign="LEFT")
@@ -61,8 +75,8 @@ def _pdf(m, e, avec_corrige):
         return res
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=16 * mm, bottomMargin=16 * mm,
-                            title=f"CEP {libelle(m)} — épreuve {e['num']}")
-    s = [Paragraph(f"Préparation au CEP — {libelle(m)}", t), Paragraph(f"Épreuve {e['num']} · classe de CM2", ss["Heading3"]), Spacer(1, 4)]
+                            title=f"CEP {libelle(m)} — {intitule(m, e)}")
+    s = [Paragraph(f"Préparation au CEP — {libelle(m)}", t), Paragraph(f"{intitule(m, e)} · classe de CM2", ss["Heading3"]), Spacer(1, 4)]
     s += blocs(e["sujet"])
     if avec_corrige:
         s += [Paragraph("Corrigé type", h)] + blocs(e["corrige"])
@@ -74,6 +88,8 @@ def enregistrer(app, H):
     H.DROITS["revision_cep"] = {"admin", "fondateur", "directeur", "secretaire", "responsable", "chef_service", "cp", "agent", "enseignant",
                                 "comptable", "surveillant"}
 
+    app.jinja_env.globals["rev_intitule"] = intitule
+
     def page(m, n, base, retour, pdf_ep):
         e = epreuve(m, n)
         voir = request.args.get("corrige") == "1"
@@ -82,7 +98,7 @@ def enregistrer(app, H):
                                pdf_ep=pdf_ep)
 
     def index(base, ep_epreuve):
-        return render_template("revision_cep.html", base=base, matieres=[(k, v, [x["num"] for x in donnees().get(k, [])]) for k, v in MATIERES],
+        return render_template("revision_cep.html", base=base, matieres=[(k, v, [(x["num"], intitule(k, x)) for x in donnees().get(k, [])]) for k, v in MATIERES],
                                ep_epreuve=ep_epreuve)
 
     @app.route("/revision-cep")

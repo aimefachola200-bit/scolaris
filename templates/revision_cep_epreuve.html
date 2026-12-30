@@ -1,9 +1,11 @@
-{% extends base %}{% block titre %}CEP {{ mat }} — épreuve {{ e.num }}{% endblock %}
-{% macro lignes(L) %}{% for l in L %}{% if l is mapping %}
+{% extends base %}{% block titre %}CEP {{ mat }} — {{ rev_intitule(m, e) }}{% endblock %}
+{% macro lignes(L) %}{% for l in L %}{% if l is mapping and l.img %}
+<p><img src="{{ url_for('static', filename='revision_cep/' ~ l.img) }}" alt="Carte ou schéma" style="max-width:100%;max-height:560px"></p>
+{% elif l is mapping %}
 <div style="overflow-x:auto"><table class="tableau" style="margin:6px 0">{% for r in l.table %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</table></div>
 {% else %}<p style="margin:4px 0{{ ';font-weight:700' if l.startswith(('Item','ITEM','Support','Tâche','Consigne')) and l|length < 14 }}">{{ l }}</p>{% endif %}{% endfor %}{% endmacro %}
 {% block contenu %}
-<div class="entete"><div><h1>{{ mat }} — épreuve {{ e.num }}</h1><p class="sous"><a href="{{ retour }}">← Toutes les épreuves</a> · CEP, classe de CM2</p></div>
+<div class="entete"><div><h1>{{ mat }} — {{ rev_intitule(m, e) }}</h1><p class="sous"><a href="{{ retour }}">← Toutes les épreuves</a> · CEP, classe de CM2</p></div>
 <div class="actions">
   <a class="btn" href="{{ url_for(pdf_ep, m=m, n=e.num) }}">PDF du sujet</a>
   <a class="btn" href="{{ url_for(pdf_ep, m=m, n=e.num, corrige=1) }}">PDF sujet + corrigé</a>

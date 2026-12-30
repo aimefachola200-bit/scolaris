@@ -33,7 +33,16 @@ for cors in ("", "?corrige=1"):
 assert c.get("/revision-cep/xx/1").status_code == 404
 assert app.test_client().get("/eleve/revision-cep").status_code == 302
 d = json.load(open("static/revision_cep.json", encoding="utf-8"))
-assert [len(d[k]) for k in ("maths", "es", "est", "expression")] == [13, 17, 8, 12]
+assert [len(d[k]) for k in ("maths", "es", "est", "expression", "questions", "cartes", "dictees")] == [13, 17, 8, 12, 5, 12, 44]
+t = c.get("/revision-cep/dictees/1?corrige=1").get_data(as_text=True)
+assert "camionnette" in t
+t = c.get("/revision-cep/cartes/1").get_data(as_text=True)
+assert "static/revision_cep/" in t
+assert c.get("/static/revision_cep/image11.png").status_code == 200
+for u in ("/revision-cep/cartes/3.pdf", "/revision-cep/questions/5.pdf?corrige=1", "/revision-cep/dictees/7.pdf?corrige=1"):
+    r = c.get(u)
+    assert r.status_code == 200 and r.data.startswith(b"%PDF"), u
+assert "décentralisation" in c.get("/revision-cep/questions/1?corrige=1").get_data(as_text=True)
 print("RV-OK")
 '''
 
