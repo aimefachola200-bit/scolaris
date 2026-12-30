@@ -28,7 +28,7 @@ from flask import abort, flash, g, redirect, render_template, request, send_file
 
 import registres as R
 
-CENTRES_POBE = ["POBE-CENTRE", "POBE-NORD", "OKE-OLA", "OKE-ATA", "ONIGBOLO", "TOWE"]
+CENTRES_POBE = ["POBE-CENTRE", "POBE-NORD", "OKE-OLA", "OKE-ATA", "ONIGBOLO", "TOWE", "POBE/C", "ZONE RESIDENTIELLE"]
 N_MIN, N_MAX, N_DEFAUT = 30, 40, 30
 CHAMPS_NUM = ("offG", "offF", "offH", "libG", "libF", "libH", "salles")
 ROLES_SAISIE = {"admin", "fondateur", "responsable", "chef_service", "cp", "agent"}

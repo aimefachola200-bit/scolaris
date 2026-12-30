@@ -24,7 +24,7 @@ import config
 import jur_calc as JC
 import m_juridiction as J
 
-CENTRES_POBE = ["POBE-CENTRE", "POBE-NORD", "OKE-OLA", "OKE-ATA", "ONIGBOLO", "TOWE"]
+CENTRES_POBE = ["POBE-CENTRE", "POBE-NORD", "OKE-OLA", "OKE-ATA", "ONIGBOLO", "TOWE", "POBE/C", "ZONE RESIDENTIELLE"]
 CH_SAISIE = ("off_g", "off_f", "off_hg", "off_hf", "lib_g", "lib_f", "lib_hg", "lib_hf",
              "comp_g", "comp_f", "comp_hg", "comp_hf", "adm_g", "adm_f", "adm_hg", "adm_hf")
 SCHEMA = """
