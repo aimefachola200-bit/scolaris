@@ -1,0 +1,16 @@
+{% extends base %}{% block titre %}CEP {{ mat }} — épreuve {{ e.num }}{% endblock %}
+{% macro lignes(L) %}{% for l in L %}{% if l is mapping %}
+<div style="overflow-x:auto"><table class="tableau" style="margin:6px 0">{% for r in l.table %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</table></div>
+{% else %}<p style="margin:4px 0{{ ';font-weight:700' if l.startswith(('Item','ITEM','Support','Tâche','Consigne')) and l|length < 14 }}">{{ l }}</p>{% endif %}{% endfor %}{% endmacro %}
+{% block contenu %}
+<div class="entete"><div><h1>{{ mat }} — épreuve {{ e.num }}</h1><p class="sous"><a href="{{ retour }}">← Toutes les épreuves</a> · CEP, classe de CM2</p></div>
+<div class="actions">
+  <a class="btn" href="{{ url_for(pdf_ep, m=m, n=e.num) }}">PDF du sujet</a>
+  <a class="btn" href="{{ url_for(pdf_ep, m=m, n=e.num, corrige=1) }}">PDF sujet + corrigé</a>
+</div></div>
+<div class="carte">{{ lignes(e.sujet) }}</div>
+<p style="margin:12px 0">{% if voir %}<a class="btn" href="?">Cacher le corrigé</a>{% else %}<a class="btn btn-warning" href="?corrige=1">Voir le corrigé type</a>{% endif %}</p>
+{% if voir %}<div class="carte" style="border-left:4px solid #006633"><h2 style="margin-top:0">Corrigé type</h2>{{ lignes(e.corrige) }}</div>{% endif %}
+<p class="aide">Autres épreuves :
+{% for n in autres %}{% if n != e.num %}<a href="{{ url_for(request.endpoint, m=m, n=n) }}">{{ n }}</a> {% endif %}{% endfor %}</p>
+{% endblock %}

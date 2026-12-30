@@ -1,0 +1,11 @@
+{% extends base %}{% block titre %}Révision du CEP{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Révision du CEP — CM2</h1>
+<p class="sous">Épreuves avec corrigés types, présentées selon l'approche par les compétences (support, tâche, items).</p></div></div>
+{% for k, nom, nums in matieres %}
+<div class="carte" style="margin-bottom:14px"><h2 style="margin-top:0">{{ nom }} <span class="aide">({{ nums|length }} épreuves)</span></h2>
+  <p style="display:flex;flex-wrap:wrap;gap:6px;margin:0">
+  {% for n in nums %}<a class="btn btn-sm" href="{{ url_for(ep_epreuve, m=k, n=n) }}">Épreuve {{ n }}</a>{% endfor %}
+  </p></div>
+{% endfor %}
+{% endblock %}

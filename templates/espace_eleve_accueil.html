@@ -22,6 +22,7 @@
   <a href="{{ url_for('eleve_absences') }}"><b>Absences et retards</b>Le détail de tes absences depuis la rentrée.</a>
   <a href="{{ url_for('eleve_carte') }}"><b>Ma carte scolaire</b>Tes informations et ta carte d'élève à imprimer.</a>
   {% if SECONDAIRE and ep_existe('eleve_exposes') %}<a href="{{ url_for('eleve_exposes') }}"><b>Mes exposés</b>Les exposés de tes professeurs : forme ton groupe, rédige et remets.</a>{% endif %}
+  {% if not SECONDAIRE and ep_existe('eleve_revision_cep') %}<a href="{{ url_for('eleve_revision_cep') }}"><b>Révision du CEP</b>Les épreuves de CM2 avec leurs corrigés pour t'entraîner.</a>{% endif %}
   <a href="{{ url_for('eleve_mdp') }}"><b>Mot de passe</b>Changer ton mot de passe.</a>
 </div>
 {% endblock %}

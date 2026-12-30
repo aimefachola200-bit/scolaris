@@ -47,6 +47,7 @@
 {% call groupe('ens_doc', 'Documents officiels', ep.startswith('docs_enseignant') or ep=='ens_certificats', 'document') %}
   {{ lien('ens_certificats', 'Mes certificats et attestations', ep=='ens_certificats') }}
   {% if peut('docs_enseignant') %}{{ lien('docs_enseignant_accueil', "Documents de l'enseignant (fiches, certificats d'élèves)", ep.startswith('docs_enseignant')) }}{% endif %}
+  {% if peut('revision_cep') and ep_existe('revision_cep') %}{{ lien('revision_cep', 'Révision du CEP (épreuves corrigées)', ep.startswith('revision_cep')) }}{% endif %}
 {% endcall %}
 {% call groupe('ens_car', 'Ma carrière', ep.startswith('carriere') or ep=='ens_profil', 'medaille') %}
   {% if APP_ENS %}{{ lien('ens_profil', 'Mon profil et mon école', ep=='ens_profil') }}{% endif %}
