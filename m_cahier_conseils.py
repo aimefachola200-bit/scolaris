@@ -26,8 +26,20 @@ def enregistrer(app, H):
                  sous_titre="Avis, constats et conseils du directeur pour chaque enseignant (visite, conseil des maîtres, cahier de classe)",
                  listes={"origines_cc": ORIGINES, "cours_cc": COURS, "appreciations_cc": APPRECIATIONS})
 
+    def en_application_enseignant():
+        return H.config.EDITION == "enseignant"
+
+    def ecriture():
+        """Direction : toujours. GESCOL Enseignant : l'enseignant note lui-meme l'avis recu (le directeur signe la page imprimee)."""
+        u = g.get("user")
+        if not u:
+            return False
+        return en_application_enseignant() or (u["role"] if "role" in u.keys() else "") in G.ecriture_roles
+
     def limite():
-        """Un enseignant ne voit que ses propres avis."""
+        """Un enseignant ne voit que ses propres avis (sauf dans GESCOL Enseignant, application personnelle)."""
+        if en_application_enseignant():
+            return None
         u = g.get("user")
         if u and (u["role"] if "role" in u.keys() else "") == "enseignant":
             return "enseignant", u["nom"]
@@ -43,7 +55,7 @@ def enregistrer(app, H):
         ("delai", "À revoir pour le (date ou période)", "texte")],
         unite="avis", oblig="enseignant", ordre="date DESC, id DESC", portee="ecole", feuille="Cahier de conseils", entite=True, niveaux=["ECOLE"],
         filtres=("origine", "appreciation", "classe"), colonnes=("date", "enseignant", "classe", "origine", "appreciation", "avis", "conseils"),
-        defauts=lambda: dict(ent(), date=date.today().isoformat()), limite=limite,
+        defauts=lambda: dict(ent(), date=date.today().isoformat()), limite=limite, ecriture=ecriture,
         signataires=lambda _l: [R.signature_vide("L'enseignant(e) — vu et pris connaissance"), R.signature_autorite("Le Directeur / La Directrice")],
         doc="Cahier de conseils de l'enseignant",
         aide="Une ligne par avis. L'enseignant ne voit que ses propres avis ; le PDF porte la signature du directeur et la case « vu et pris connaissance ». "

@@ -51,6 +51,7 @@
 {% call groupe('ens_car', 'Ma carrière', ep.startswith('carriere') or ep=='ens_profil', 'medaille') %}
   {% if APP_ENS %}{{ lien('ens_profil', 'Mon profil et mon école', ep=='ens_profil') }}{% endif %}
   {{ lien('carriere_moi_fiche', 'Ma fiche de carrière', ep.startswith('carriere')) }}
+  {% if peut('cahier_conseils') and ep_existe('conseils_accueil') %}<a href="{{ url_for('reg_page', gcle='conseils', rcle='avis') }}">Cahier de conseils (avis du directeur)</a>{% endif %}
 {% endcall %}
 {% call groupe('ens_cpt', 'Mon compte', ep in ('mon_compte','espace_enseignant'), 'cle') %}
   {{ lien('mon_compte', 'Mot de passe et question de secours', ep=='mon_compte') }}
