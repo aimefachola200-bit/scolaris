@@ -5,13 +5,13 @@
   function ecrire(v) {
     document.cookie = "sans_cachet=" + (v ? "1" : "0") + "; path=/; max-age=" + (v ? 31536000 : 0) + "; SameSite=Lax";
   }
-  function libelle(b) { b.textContent = lire() ? "✕ Cachets masqués" : "◉ Cachets affichés"; b.setAttribute("aria-pressed", lire() ? "true" : "false"); }
+  function libelle(b) { b.textContent = lire() ? "✕ Cachets et signatures masqués" : "◉ Cachets et signatures affichés"; b.setAttribute("aria-pressed", lire() ? "true" : "false"); }
   function init() {
     var vus = document.querySelectorAll("[data-theme-btn]");
     for (var i = 0; i < vus.length; i++) {
       var ref = vus[i], b = document.createElement("button");
       b.type = "button"; b.className = "btn-theme"; b.setAttribute("data-cachet-btn", "");
-      b.title = "Masquer ou afficher les cachets dans les PDF téléchargés";
+      b.title = "Masquer ou afficher les cachets et les signatures dans les PDF téléchargés (fiches de préparation comprises)";
       b.addEventListener("click", function () {
         ecrire(!lire());
         var tous = document.querySelectorAll("[data-cachet-btn]");

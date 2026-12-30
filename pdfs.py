@@ -346,6 +346,15 @@ def image_data_url(data_url):
         return None
 
 
+def _sans_cachet():
+    """3102 : vrai quand l'utilisateur a masque les cachets : les signatures (images) sont alors masquees aussi."""
+    try:
+        import cachet as _c
+        return bool(_c.masques())
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def cachet_ecole(c, cx, cy, rayon=15 * mm):
     """Cachet de l'école courante : cachet généré (texte en arc) sinon image cachet.png. Retourne True si dessiné."""
     import cachet as _cachet
@@ -390,7 +399,7 @@ def bloc_signature(c, x, y, titre, nom="", image=None, cachet=False, lieu_date=T
     c.drawCentredString(x, y, titre)
     if cachet:
         cachet_ecole(c, x - 9 * mm, y - 15.5 * mm, 11 * mm)
-    if image is not None:
+    if image is not None and not _sans_cachet():   # 3102 : bouton « Cachets » = cachets ET signatures
         c.drawImage(image, x - largeur / 2, y - 23 * mm, largeur, 17 * mm, preserveAspectRatio=True, mask="auto")
     gr = griffe if griffe is not None else (config.ECOLE.get("_griffe") if cachet else None)
     if gr and nom:
@@ -532,7 +541,7 @@ def _signature(c, x, y, titre="Le Directeur"):
     if titre == "Le Directeur" and config.ECOLE.get("directeur_titre") == "Directrice":
         titre = "La Directrice"
     c.drawCentredString(x, y - 14, titre)
-    sign = signature_directeur()
+    sign = None if _sans_cachet() else signature_directeur()
     cachet_ecole(c, x - 17 * mm, y - 35 * mm, 15 * mm)
     if sign:
         c.drawImage(sign, x - 20 * mm, y - 38 * mm, 40 * mm, 18 * mm, preserveAspectRatio=True, mask="auto")
@@ -1020,7 +1029,7 @@ def fiche_cep(eleve, classe, annee, code, photo, sig_parent=None):
     c.drawString(m, y, "Pièces à joindre : copie de l'acte de naissance, photos d'identité, certificat de scolarité.")
     c.drawString(m, y - 30, "Signature du parent / tuteur :")
     img_p = image_data_url(sig_parent) if sig_parent else None  # v1.7 : signature digitale du parent
-    if img_p:
+    if img_p and not _sans_cachet():
         c.drawImage(img_p, m + 48 * mm, y - 44, 45 * mm, 17 * mm, preserveAspectRatio=True, anchor="w", mask="auto")
     _signature(c, W - m - 35 * mm, y - 30)
     _qr(c, code, m, 20 * mm)
@@ -1350,7 +1359,7 @@ class _BlocSignatures(_Flowable):
             c.drawCentredString(x, y, titre or "")
             if avec_cachet:
                 cachet_ecole(c, x - 9 * mm, y - 15.5 * mm, 11 * mm)
-            if image is not None:
+            if image is not None and not _sans_cachet():
                 c.drawImage(image, x - 22 * mm, y - 24 * mm, 44 * mm, 17 * mm, preserveAspectRatio=True, mask="auto")
             if nom and avec_cachet and config.ECOLE.get("_griffe"):
                 griffe_ecole(c, x + 4 * mm, y - 29.5 * mm, 34 * mm)
