@@ -191,5 +191,7 @@ def au_demarrage():
         pobe_rentree.appliquer()
         import pobe_officiel      # 3116 : classes autorisees / ouvertes, directeurs et contacts officiels
         pobe_officiel.appliquer()
+        import pobe_zone2      # 3117 : EPP IHORO et OSSOMOU, retrait des directeurs retraites des ecoles privees
+        pobe_zone2.appliquer()
     except Exception:  # noqa: BLE001 - ne jamais bloquer l'application
         _FAIT = True
