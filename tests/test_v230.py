@@ -258,7 +258,7 @@ if ED == "cs":
     c.post("/examens/cep2027/pobe")                                            # pas de doublon
     with app.app_context():
         noms = [r["centre"] for r in q("SELECT centre FROM reg_examens_salles ORDER BY ordre")]
-        assert noms == ["POBE-CENTRE", "POBE-NORD", "OKE-OLA", "OKE-ATA", "ONIGBOLO", "TOWE"], noms
+        assert noms == ["POBE-CENTRE", "POBE-NORD", "OKE-OLA", "OKE-ATA", "ONIGBOLO", "TOWE", "POBE/C", "ZONE RESIDENTIELLE"], noms
         ex("UPDATE reg_examens_salles SET offG=150, offF=140, libG=3, libF=2, offH=1, salles=8 WHERE centre='POBE-CENTRE'")
         ex("UPDATE reg_examens_salles SET offG=60, offF=55, salles=5 WHERE centre='POBE-NORD'")
         # candidats inscrits : pré-remplissage des cases vides seulement

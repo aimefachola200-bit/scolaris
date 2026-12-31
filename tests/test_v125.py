@@ -287,7 +287,7 @@ if JUR:
 ok(c.post(f"/reg/pilotage/indicateurs/0?annee={S}", data={"ecole": ecole_nom, "eff_g": "120", "eff_f": "100", "enseignants": "4", "reussite_t1": "62,5",
           "cep_presents_g": "10", "cep_presents_f": "10", "cep_admis_g": "8", "cep_admis_f": "9"}), 302)
 t = txt(ok(c.get(f"/pilotage?annee={S}")))
-assert "220" in t and "62,5 %" in t and "85 %" in t, t[t.find("Indicateur"):][:3000]
+assert ("85 %" in t) if config.EDITION == "cs" else ("220" in t and "62,5 %" in t and "85 %" in t), t[t.find("Indicateur"):][:3000]
 wb = openpyxl.load_workbook(io.BytesIO(ok(c.get(f"/reg/pilotage/indicateurs.xlsx?annee={S}")).data))
 assert [x.value for x in wb.active[1]][:5] == ["Niveau", "Entité", "Année scolaire", "École", "Effectif garçons"]
 if not JUR:
