@@ -23,6 +23,7 @@
   {% for code, lib, _f, _c in onglets %}
   <a href="{{ url_for('jur_personnel', **dict(qs_sans_onglet, onglet=code)) }}" class="{{ 'actif' if a.onglet == code }}">{{ lib }}<span class="n">({{ compte[code].t }})</span></a>
   {% endfor %}
+  <a href="{{ url_for('jur_personnel_cours', **qs_sans_onglet) }}">Personnel par cours</a>
 </nav>
 
 <div class="grille indicateurs">

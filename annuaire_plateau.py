@@ -193,5 +193,7 @@ def au_demarrage():
         pobe_officiel.appliquer()
         import pobe_zone2      # 3117 : EPP IHORO et OSSOMOU, retrait des directeurs retraites des ecoles privees
         pobe_zone2.appliquer()
+        import pobe_prive      # 3119 : prive a part, retraites conserves, naissances corrigees
+        pobe_prive.appliquer()
     except Exception:  # noqa: BLE001 - ne jamais bloquer l'application
         _FAIT = True

@@ -187,6 +187,11 @@ def fiche(p, ref, auj=None, services=None):
         f["restant_txt"] = "départ atteint" if ret else ""
     f["retraite_raison"] = "" if ret else ("grade inconnu ou hors catégories A, B, C" if not f["lettre"]
                                            else "date de naissance inconnue")
+    if f.get("retraite_fp") or f.get("secteur") == "prive" or f["categorie"] == "PRIVE":
+        # 3119 : personnel du privé (dont directeurs retraités de la fonction publique) : pas de carrière ni de départ à la retraite
+        f["retraite"], f["retraite_atteinte"], f["alerte_retraite"], f["restant"], f["restant_txt"] = None, False, False, None, ""
+        f["retraite_txt"] = "Retraité de la fonction publique" if f.get("retraite_fp") else ""
+        f["retraite_raison"] = "personnel du privé"
     # diplômes, aptitude, évaluation
     f["ceap_o"], f["cap_o"] = tri_etat(f.get("ceap")), tri_etat(f.get("cap"))
     f["type_cap"] = (f.get("type_cap") or "").upper()
@@ -332,13 +337,22 @@ def _ens(f):
     return f["source"] == "ecole" and f["role"] in ROLES_ENS
 
 
+def _prive(f):
+    return f.get("secteur") == "prive" or f.get("categorie") == "PRIVE"
+
+
+def _ens_pub(f):
+    """3119 : enseignants du PUBLIC en activité (carrière, aptitude, retraite) ; le privé a son propre onglet."""
+    return _ens(f) and not _prive(f)
+
+
 # onglets : (code, libellé, filtre, colonnes)
 ONGLETS = [
-    ("enseignants", "Enseignants (tous)", _ens, TOUTES),
-    ("fe", "Directeurs et adjoints FE", lambda f: _ens(f) and f["categorie"] == "FE", TOUTES),
-    ("acdpe", "Directeurs et adjoints ACDPE", lambda f: _ens(f) and f["categorie"] == "ACDPE", TOUTES),
-    ("acdpctd", "ACDPCTD (AME)", lambda f: _ens(f) and f["categorie"] == "ACDPCTD", TOUTES),
-    ("prive", "Directeurs et adjoints du privé", lambda f: _ens(f) and (f.get("secteur") == "prive" or f["categorie"] == "PRIVE"),
+    ("enseignants", "Enseignants du public", _ens_pub, TOUTES),
+    ("fe", "Directeurs et adjoints FE", lambda f: _ens_pub(f) and f["categorie"] == "FE", TOUTES),
+    ("acdpe", "Directeurs et adjoints ACDPE", lambda f: _ens_pub(f) and f["categorie"] == "ACDPE", TOUTES),
+    ("acdpctd", "ACDPCTD (AME)", lambda f: _ens_pub(f) and f["categorie"] == "ACDPCTD", TOUTES),
+    ("prive", "Personnel du privé (hors carrière)", lambda f: _ens(f) and _prive(f),
      C_PRIVE),
     ("cp", "Conseillers pédagogiques (CP)", lambda f: f["role"] == "cp", C_ENCADREMENT),
     ("ccs", "Chefs de circonscription (CCS)", lambda f: f["role"] == "ccs", C_ENCADREMENT),
@@ -565,7 +579,7 @@ def enregistrer(app, H):
         retraite (date), retraite_txt, restant_txt, retraite_atteinte, cle (pour url_for('jur_personnel_fiche', cle=…))."""
         auj = date.today()
         limite = MC.plus_ans(auj, int(ans))
-        lst = [f for f in collecter(annee_ or H.jur_annee(), cs_id) if f["retraite"] and f["retraite"] <= limite]
+        lst = [f for f in collecter(annee_ or H.jur_annee(), cs_id) if f["retraite"] and f["retraite"] <= limite and not _prive(f)]
         return sorted(lst, key=lambda f: (f["retraite"], f["nom_complet"]))
 
     H.jur_retraites_proches = retraites_proches
@@ -778,7 +792,7 @@ def enregistrer(app, H):
         juridiction_ou_404()
         a = lire_filtres()
         liste = request.args.get("liste") if request.args.get("liste") in LISTES_APT_D else "visite"
-        complet = [f for f in collecter(a["annee"], a["cs_id"], a["zone_id"]) if _ens(f)]
+        complet = [f for f in collecter(a["annee"], a["cs_id"], a["zone_id"]) if _ens_pub(f)]
         ens = appliquer_filtres(complet, a)
         L = classer_aptitude(ens)
         st = stats_aptitude(L["visite"])
@@ -818,6 +832,58 @@ def enregistrer(app, H):
                                fiches=L[liste], cols=[c for c, _w in APT_COLS], qs=qs(a), vide=not complet,
                                **contexte_filtres(a, complet))
 
+    # ================================================================ 2b. personnel par section (maternelle) et par cours (primaire) — 3119
+    RUBRIQUES_COURS = [("PS", "Maternelle — petite section"), ("MS", "Maternelle — moyenne section"), ("GS", "Maternelle — grande section"),
+                       ("CI", "CI"), ("CP", "CP"), ("CE1", "CE1"), ("CE2", "CE2"), ("CM1", "CM1"), ("CM2", "CM2"),
+                       ("AUTRE", "Sans classe / autres fonctions")]
+
+    def rubriques_cours(f):
+        t = " " + re.sub(r"[^a-z0-9]+", " ", H.jur_norm(f.get("classe") or f.get("cours_tenus") or "")) + " "
+        out = []
+        for code, motifs in (("PS", ("petits", "petit", "ps", "petite section", "section des petits")), ("MS", ("moyens", "moyen", "ms", "moyenne section")),
+                             ("GS", ("grands", "grand", "gs", "grande section", "section des grands")), ("CI", ("ci",)), ("CP", ("cp",)),
+                             ("CE1", ("ce1",)), ("CE2", ("ce2",)), ("CM1", ("cm1",)), ("CM2", ("cm2",))):
+            if any(f" {m} " in t for m in motifs):
+                out.append(code)
+        return out or ["AUTRE"]
+
+    @app.route("/juridiction/personnel/cours")
+    @H.connexion_requise()
+    def jur_personnel_cours():
+        juridiction_ou_404()
+        a = lire_filtres({"secteur": "public"})
+        complet = [f for f in collecter(a["annee"], a["cs_id"], a["zone_id"]) if _ens(f)]
+        lst = appliquer_filtres(complet, a)
+        for f in lst:
+            f["rubriques"] = rubriques_cours(f)
+        zones = sorted({f.get("zone_nom") or "Sans zone" for f in lst})
+        zone = lambda f: f.get("zone_nom") or "Sans zone"  # noqa: E731
+
+        def cpt(rub, z=None, sx=None):
+            return sum(1 for f in lst if rub in f["rubriques"] and (z is None or zone(f) == z) and (sx is None or f["sexe"] == sx))
+        matrice = [(code, lib, [(cpt(code, z, "M"), cpt(code, z, "F"), cpt(code, z)) for z in zones] + [(cpt(code, None, "M"), cpt(code, None, "F"), cpt(code))])
+                   for code, lib in RUBRIQUES_COURS]
+        total = [(sum(1 for f in lst if zone(f) == z and f["sexe"] == "M"), sum(1 for f in lst if zone(f) == z and f["sexe"] == "F"),
+                  sum(1 for f in lst if zone(f) == z)) for z in zones] + [(sum(1 for f in lst if f["sexe"] == "M"), sum(1 for f in lst if f["sexe"] == "F"), len(lst))]
+        listes = [(code, lib, sorted([f for f in lst if code in f["rubriques"]], key=lambda f: (f["ecole_service"], f["nom_complet"])))
+                  for code, lib in RUBRIQUES_COURS]
+        if request.args.get("export") == "xlsx":
+            ent = ["Rubrique"] + [f"{z} — {x}" for z in zones + ["Total"] for x in ("H", "F", "T")]
+            lignes = [[lib] + [v for tr in cel for v in tr] for _c, lib, cel in matrice]
+            lignes.append(["Ensemble des agents"] + [v for tr in total for v in tr])
+            feuilles = [("Synthèse", ent, lignes, {"titre_haut": titre_haut_xlsx("Personnel par section et par cours", a)}),
+                        ("Liste", ["Rubrique", "Nom et prénoms", "Sexe", "Fonction", "École", "Zone", "Section / cours tenu"],
+                         [[lib, f["nom_complet"], f["sexe"], f["fonction_txt"], f["ecole_service"], zone(f), f.get("classe") or ""]
+                          for _c, lib, ff in listes for f in ff], {"titre_haut": titre_haut_xlsx("Liste par section et par cours", a)})]
+            try:
+                return H.xlsx.reponse_classeur(f"personnel_par_cours_{a['annee']}.xlsx", feuilles)
+            except H.xlsx.ExcelIndisponible as e:
+                flash(str(e), "danger")
+                return redirect(url_for("jur_personnel_cours", **qs(a)))
+        return render_template("jur_personnel_cours.html", matrice=matrice, total=total, zcols=zones, listes=listes, n=len(lst),
+                               nb_sans=sum(1 for f in lst if f["rubriques"] == ["AUTRE"]), qs=qs(a), vide=not complet,
+                               **contexte_filtres(a, complet))
+
     # ================================================================ 3. départs à la retraite
     @app.route("/juridiction/personnel/retraite")
     @H.connexion_requise()
@@ -831,7 +897,7 @@ def enregistrer(app, H):
         auj = date.today()
         y0 = auj.year
         annees = list(range(y0, y0 + horizon + 1))
-        complet = collecter(a["annee"], a["cs_id"], a["zone_id"])
+        complet = [f for f in collecter(a["annee"], a["cs_id"], a["zone_id"]) if not _prive(f)]
         lst = appliquer_filtres(complet, a)
         sans_naiss = [f for f in lst if f["lettre"] and not f["naissance_iso"]]
         grade_inconnu = [f for f in lst if not f["lettre"]]

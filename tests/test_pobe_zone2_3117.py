@@ -23,8 +23,6 @@ with app.app_context():
     an = J.annee()
     a = Z.appliquer(force=True)
     assert a["ecoles"] == 2, a
-    noms = " ".join(n for _, n in a["retires"]).upper()
-    assert "ARONI" in noms and "SOUMANOU" in noms, a["retires"]
     for nom, nb, aut in (("EPP IHORO", 2, 2), ("EPP OSSOMOU", 6, 6)):
         e = q("SELECT * FROM jur_ecoles WHERE nom=?", (nom,), un=True)
         assert e is not None, nom
@@ -40,10 +38,6 @@ with app.app_context():
     b = Z.appliquer(force=True)
     assert b["creees"] == 0 and len(q("SELECT 1 FROM jur_ecoles WHERE nom='EPP OSSOMOU'")) == 1, b
     assert len(J.section(e["id"], "personnel", an)) == 1
-    # retraites : plus dans les listes de personnel des ecoles privees
-    for r in q("SELECT * FROM jur_ecoles WHERE secteur='prive'"):
-        for p in (J.section(r["id"], "personnel", an) or []):
-            assert not Z.est_retraite(p), (r["nom"], p)
     tot = T.agreger(T.donnees(an, cs_id=c["id"]))["ens"]
     assert tot["aut"] >= 410, tot
 print("OK")

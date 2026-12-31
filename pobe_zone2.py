@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""3117 (edition CS de Pobe) : EPP IHORO et EPP OSSOMOU (Zone 2, absentes des donnees de rentree) + retrait des directeurs retraites des ecoles privees.
+"""3117 (edition CS de Pobe) : EPP IHORO et EPP OSSOMOU (Zone 2, absentes des donnees de rentree) + retraites des ecoles privees conserves.
 
 1) static/pobe-zone2-2026.json : ces deux ecoles sont creees si elles manquent, puis recoivent classes autorisees/ouvertes, effectifs, personnel
    (etat nominatif de la CS) et directeur officiels. Tout reste modifiable : une section deja saisie n'est jamais ecrasee.
-2) Dans les ecoles PRIVEES, un directeur retraite de la fonction publique (statut « Retraité », matricule « Retraité », ou grade de la fonction
-   publique avec statut prive) n'est plus dans les listes : fiche personnel, directeur de l'ecole et cellules du rapport de rentree.
+2) (3119) Les directeurs retraites des ecoles privees RESTENT directeurs et membres de leur ecole ; ils sont seulement exclus de la carriere
+   (voir pobe_prive.py). est_retraite() les reconnait.
 """
 import json
 import os
@@ -81,35 +81,6 @@ def appliquer(force=False):
             J.ecrire_section(eid, "personnel", x["p"], annee, source="pobe-zone2")
         ex("UPDATE jur_ecoles SET directeur_nom=?, directeur_tel=?, zone_id=COALESCE(zone_id, ?), maj=datetime('now','localtime') WHERE id=?",
            (x["dir"].strip(), str(x["tel"]).strip(), zones.get(AP._n(x["z"])[-1:]), eid))
-    # 2) directeurs retraites des ecoles privees
-    for e in q("SELECT * FROM jur_ecoles WHERE actif=1"):
-        if e["cs_id"] not in cs_ids or e["secteur"] != "prive":
-            continue
-        pers = J.section(e["id"], "personnel", annee)
-        sortants = [p for p in (pers if isinstance(pers, list) else []) if est_retraite(p)]
-        if not sortants:
-            continue
-        noms = [((p.get("nom") or "") + " " + (p.get("prenoms") or "")).strip() for p in sortants]
-        J.ecrire_section(e["id"], "personnel", [p for p in pers if p not in sortants], annee, source="pobe-zone2")
-        bilan["retires"] += [(e["nom"], n) for n in noms]
-        if any(_meme(e["directeur_nom"], n) for n in noms):
-            ex("UPDATE jur_ecoles SET directeur_nom='', directeur_tel='', maj=datetime('now','localtime') WHERE id=?", (e["id"],))
-        rap = J.section(e["id"], "rapports", annee) or {}
-        change = False
-        for cle in ("rentree-ep", "rentree-em"):
-            val = (rap.get(cle) or {}).get("valeurs") if isinstance(rap.get(cle), dict) else None
-            if not val:
-                continue
-            if any(_meme(val.get("directeur_nom"), n) for n in noms):
-                val["directeur_nom"] = ""; val["directeur_titre"] = ""; change = True
-            for k in [k for k in list(val) if k.startswith("pers.") and k.endswith(".nom")]:
-                if any(_meme(val[k], n) for n in noms):
-                    pre = k[:-3]
-                    for kk in [kk for kk in list(val) if kk.startswith(pre)]:
-                        val.pop(kk)
-                    change = True
-        if change:
-            J.ecrire_section(e["id"], "rapports", rap, annee, source="pobe-zone2")
     if not force:
         ex("INSERT OR REPLACE INTO jur_migrations (cle, date) VALUES (?, datetime('now','localtime'))", (CLE,))
     return bilan

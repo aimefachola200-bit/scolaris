@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block titre %}Personnel par cours{% endblock %}
+{% block contenu %}
+<style>.pc td,.pc th{font-size:13px;white-space:nowrap}.pc td.n{text-align:right}.pc tr.tot td{font-weight:700;background:#F3F4F6}</style>
+<div class="entete">
+  <div><h1>Personnel par section (maternelle) et par cours (primaire)</h1>
+    <p class="sous">Année {{ a.annee }} · {{ n }} agent(s) · secteur : {{ {'public': 'public', 'prive': 'privé', '': 'public et privé'}.get(a.secteur, a.secteur) }}</p></div>
+  <div class="actions"><a class="btn sec" href="{{ url_for('jur_personnel', **qs) }}">Retour au personnel</a>
+    <a class="btn sec" href="{{ url_for('jur_personnel_cours', export='xlsx', **qs) }}">Excel</a></div>
+</div>
+{% include "jur_personnel_filtres.html" with context %}
+<p class="aide">Rubrique d'après le « cours tenu » de la fiche de l'agent : un agent d'une classe jumelée ou multigrade compte dans chacun de ses cours.
+  Le personnel du privé se consulte à part (filtre « secteur » : privé) ; les directeurs retraités qui dirigent une école privée y restent comptés comme membres de l'école.</p>
+<div class="carte" style="overflow-x:auto"><table class="pc">
+  <thead><tr><th rowspan="2">Rubrique</th>{% for z in zcols %}<th colspan="3">{{ z }}</th>{% endfor %}<th colspan="3">Total</th></tr>
+    <tr>{% for _ in range(zcols|length + 1) %}<th>H</th><th>F</th><th>T</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for code, lib, cel in matrice %}<tr><td>{{ lib }}</td>{% for h, f, t in cel %}<td class="n">{{ h }}</td><td class="n">{{ f }}</td><td class="n"><b>{{ t }}</b></td>{% endfor %}</tr>{% endfor %}
+  <tr class="tot"><td>Ensemble des agents</td>{% for h, f, t in total %}<td class="n">{{ h }}</td><td class="n">{{ f }}</td><td class="n">{{ t }}</td>{% endfor %}</tr>
+  </tbody></table></div>
+{% if vide %}<p class="gris">Aucun personnel enregistré pour cette année.</p>{% endif %}
+{% for code, lib, ff in listes if ff %}
+<details class="carte" {{ 'open' if ff|length <= 40 and code != 'AUTRE' }}>
+  <summary><b>{{ lib }} — {{ ff|length }} agent(s)</b></summary>
+  <div style="overflow-x:auto"><table class="pc"><thead><tr><th>N°</th><th>Nom et prénoms</th><th>Sexe</th><th>Fonction</th><th>École</th><th>Cours tenu</th></tr></thead><tbody>
+  {% for f in ff %}<tr><td>{{ loop.index }}</td><td>{{ f.nom_complet }}{% if f.retraite_fp %} <span class="badge">retraité</span>{% endif %}</td><td>{{ f.sexe }}</td><td>{{ f.fonction_txt }}</td><td>{{ f.ecole_service }}</td><td>{{ f.classe or '' }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</details>{% endfor %}
+{% endblock %}
