@@ -144,6 +144,11 @@
       <a href="{{ url_for('revision_cep') }}">Épreuves de CM2 corrigées</a>
     {% endcall %}
     {% endif %}
+    {% if peut('numeros_table') and ep_existe('numeros_table') %}{# 3114 : numéros de table #}
+    {% call groupe('numtab', 'Numéros de table', ep == 'numeros_table', 'patrimoine') %}
+      <a href="{{ url_for('numeros_table') }}">Examens blancs et examens</a>
+    {% endcall %}
+    {% endif %}
     {% if peut('zone_desheritee') and ep_existe('zone_accueil') %}{# v2.9.4 : zone déshéritée #}
     {% call groupe('zone', 'Zone déshéritée', ep.startswith('zone_') or (ep.startswith('reg_') and request.view_args and request.view_args.get('gcle') == 'zone'), 'patrimoine') %}
       {{ lien('zone_liste', 'Liste par école', ep=='zone_liste') }}

@@ -468,6 +468,8 @@ MODULES = ["m_performance",  # v1.33 : compression gzip (en premier : passe en d
            "m_cahier_conseils",
            # 3111 : révision du CEP (épreuves de CM2 avec corrigés)
            "m_revision_cep",
+           # 3114 : numéros de table (examens blancs, examens)
+           "m_numeros_table",
            # v2.9.4 : zone déshéritée (agents des postes orange et rouge, prime de zone, liste par école)
            "m_zone",
            # v2.9 : cahier de notes de l'enseignant (notes de la classe, évaluation par évaluation)

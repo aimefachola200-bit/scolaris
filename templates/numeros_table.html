@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% block titre %}Numéros de table{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Numéros de table — examens blancs et examens</h1>
+<p class="sous">Préfixe + année ({{ d.yy }}) + S + n° de salle + rang dans la salle, par exemple <b>{{ d.pref }}{{ d.yy }}S01001</b>. Régénérés automatiquement à chaque année scolaire ({{ annee }}).</p></div></div>
+
+<div class="carte" style="margin-bottom:14px"><h2 style="margin-top:0">1. Les candidats de l'école</h2>
+<form method="get" action="{{ url_for('numeros_table') }}">
+<input type="hidden" name="go" value="1">
+<p><label>Intitulé de l'examen <input name="titre" value="{{ d.titre }}" size="30"></label></p>
+<p><b>Classes concernées</b><br>{% for c in d.cl %}<label style="margin-right:12px"><input type="checkbox" name="classe" value="{{ c.id }}" {{ 'checked' if c.id in d.ids }}> {{ c.nom }}</label>{% else %}<span class="aide">Aucune classe créée.</span>{% endfor %}</p>
+<p style="display:flex;flex-wrap:wrap;gap:12px">
+ <label>Préfixe de l'école <input name="prefixe" value="{{ d.pref }}" size="8" maxlength="8"></label>
+ <label>Candidats par salle <input type="number" name="capacite" value="{{ d.cap }}" min="1" max="200" style="width:70px"></label>
+ <label>Première salle <input type="number" name="salle0" value="{{ d.s0 }}" min="1" style="width:70px"></label>
+ <label>Chiffres du rang <select name="largeur"><option value="3" {{ 'selected' if d.larg==3 }}>3 (001)</option><option value="4" {{ 'selected' if d.larg==4 }}>4 (0001)</option></select></label>
+ <label>Ordre <select name="ordre"><option value="alpha" {{ 'selected' if d.ordre=='alpha' }}>Alphabétique</option><option value="melange" {{ 'selected' if d.ordre=='melange' }}>Mélangé (tirage fixe)</option></select></label></p>
+<p><button class="btn btn-primary">Générer les numéros</button></p></form>
+{% if ecr %}<form method="post" action="{{ url_for('numeros_table_parametres') }}" style="margin-top:6px">
+ <input type="hidden" name="prefixe" value="{{ d.pref }}"><input type="hidden" name="capacite" value="{{ d.cap }}"><input type="hidden" name="largeur" value="{{ d.larg }}">
+ <button class="btn btn-sm">Retenir ce préfixe et ces réglages pour l'école</button></form>{% endif %}
+</div>
+
+{% if d.lignes %}
+<div class="carte" style="margin-bottom:14px"><h2 style="margin-top:0">{{ d.lignes|length }} candidat(s) · {{ d.lignes[-1].salle - d.s0 + 1 }} salle(s)</h2>
+<p style="display:flex;flex-wrap:wrap;gap:6px">
+ <a class="btn" href="{{ url_for('numeros_table_fichier', fmt='liste.pdf') }}?{{ qs }}">Liste (PDF)</a>
+ <a class="btn" href="{{ url_for('numeros_table_fichier', fmt='etiquettes.pdf') }}?{{ qs }}">Étiquettes de table (PDF)</a>
+ <a class="btn" href="{{ url_for('numeros_table_fichier', fmt='emargement.pdf') }}?{{ qs }}">Feuilles d'émargement par salle (PDF)</a>
+ <a class="btn" href="{{ url_for('numeros_table_fichier', fmt='liste.xlsx') }}?{{ qs }}">Excel</a></p>
+<div style="overflow-x:auto"><table class="tableau"><tr><th>N° de table</th><th>Salle</th><th>Rang</th><th>Nom et prénoms</th><th>Classe</th></tr>
+{% for l in d.lignes %}<tr><td><b>{{ l.numero }}</b></td><td>{{ '%02d'|format(l.salle) }}</td><td>{{ l.rang }}</td><td>{{ l.nom }}</td><td>{{ l.classe }}</td></tr>{% endfor %}</table></div></div>
+{% endif %}
+
+<div class="carte"><h2 style="margin-top:0">2. UP, circonscription, centre : par effectifs</h2>
+<p class="aide">Pour un examen blanc d'UP, de circonscription ou de centre : donnez le préfixe et le nombre de candidats, la liste des numéros se fabrique. Pour la CS, le préfixe est celui du centre.</p>
+<form method="get" action="{{ url_for('numeros_table') }}" style="display:flex;flex-wrap:wrap;gap:12px;align-items:end">
+ <input type="hidden" name="go" value="1">{% for i in d.ids %}<input type="hidden" name="classe" value="{{ i }}">{% endfor %}
+ <input type="hidden" name="capacite" value="{{ d.cap }}"><input type="hidden" name="largeur" value="{{ d.larg }}"><input type="hidden" name="salle0" value="{{ d.s0 }}">
+ <label>Préfixe <input name="pe" value="{{ pe }}" size="8" maxlength="8" list="codes-centres"></label>
+ <datalist id="codes-centres">{% for nom, code in centres %}<option value="{{ code }}">{{ nom }}</option>{% endfor %}</datalist>
+ <label>Nombre de candidats <input type="number" name="n" value="{{ n or '' }}" min="1" max="5000" style="width:100px"></label>
+ <button class="btn btn-primary">Fabriquer</button></form>
+{% if eff %}<p style="margin-top:10px"><b>{{ eff|length }}</b> tables, de <b>{{ eff[0][0] }}</b> à <b>{{ eff[-1][0] }}</b> ({{ eff[-1][1] - d.s0 + 1 }} salle(s)).
+ <a class="btn btn-sm" href="{{ url_for('numeros_table_fichier', fmt='effectifs.pdf') }}?{{ qs }}">Liste (PDF)</a></p>
+<div style="overflow-x:auto;max-height:320px"><table class="tableau"><tr><th>N° de table</th><th>Salle</th><th>Rang</th></tr>
+{% for a, s, r in eff[:300] %}<tr><td><b>{{ a }}</b></td><td>{{ '%02d'|format(s) }}</td><td>{{ r }}</td></tr>{% endfor %}</table></div>
+{% if eff|length > 300 %}<p class="aide">Aperçu des 300 premières tables ; le PDF contient la liste complète.</p>{% endif %}{% endif %}
+</div>
+{% endblock %}
