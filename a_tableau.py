@@ -157,6 +157,7 @@ def donnees(annee, cs_id=None, zone_id=None, type_=None, secteur=None, recherche
     s_pers = J.sections("personnel", annee, ids)
     s_cep = J.sections("cep", annee, ids)
     s_rec = J.sections("recensement", annee, ids)
+    s_rap = J.sections("rapports", annee, ids)       # 3116 : classes autorisées / ouvertes officielles
     transmis = {r["ecole_id"] for r in _H.q("SELECT DISTINCT ecole_id FROM jur_sections WHERE annee=?", (annee,))}
     lignes = []
     for e in ecs:
@@ -165,7 +166,7 @@ def donnees(annee, cs_id=None, zone_id=None, type_=None, secteur=None, recherche
         pers = s_pers.get(eid)
         eff = C.effectifs(sec)
         ens = C.enseignants(pers)
-        bes = C.besoin_enseignants(sec, pers)
+        bes = C.besoin_enseignants(sec, pers, s_rap.get(eid))
         cep = C.cep(s_cep[eid]) if s_cep.get(eid) else None
         seuil = SEUIL_PLETHORE.get(e["type"], 60)
         lignes.append({
@@ -205,7 +206,8 @@ def agreger(lignes):
         out["par_type"][f"{t}_{sc or 'tous'}"] = sum(1 for l in lignes if l["type"] == t and (sc is None or l["secteur"] == sc))
     # enseignants
     e = C.cumul([l["ens"] for l in lignes], ("t", "h", "f"))
-    b = C.cumul([l["besoin"] for l in lignes], ("classes", "enseignants", "manque", "surplus"))
+    b = C.cumul([l["besoin"] for l in lignes], ("classes", "enseignants", "manque", "surplus", "ouv", "manque_ouv", "surplus_ouv"))
+    avec_aut = [l["besoin"] for l in lignes if l["besoin"].get("aut")]
     et, eh, ef = e["t"] or 0, e["h"] or 0, e["f"] or 0
     cats = {}
     for l in lignes:
@@ -217,7 +219,16 @@ def agreger(lignes):
                   "manque": b["manque"] or 0, "surplus": b["surplus"] or 0,
                   "ratio": round(s["t"] / b["enseignants"], 1) if b["enseignants"] else None,
                   "ecoles_manque": sum(1 for l in lignes if l["besoin"]["manque"]),
-                  "ecoles_surplus": sum(1 for l in lignes if l["besoin"]["surplus"])}
+                  "ecoles_surplus": sum(1 for l in lignes if l["besoin"]["surplus"]),
+                  # 3116 : angle « classes ouvertes » et écart avec les classes officiellement autorisées
+                  "aut": sum(x["aut"] for x in avec_aut), "ecoles_aut": len(avec_aut), "ouv": b["ouv"] or 0,
+                  "ouv_aut": sum(x["ouv"] for x in avec_aut), "manque_ouv": b["manque_ouv"] or 0, "surplus_ouv": b["surplus_ouv"] or 0,
+                  "ecoles_manque_ouv": sum(1 for l in lignes if l["besoin"]["manque_ouv"]),
+                  "ecoles_surplus_ouv": sum(1 for l in lignes if l["besoin"]["surplus_ouv"]),
+                  "ecart": sum(x["ouv"] - x["aut"] for x in avec_aut),
+                  "ecoles_hors_aut": sum(1 for x in avec_aut if x["ouv"] > x["aut"]),
+                  "classes_hors_aut": sum(max(0, x["ouv"] - x["aut"]) for x in avec_aut),
+                  "ecoles_ouv": sum(1 for l in lignes if l["besoin"]["ouv"])}
     # CEP (taux calculés sur les seules écoles dont les résultats sont connus)
     ceps = [l["cep"] for l in lignes if l["cep"] and l["cep"]["candidats"]]
     connus = [c for c in ceps if c["admis"] is not None]
@@ -1165,30 +1176,32 @@ def enregistrer(app, H):
         manque = sorted([l for l in lignes if l["besoin"]["manque"]], key=lambda l: (-l["besoin"]["manque"], l["nom"]))
         surplus = sorted([l for l in lignes if l["besoin"]["surplus"]], key=lambda l: (-l["besoin"]["surplus"], l["nom"]))
         ent_g = [lib, "Écoles", "Enseignants", "Hommes", "Femmes", "% hommes", "% femmes", "Écart H-F"] + \
-                [c[1] for c in CATEGORIES] + ["Besoin (groupes péd.)", "Tenant une classe", "Manque", "Surplus",
+                [c[1] for c in CATEGORIES] + ["Classes autorisées (besoin)", "Tenant une classe", "Manque (autorisées)", "Surplus (autorisées)",
+                                              "Classes ouvertes", "Manque (ouvertes)", "Surplus (ouvertes)", "Écart ouvertes-autorisées",
                                               "Élèves", "Élèves / enseignant"]
 
         def r_g(nom, a):
             e = a["ens"]
             return [nom, a["ecoles"], e["t"], e["h"], e["f"], e["pct_h"], e["pct_f"], e["ecart"]] + \
                    [e["par_categorie"].get(k, 0) for k, _ in CATEGORIES] + \
-                   [e["besoin"], e["disponibles"], e["manque"], e["surplus"], a["t"], e["ratio"]]
+                   [e["besoin"], e["disponibles"], e["manque"], e["surplus"], e["ouv"], e["manque_ouv"], e["surplus_ouv"], e["ecart"], a["t"], e["ratio"]]
 
         ent_e = ["École", "Type", "Secteur", "CS" if config.EDITION == "ddemp" else "Zone", "Enseignants", "H", "F"] + \
-                [c[1] for c in CATEGORIES] + ["Besoin", "Tenant une classe", "Manque", "Surplus", "Élèves", "Élèves / ens."]
+                [c[1] for c in CATEGORIES] + ["Autorisées", "Tenant une classe", "Manque (aut.)", "Surplus (aut.)", "Ouvertes", "Manque (ouv.)", "Écart ouv.-aut.", "Élèves", "Élèves / ens."]
 
         def r_e(l):
             return [l["nom"], l["type"], J.SECTEURS[l["secteur"]], l["cs_nom"] if config.EDITION == "ddemp" else l["zone_nom"],
                     l["ens"]["t"], l["ens"]["h"], l["ens"]["f"]] + \
                    [l["ens"]["par_categorie"].get(k, 0) for k, _ in CATEGORIES] + \
                    [l["besoin"]["classes"], l["besoin"]["enseignants"], l["besoin"]["manque"], l["besoin"]["surplus"],
-                    l["eff"]["t"], l["ratio"]]
+                    l["besoin"]["ouv"], l["besoin"]["manque_ouv"], l["besoin"]["ecart"], l["eff"]["t"], l["ratio"]]
 
-        ent_m = ["École", "Type", "Secteur", "CS / zone", "Classes", "Tenant une classe", "Manque", "Surplus", "Directeur"]
+        ent_m = ["École", "Type", "Secteur", "CS / zone", "Autorisées", "Tenant une classe", "Manque (aut.)", "Surplus (aut.)", "Ouvertes", "Manque (ouv.)", "Directeur"]
 
         def r_m(l):
             return [l["nom"], l["type"], J.SECTEURS[l["secteur"]], " – ".join(x for x in (l["cs_nom"] if config.EDITION == "ddemp" else "", l["zone_nom"]) if x),
-                    l["besoin"]["classes"], l["besoin"]["enseignants"], l["besoin"]["manque"], l["besoin"]["surplus"], l["directeur_nom"]]
+                    l["besoin"]["classes"], l["besoin"]["enseignants"], l["besoin"]["manque"], l["besoin"]["surplus"],
+                    l["besoin"]["ouv"], l["besoin"]["manque_ouv"], l["directeur_nom"]]
 
         lignes_tri = sorted(lignes, key=lambda l: (l["cs_nom"], l["zone_nom"], l["nom"]))
         exp = request.args.get("export")
@@ -1203,16 +1216,16 @@ def enregistrer(app, H):
             def f_(r):
                 return ["" if v is None else (nb_fr(v) if isinstance(v, float) else v) for v in r]
             apres = [_sous_titre("2. Effectifs d'enseignants par école"),
-                     _mini(ent_e, [f_(r_e(l)) for l in lignes_tri], [52, 9, 12, 30] + [12] * 3 + [13] * 5 + [13] * 6)]
+                     _mini(ent_e, [f_(r_e(l)) for l in lignes_tri], [52, 9, 12, 30] + [12] * 3 + [13] * 5 + [13] * 6 + [13] * 3)]
             if manque:
                 apres += [_sous_titre(f"3. Écoles en manque d'enseignants ({len(manque)})"),
-                          _mini(ent_m, [r_m(l) for l in manque], [60, 12, 15, 50, 16, 22, 16, 16, 66])]
+                          _mini(ent_m, [r_m(l) for l in manque], [60, 12, 15, 50, 16, 22, 16, 16, 16, 16, 66])]
             if surplus:
                 apres += [_sous_titre(f"4. Écoles en surplus d'enseignants ({len(surplus)})"),
-                          _mini(ent_m, [r_m(l) for l in surplus], [60, 12, 15, 50, 16, 22, 16, 16, 66])]
+                          _mini(ent_m, [r_m(l) for l in surplus], [60, 12, 15, 50, 16, 22, 16, 16, 16, 16, 66])]
             return _pdf("ENSEIGNANTS : EFFECTIFS, BESOINS ET ÉCARTS", ent_g, [f_(r_g(nom, a)) for _k, nom, _l, a in grp], flt,
                         "statistiques_enseignants.pdf", total=f_(r_g("Total", tot)), taille=7,
-                        largeurs=[34, 11, 14, 12, 12, 12, 12, 12] + [12] * 5 + [17, 15, 12, 12, 13, 15],
+                        largeurs=[34, 11, 14, 12, 12, 12, 12, 12] + [12] * 5 + [17, 15, 14, 14, 13, 14, 14, 15, 13, 15],
                         avant=[_sous_titre(f"1. Enseignants par {lib.lower()}")], apres=apres)
         return render_template("jur_stats_enseignants.html", flt=flt, tot=tot, grp=grp, lignes=lignes_tri, manque=manque,
                                surplus=surplus, par=par, lib_groupe=lib, CATEGORIES=CATEGORIES,

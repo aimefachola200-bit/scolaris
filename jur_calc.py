@@ -73,14 +73,36 @@ def enseignants(pers):
     return out
 
 
-def besoin_enseignants(sec_effectifs, pers):
-    """Besoin = nombre de groupes pédagogiques (classes) ; disponible = enseignants tenant une classe
-    (directeur compris s'il a une classe). Renvoie {"classes", "enseignants", "manque", "surplus"}."""
+def classes_officielles(rapport):
+    """Rapport de rentrée (section « rapports ») → (autorisées, ouvertes) : classes (EP) ou sections (EM), None si absentes."""
+    rapport = rapport or {}
+    for cle, ka, kos in (("rentree-ep", "classes_autorisees", ("classes_ouvertes", "classes_existantes")),
+                         ("rentree-em", "sections_autorisees", ("sections_ouvertes", "sections_existantes"))):
+        val = ((rapport.get(cle) or {}).get("valeurs") or {}) if isinstance(rapport.get(cle), dict) else {}
+        aut = entier(val.get(ka))
+        ouv = next((entier(val.get(k)) for k in kos if entier(val.get(k))), 0)
+        if aut or ouv:
+            return (aut or None), (ouv or None)
+    return None, None
+
+
+def besoin_enseignants(sec_effectifs, pers, rapport=None):
+    """3116 : les enseignants sont attribués selon les classes AUTORISÉES (comme DOSP / memp-cp : déficit = présents - autorisées).
+    Deux angles : selon les classes autorisées (base du besoin ; à défaut de valeur officielle, les classes ouvertes) et selon les
+    classes ouvertes (rapport de rentrée, sinon effectifs). Renvoie {"classes" (besoin retenu), "enseignants" (tenant une classe),
+    "manque", "surplus" (selon le besoin retenu), "base" ("aut"|"ouv"), "aut", "ouv", "ecart" (ouvertes - autorisées),
+    "manque_ouv", "surplus_ouv"}."""
     e = effectifs(sec_effectifs)
     ens = enseignants(pers)
     tenant = sum(1 for p in ens["liste"] if (p.get("classe") or p.get("role") == "enseignant"))
-    d = e["classes"] - tenant
-    return {"classes": e["classes"], "enseignants": tenant, "manque": max(0, d), "surplus": max(0, -d)}
+    aut, ouv_rap = classes_officielles(rapport)
+    ouv = ouv_rap if ouv_rap else e["classes"]
+    base = "aut" if aut else "ouv"
+    besoin = aut if aut else ouv
+    d, d_ouv = besoin - tenant, ouv - tenant
+    return {"classes": besoin, "enseignants": tenant, "manque": max(0, d), "surplus": max(0, -d), "base": base,
+            "aut": aut, "ouv": ouv, "ecart": (ouv - aut) if aut else None,
+            "manque_ouv": max(0, d_ouv), "surplus_ouv": max(0, -d_ouv)}
 
 
 def cep(sec):

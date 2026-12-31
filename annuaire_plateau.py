@@ -189,5 +189,7 @@ def au_demarrage():
         appliquer_agents()
         import pobe_rentree
         pobe_rentree.appliquer()
+        import pobe_officiel      # 3116 : classes autorisees / ouvertes, directeurs et contacts officiels
+        pobe_officiel.appliquer()
     except Exception:  # noqa: BLE001 - ne jamais bloquer l'application
         _FAIT = True
