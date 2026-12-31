@@ -18,7 +18,17 @@ def actif():
         return False
     if os.environ.get("GESCOL_CS_POBE", "").strip() not in ("", "0", "non"):
         return True
-    return os.path.exists(os.path.join(config.BASE_DIR, "cs_pobe.txt"))
+    import sys
+    for d in (config.BASE_DIR, os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else config.BASE_DIR):
+        if os.path.exists(os.path.join(d, "cs_pobe.txt")):       # installateur Windows « CS Pobe »
+            return True
+    for nom in ("gescol_edition", "scolaris_edition"):           # APK « CS Pobe » (ecrit par preparer.py --pobe)
+        try:
+            if getattr(__import__(nom), "CS_POBE", False):
+                return True
+        except Exception:  # noqa: BLE001
+            pass
+    return False
 
 
 def au_demarrage():

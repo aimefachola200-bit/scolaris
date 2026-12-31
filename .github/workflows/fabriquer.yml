@@ -70,6 +70,8 @@ jobs:
             & $iscc "/DVersion=${env:VERSION}" "/DEdition=$ed" packaging\windows\scolaris.iss
             if ($LASTEXITCODE -ne 0) { throw "Inno Setup a échoué ($ed)" }
           }
+          & $iscc "/DVersion=${env:VERSION}" "/DEdition=cs" "/DPobe=1" packaging\windows\scolaris.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup a échoué (CS Pobe)" }
       - uses: actions/upload-artifact@v4
         with:
           name: SCOLARIS-Windows
@@ -143,6 +145,11 @@ jobs:
             id: bj.scolaris.circonscription
             nom: SCOLARIS Circonscription
             fichier: SCOLARIS-Circonscription
+          - edition: cs
+            pobe: "1"
+            id: bj.scolaris.circonscription.pobe
+            nom: SCOLARIS CS Pobe
+            fichier: SCOLARIS-CS-Pobe
           - edition: ddemp
             id: bj.scolaris.ddemp
             nom: SCOLARIS DDEMP
@@ -193,7 +200,7 @@ jobs:
         run: |
           pip install pillow
           if [ "${{ matrix.edition }}" != "privee" ]; then
-            python packaging/android_autonome/preparer.py --edition ${{ matrix.edition }}
+            python packaging/android_autonome/preparer.py --edition ${{ matrix.edition }} ${{ matrix.pobe && '--pobe' || '' }}
           else
             python packaging/android_autonome/preparer.py
           fi
@@ -262,6 +269,8 @@ jobs:
           cp SCOLARIS-Circonscription-[0-9]*.apk SCOLARIS-Circonscription.apk
           cp SCOLARIS-DDEMP-[0-9]*.apk SCOLARIS-DDEMP.apk
           cp SCOLARIS-Circonscription-Installation-*.exe SCOLARIS-Circonscription-Installation.exe
+          cp SCOLARIS-CS-Pobe-[0-9]*.apk SCOLARIS-CS-Pobe.apk
+          cp SCOLARIS-CS-Pobe-Installation-*.exe SCOLARIS-CS-Pobe-Installation.exe
           cp SCOLARIS-DDEMP-Installation-*.exe SCOLARIS-DDEMP-Installation.exe
           cp SCOLARIS-Enseignant-[0-9]*.apk SCOLARIS-Enseignant.apk
           cp SCOLARIS-Enseignant-Installation-*.exe SCOLARIS-Enseignant-Installation.exe
@@ -287,7 +296,8 @@ jobs:
           body: |
             **Android autonome** : SCOLARIS-Autonome.apk fonctionne seul sur le téléphone ou la tablette, sans PC ni Internet.
             **SCOLARIS Public (écoles publiques)** : SCOLARIS-Public.apk (Android) et SCOLARIS-Public-Installation.exe (Windows).
-            **SCOLARIS Circonscription (CS)** : SCOLARIS-Circonscription.apk et SCOLARIS-Circonscription-Installation.exe.
+            **SCOLARIS Circonscription (CS)** : SCOLARIS-Circonscription.apk et SCOLARIS-Circonscription-Installation.exe (edition generique : la liste officielle de VOTRE circonscription est chargee a la configuration).
+            **SCOLARIS CS Pobe** : SCOLARIS-CS-Pobe.apk et SCOLARIS-CS-Pobe-Installation.exe (donnees de la CS de Pobe deja chargees).
             **SCOLARIS DDEMP** : SCOLARIS-DDEMP.apk et SCOLARIS-DDEMP-Installation.exe.
             **SCOLARIS Enseignant** (application personnelle de l'enseignant) : SCOLARIS-Enseignant.apk et SCOLARIS-Enseignant-Installation.exe.
             **SCOLARIS Secondaire** (collèges, lycées privés) : SCOLARIS-Secondaire.apk et SCOLARIS-Secondaire-Installation.exe.

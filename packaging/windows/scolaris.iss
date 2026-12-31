@@ -76,6 +76,16 @@
   #define Premiere "Première connexion : admin / admin123."
 #endif
 
+#ifdef Pobe
+  ; 3118 : « CS Pobe » = edition Circonscription avec les donnees de Pobe deja chargees (cs_pobe.txt)
+  #undef Nom
+  #undef Fichier
+  #undef Id
+  #define Nom "SCOLARIS CS Pobe"
+  #define Fichier "SCOLARIS-CS-Pobe-Installation-"
+  #define Id "{{6B1E0D47-2C9A-4F63-A5D8-7E3F1B90C4A2}"
+#endif
+
 [Setup]
 AppId={#Id}
 AppName={#Nom}
@@ -125,6 +135,7 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=
 
 [UninstallDelete]
 Type: files; Name: "{app}\edition.txt"
+Type: files; Name: "{app}\cs_pobe.txt"
 
 [Messages]
 french.FinishedLabel={#Nom} est installé.%n%nVos données sont enregistrées dans le dossier « {#Donnees} » de votre profil Windows : elles sont conservées si vous désinstallez ou mettez à jour {#Nom}.%n%n{#Premiere}
@@ -136,5 +147,8 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
     SaveStringToFile(ExpandConstant('{app}\edition.txt'), '{#Edition}', False);
+#ifdef Pobe
+    SaveStringToFile(ExpandConstant('{app}\cs_pobe.txt'), '1', False);
+#endif
 end;
 #endif

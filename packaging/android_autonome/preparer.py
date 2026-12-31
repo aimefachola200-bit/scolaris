@@ -95,6 +95,8 @@ def ecrire_edition():
             raise SystemExit("--edition : privee, publique, cs, ddemp, enseignant, sec_privee, sec_publique, sec_cs, sec_ddestfp ou sec_enseignant")
     with open(os.path.join(PY, "scolaris_edition.py"), "w", encoding="utf-8") as f:
         f.write(f'# Écrit par preparer.py\nEDITION = "{edition}"\n')
+        if "--pobe" in sys.argv and edition == "cs":      # 3118 : application « CS Pobe » (données de Pobè chargées au premier lancement)
+            f.write("CS_POBE = True\n")
     if edition in MARQUES:
         marquer_icones(*MARQUES[edition])
     return edition
