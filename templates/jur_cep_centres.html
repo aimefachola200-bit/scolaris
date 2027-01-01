@@ -67,8 +67,8 @@
 
 {% elif onglet == 'centres' %}
 <div class="carte"><h2>Centres de composition – {{ a }}</h2>
-{% if r.centres %}<div class="tw"><table class="t compact"><tr><th>Centre</th><th class="n">Écoles</th><th></th></tr>
-  {% for g_ in r.groupes %}<tr><td>{{ g_.centre }}</td><td class="n">{{ g_.ecoles|length }}</td><td>{% if saisie %}<form method="post" action="{{ url_for('jur_cep_centres_liste') }}" onsubmit="return confirm('Supprimer ce centre ? Ses écoles seront à réaffecter.')">{{ champs() }}<input type="hidden" name="action" value="supprimer"><input type="hidden" name="centre" value="{{ g_.centre }}"><button class="btn sec petit">Supprimer</button></form>{% endif %}</td></tr>{% endfor %}
+{% if r.centres %}<div class="tw"><table class="t compact"><tr><th>Centre</th><th>Responsable du centre</th><th class="n">Écoles</th><th></th></tr>
+  {% for g_ in r.groupes %}<tr><td>{{ g_.centre }}</td><td>{% set rp = r.resp.get(g_.centre) or {} %}{% if saisie %}<form method="post" action="{{ url_for('jur_cep_centres_liste') }}" style="display:flex;gap:4px;flex-wrap:wrap">{{ champs() }}<input type="hidden" name="action" value="resp"><input type="hidden" name="centre" value="{{ g_.centre }}"><input type="text" name="resp_nom" value="{{ rp.nom }}" placeholder="Nom" maxlength="80"><input type="text" name="resp_tel" value="{{ rp.tel }}" placeholder="Téléphone" maxlength="30" style="width:120px"><button class="btn sec petit">OK</button></form>{% else %}{{ rp.nom }} {{ rp.tel }}{% endif %}</td><td class="n">{{ g_.ecoles|length }}</td><td>{% if saisie %}<form method="post" action="{{ url_for('jur_cep_centres_liste') }}" onsubmit="return confirm('Supprimer ce centre ? Ses écoles seront à réaffecter.')">{{ champs() }}<input type="hidden" name="action" value="supprimer"><input type="hidden" name="centre" value="{{ g_.centre }}"><button class="btn sec petit">Supprimer</button></form>{% endif %}</td></tr>{% endfor %}
 </table></div>{% else %}<p class="gris">Aucun centre pour cette saison.</p>{% endif %}
 {% if saisie %}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
   <form method="post" action="{{ url_for('jur_cep_centres_liste') }}">{{ champs() }}<input type="hidden" name="action" value="pobe"><button class="btn">Charger les centres de la CS de Pobè</button></form>
@@ -77,6 +77,7 @@
 
 {% else %}
 <div class="carte"><h2>Centre {{ onglet }}</h2>
+{% set rp = r.resp.get(onglet) or {} %}{% if rp.nom or rp.tel %}<p><b>Responsable du centre :</b> {{ rp.nom }}{% if rp.tel %} · {{ rp.tel }}{% endif %}</p>{% endif %}
 <p class="aide">Écoles de provenance des candidats de ce centre pour la saison {{ a }} : ajoutez ou retirez des écoles chaque année. Les trois tableaux ci-dessous sont ceux du Word, du PDF et de l'Excel du centre.</p></div>
 {% for sp in specs %}{{ tableau(sp) }}{% endfor %}
 {% if saisie %}

@@ -195,5 +195,7 @@ def au_demarrage():
         pobe_zone2.appliquer()
         import pobe_prive      # 3119 : prive a part, retraites conserves, naissances corrigees
         pobe_prive.appliquer()
+        import pobe_centres      # 3120 : centres de composition du CEP 2027 (liste officielle de la CS)
+        pobe_centres.appliquer()
     except Exception:  # noqa: BLE001 - ne jamais bloquer l'application
         _FAIT = True

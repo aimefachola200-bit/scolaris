@@ -353,7 +353,10 @@ def enregistrer(app, H):
                 ajouter(t, l)
             ajouter(glob, t)
             groupes.append({"centre": c, "ecoles": es, "t": completer(t)})
-        return {"annee": a, "cs": cs, "groupes": groupes, "total": completer(glob), "ecoles": ecoles, "centres": noms,
+        ex("CREATE TABLE IF NOT EXISTS jur_cep_centre_resp (cs_id INTEGER NOT NULL, annee TEXT NOT NULL, centre TEXT NOT NULL, resp_nom TEXT, resp_tel TEXT, PRIMARY KEY (cs_id, annee, centre))")
+        resp = {x["centre"]: {"nom": x["resp_nom"] or "", "tel": x["resp_tel"] or ""}
+                for x in q("SELECT * FROM jur_cep_centre_resp WHERE cs_id=? AND annee=?", (cs["id"], a))}
+        return {"annee": a, "cs": cs, "groupes": groupes, "total": completer(glob), "ecoles": ecoles, "centres": noms, "resp": resp,
                 "sans_centre": [l for l in ecoles if not l["centre"]]}
 
     def tableaux_centre(g, a):
@@ -402,6 +405,19 @@ def enregistrer(app, H):
                     ex("INSERT INTO jur_cep_centres (cs_id, annee, centre, ordre) VALUES (?,?,?,?)", (cs["id"], a, nom, i))
                     n += 1
             flash(f"{n} centre(s) de la CS de Pobè ajouté(s)." if n else "Les centres de la CS de Pobè sont déjà dans la liste.", "success")
+            if a == "2026-2027":
+                try:
+                    import pobe_centres
+                    b = pobe_centres.charger(cs["id"])
+                    flash(f"Liste officielle 2026-2027 : {b['affectees']} école(s) affectée(s) à leur centre, responsables de centre renseignés.", "success")
+                except Exception:  # noqa: BLE001
+                    pass
+        elif act == "resp":
+            ex("CREATE TABLE IF NOT EXISTS jur_cep_centre_resp (cs_id INTEGER NOT NULL, annee TEXT NOT NULL, centre TEXT NOT NULL, resp_nom TEXT, resp_tel TEXT, PRIMARY KEY (cs_id, annee, centre))")
+            nom = request.form.get("centre") or ""
+            ex("INSERT OR REPLACE INTO jur_cep_centre_resp (cs_id, annee, centre, resp_nom, resp_tel) VALUES (?,?,?,?,?)",
+               (cs["id"], a, nom, (request.form.get("resp_nom") or "").strip()[:80], (request.form.get("resp_tel") or "").strip()[:30]))
+            flash("Responsable du centre enregistré.", "success")
         elif act == "ajouter":
             nom = re.sub(r"\s+", " ", (request.form.get("centre") or "").strip().upper())[:80]
             if nom and not q("SELECT 1 FROM jur_cep_centres WHERE cs_id=? AND annee=? AND centre=?", (cs["id"], a, nom), un=True):
